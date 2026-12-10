@@ -23,12 +23,12 @@ does it.
 
 - [Where departments come from](#where-departments-come-from)
 - [The Departments page](#the-departments-page)
-- [Optional: an official department table from campus IT](#optional-an-official-department-table-from-campus-it)
+- [Recommended: a live official department table from campus IT](#recommended-a-live-official-department-table-from-campus-it)
   - [Step 1. Send the request to campus IT](#step-1-send-the-request-to-campus-it)
   - [Step 2. IT builds the table](#step-2-it-builds-the-table)
   - [Step 3. Put the settings in Syllabrary](#step-3-put-the-settings-in-syllabrary)
   - [Step 4. Test it](#step-4-test-it)
-- [Uploading a CSV instead](#uploading-a-csv-instead)
+- [Fallback: uploading a CSV](#fallback-uploading-a-csv)
 - [How the table and your changes fit together](#how-the-table-and-your-changes-fit-together)
 - [Every setting](#every-setting)
 - [Troubleshooting](#troubleshooting)
@@ -36,19 +36,23 @@ does it.
 
 ## Where departments come from
 
-There are three ways, and you can use them together:
+Departments are best kept up to date automatically, by a live connection that
+is read after every nightly schedule sync. You can use these together:
 
-1. **The SIS course catalog (the default, nothing to set up).** If your
+1. **An official department table from campus IT (recommended).** A read-only
+   database view (best) or a web address, with one row per subject or per
+   course, read directly every night. It is the most accurate source, because
+   it comes straight from the SIS's own course records. See
+   [Recommended: a live official department table](#recommended-a-live-official-department-table-from-campus-it).
+2. **The SIS course catalog (the default, nothing to set up).** If your
    schedule comes from Banner 9's public class search, Syllabrary reads the
    catalog search after every schedule sync. It names each course's department
    and college, and each subject goes to the department that owns most of its
-   courses. This is how departments are filled in on a new Banner install.
-2. **An official department table from campus IT** (recommended once you go
-   live): a read-only database view, a nightly CSV file, or a web address,
-   with one row per subject or per course. It is the most accurate source,
-   because it comes straight from the SIS's own course records. See
-   [Optional: an official department table](#optional-an-official-department-table-from-campus-it).
-3. **By hand**, on the Departments page, or by uploading a CSV there.
+   courses. This is how departments are filled in on a new Banner install,
+   before IT's table is ready.
+3. **By hand**, on the Departments page. As a fallback, when no live
+   connection is possible or for a one-off fix, you can also upload a CSV
+   there, or IT can drop a CSV file on the server each night.
 
 Whichever source is used, it **only fills gaps**: a subject or course that
 nobody has placed yet goes where the table says. Nothing an administrator
@@ -64,14 +68,14 @@ subject and only administrators can open it.
 then **Departments** (or go to `/manage/departments/`). The **Schedule sync**
 page and **Site check** also link to it.
 
-![The Departments page. A Department table box says the table was last read today, there are 6 active departments, 1 subject in the current schedule has no department and 1 choice differs from the official table, with Read the table now and Upload a CSV. Below: Subjects that need a department lists COMM (course 1110, 1 section, not in the official table) with a Choose menu and a Place button; Different from the official table lists PSYC 3500, in the Department of Psychology here but the Department of Mathematics in the table, with Use the official table; then the six departments with their college, subjects, single courses (ENGL 2111 moved from English to History, PSYC 3500 kept in Psychology), chairs and current sections.](screenshots/guide/admin-departments.jpg)
+![The Departments page. A Department table box says the table was last read today, there are 6 active departments, 1 subject in the current schedule has no department and 1 choice differs from the official table, with Read the table now and Upload a CSV (fallback). Below: Subjects that need a department lists COMM (course 1110, 1 section, not in the official table) with a Choose menu and a Place button; Different from the official table lists PSYC 3500, in the Department of Psychology here but the Department of Mathematics in the table, with Use the official table; then the six departments with their college, subjects, single courses (ENGL 2111 moved from English to History, PSYC 3500 kept in Psychology), chairs and current sections.](screenshots/guide/admin-departments.jpg)
 
 From top to bottom:
 
 - **Department table**: when the official table (or the SIS catalog) was last
   read and whether it worked, how many subjects still need a department, and
   how many of your choices differ from the table. **Read the table now** reads
-  it straight away; **Upload a CSV** applies a file you upload. When the
+  it straight away; **Upload a CSV (fallback)** applies a file you upload, for when there is no live connection or for a one-off fix. When the
   source is the live Banner course catalog (`DEPARTMENT_SOURCE=sis` with
   `SIS_ADAPTER=banner_ssb` and no `BANNER_SSB_SNAPSHOT_DIR`), the button is
   not shown: that read takes several minutes, so it happens only after the
@@ -124,11 +128,14 @@ shared text changes because of a move get a new version straight away (or, for
 very many syllabi, when `republish_shared_text` runs; **Site check** says
 when that is needed).
 
-## Optional: an official department table from campus IT
+## Recommended: a live official department table from campus IT
 
 The SIS course catalog is a good start, but it decides each subject by
 counting courses, and a public class search can't show everything. For the
-pilot or a go-live, ask campus IT for the official table.
+pilot or a go-live, ask campus IT for a live connection to the official table:
+a read-only database view is best, then a web address. Syllabrary reads it
+after every nightly schedule sync, so new subjects and courses are placed with
+no one sending files.
 
 ### Step 1. Send the request to campus IT
 
@@ -157,17 +164,19 @@ team that runs the SIS (Banner, Colleague, PeopleSoft and so on).
 >
 > No personal data is involved: only course, department and college names.
 >
-> **How you can provide it** (whichever is easiest for you):
+> **How you can provide it** (in order of preference):
 >
-> 1. **A read-only database view**, named `syllabrary_department_map` if
->    possible, and a database account that can read only that view. Tell us
->    the host, port, database or service name, and send the password through a
->    secure channel. (If you already gave us the instructor directory view,
->    the same account can read both.)
-> 2. **A CSV file** with a header row, UTF-8, replaced at least nightly, in a
->    folder on the Syllabrary server or on a file share it can read.
-> 3. **An https:// web address** that returns the CSV (or JSON), with a key in
+> 1. **A read-only database view** (preferred), named
+>    `syllabrary_department_map` if possible, and a database account that can
+>    read only that view. Tell us the host, port, database or service name,
+>    and send the password through a secure channel. (If you already gave us
+>    the schedule or instructor directory views, the same account can read
+>    this one too.)
+> 2. **An https:// web address** that returns JSON (or CSV), with a key in
 >    the Authorization header if you like.
+> 3. **Only if neither is possible: a CSV file** with a header row, UTF-8,
+>    replaced at least nightly, in a folder on the Syllabrary server or on a
+>    file share it can read.
 >
 > **How often:** at least once a day, before 2 AM. Syllabrary reads it after
 > its nightly schedule sync.
@@ -181,24 +190,6 @@ names in Step 3. Letter case doesn't matter. A row with no department is
 skipped. When the table has one row per course, each subject goes to the
 department that owns most of its courses, and only courses owned by another
 department become single-course exceptions.
-
-**A CSV file:**
-
-```csv
-subject,course_number,department,college
-ENGL,1101,English,College of Letters
-ENGL,3105,Communication,College of Letters
-MATH,1111,Mathematics,College of Science
-```
-
-Put it where Syllabrary can read it, as for the instructor directory: on a
-Docker install, `data/directory` inside the Syllabrary folder (the app sees it
-as `/data/directory`); without Docker, `/opt/syllabrary/data/directory`; on
-Windows, `C:\Syllabrary\data\directory`. Replace the whole file each time.
-
-**A web address:** serve the same CSV, or JSON such as
-`[{"subject": "ENGL", "course_number": "1101", "department": "English", "college": "College of Letters"}]`,
-over https.
 
 **A database view.** Syllabrary runs one `SELECT` on the view each time and
 changes nothing; it refuses any statement that isn't a single `SELECT`, and
@@ -229,6 +220,24 @@ GRANT SELECT ON syllabrary_department_map TO syllabrary_ro;
 **Other systems** (Colleague on SQL Server, PeopleSoft, a data warehouse): any
 view with the same columns works.
 
+**A web address:** serve JSON such as
+`[{"subject": "ENGL", "course_number": "1101", "department": "English", "college": "College of Letters"}]`,
+over https (or CSV with the same columns as the fallback file below).
+
+**Fallback, a CSV file** (only when a view or web address isn't possible):
+
+```csv
+subject,course_number,department,college
+ENGL,1101,English,College of Letters
+ENGL,3105,Communication,College of Letters
+MATH,1111,Mathematics,College of Science
+```
+
+Put it where Syllabrary can read it, as for the instructor directory: on a
+Docker install, `data/directory` inside the Syllabrary folder (the app sees it
+as `/data/directory`); without Docker, `/opt/syllabrary/data/directory`; on
+Windows, `C:\Syllabrary\data\directory`. Replace the whole file each time.
+
 ### Step 3. Put the settings in Syllabrary
 
 *Who: the Syllabrary administrator, on the server.*
@@ -252,13 +261,6 @@ as the instructor directory (for Banner, `oracle`; see
 The query may need the schema name, such as
 `SELECT * FROM baninst1.syllabrary_department_map`.
 
-**A CSV file on the server:**
-
-```ini
-DEPARTMENT_SOURCE=csv
-DEPARTMENT_SOURCE_LOCATION=/data/directory/departments.csv
-```
-
 **A web address:**
 
 ```ini
@@ -269,6 +271,13 @@ DEPARTMENT_SOURCE_AUTH_HEADER=Bearer the-key-IT-gave-you
 
 (For JSON use `DEPARTMENT_SOURCE=json`, and `DEPARTMENT_SOURCE_JSON_KEY=data` if
 the list is under a key.)
+
+**Fallback, a CSV file on the server:**
+
+```ini
+DEPARTMENT_SOURCE=csv
+DEPARTMENT_SOURCE_LOCATION=/data/directory/departments.csv
+```
 
 **If IT's column names differ**, say which is which. For example, for a view
 with `SUBJ_CODE`, `CRSE_NUMB`, `DEPT_DESC` and `COLL_DESC`:
@@ -311,10 +320,11 @@ Departments page and **Site check** say what went wrong.
 Then open the **Departments** page and place anything under **Subjects that
 need a department**.
 
-## Uploading a CSV instead
+## Fallback: uploading a CSV
 
-If there is no feed yet, an administrator can upload a CSV with the same
-columns on the Departments page (**Upload a CSV**), or on the
+When there is no live connection yet, or for a one-off fix, an administrator
+can upload a CSV with the same
+columns on the Departments page (**Upload a CSV (fallback)**), or on the
 [Connections page](connections.md) for departments. Like the feed, it only
 fills gaps; to move something that is already placed, use the page. Each
 upload is in **Recent reads** and the audit trail.

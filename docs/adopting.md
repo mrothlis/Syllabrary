@@ -64,15 +64,20 @@ systems experience. What it says about time:
   days for your identity team, and about 15 minutes to finish.
 - **The instructor directory** (optional, recommended with campus sign-on
   when the schedule lacks some instructors' emails): a request to campus IT
-  for a nightly table, then a few settings and a test command. Not timed:
+  for a read-only view (or web address), then a few settings and a test
+  command. Not timed:
   it depends on how IT provides the table.
-- **The department table** (optional; Banner's public course catalog fills
-  departments in without it): a request to campus IT for a nightly table or
+- **The department table** (recommended; Banner's public course catalog fills
+  departments in until it's ready): a request to campus IT for a read-only
   view of each course's department and college, then a few settings and a
   test command. Fixing departments by hand on the Departments page takes
   minutes.
-- **Loading the schedule** from Banner's class search the first time runs on
-  its own for roughly 40 minutes per 1,000 courses; a CSV upload is quick.
+- **Connecting the schedule**: a request to campus IT for two read-only
+  views (the request and an example Banner view are written for you), then
+  two settings and a test command; after that it runs every night. Reading
+  Banner's class search the first time runs on its own for roughly 40
+  minutes per 1,000 courses. A one-off CSV upload is quick, for a pilot
+  before a connection exists.
 
 Other work is described in the guides but not timed, because it depends on
 your campus: agreeing the syllabus template and approved policy wording,
@@ -139,7 +144,8 @@ One department, one term:
    with faculty signing in with Syllabrary passwords at first.
 5. **Set up**: your name and colours, the syllabus template with your
    approved policy text, the department and its chair, and the term's
-   schedule from a CSV export
+   schedule, connected live to your SIS if IT can provide the read-only
+   views in time, or from a one-off CSV export for the pilot
    ([set-up guide](install/set-up.md)).
 6. **Faculty write** their syllabi; send them your site's one-page quick
    start (`/help/quick-start/`, or **Help** in the menu) and the
@@ -156,8 +162,9 @@ One department, one term:
       where logs go. Hand them [security.md](security.md).
 - [ ] **Central IT**: the server or cloud account, web address, HTTPS
       certificate, backups, and later campus sign-on and the LMS link.
-- [ ] **Registrar**: the schedule export, which terms to load, and what
-      students call a section ID.
+- [ ] **Registrar and the SIS team**: read-only views of the schedule (or,
+      if that isn't possible, a nightly export), which terms to load, and
+      what students call a section ID.
 - [ ] **Accessibility office**: review the
       [draft conformance report](accessibility.md) and do the manual checks.
 - [ ] **Legal, contracts or purchasing**: the review your institution

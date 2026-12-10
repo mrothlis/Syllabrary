@@ -76,14 +76,16 @@ def steps() -> list[Step]:
         ),
         Step(
             "schedule",
-            "Import the course schedule",
+            "Connect the course schedule",
             terms > 0,
             f"{terms} term{'s' if terms != 1 else ''} imported."
+            + ("" if sync_on else " No live connection yet: connect your SIS so the schedule updates every night.")
             if terms
-            else "Terms, courses, sections and "
-            "instructors come from your student information system, or from CSV files you upload.",
+            else "Terms, courses, sections and instructors come in every night from your student information "
+            "system (a read-only view campus IT provides, or Banner class search). Until that is set up, or "
+            "for a one-off, you can upload CSV files.",
             reverse("syllabrary:schedule_sync" if sync_on else "syllabrary:import_schedule"),
-            "Open Schedule sync" if sync_on else "Import the schedule",
+            "Open Schedule sync" if sync_on else "Connect the schedule",
         ),
         Step(
             "logins",

@@ -59,8 +59,10 @@ sends a strict one on every page.
 ## CSV file
 
 A plain-text table (comma-separated values) that a spreadsheet such as Excel
-can save. Syllabrary reads the course schedule from two CSV files exported
-from any [SIS](#sis).
+can save. When no live connection to the [SIS](#sis) is possible, Syllabrary
+can read the course schedule from two CSV files exported from it, as a
+fallback. CSV files are also used for one-off uploads and for downloads such
+as the compliance export.
 
 ## Deep Linking
 
@@ -117,7 +119,8 @@ Okta or Google. Syllabrary can use it for [SSO](#sso).
 ## Instructor directory
 
 A table campus IT provides with each instructor's [SIS](#sis) ID, email, and
-the ID campus sign-in sends, read after every schedule sync. Syllabrary uses
+the ID campus sign-in sends, read live (best from a [read-only view](#read-only-view))
+after every schedule sync. Syllabrary uses
 it to match people who sign in with [SSO](#sso) to their courses. See
 [instructor-directory.md](instructor-directory.md).
 
@@ -151,6 +154,15 @@ are safe to run more than once.
 One of the two common standards for campus [SSO](#sso), used by Microsoft
 Entra ID, Okta, Google and others. The other is [SAML](#saml).
 
+## Read-only view
+
+A saved query in a database that looks like a table. Campus IT can create
+views of the class schedule, the instructor directory and the department
+table in the [SIS](#sis) database and give Syllabrary an account that can only
+read them. Syllabrary then reads them directly on every nightly sync: the
+recommended, live way to connect, with no files to export. See
+[sis-adapters.md](sis-adapters.md#read-only-database-views-sql).
+
 ## Reverse proxy
 
 A web server that sits in front of Syllabrary, receives visitors' requests,
@@ -169,7 +181,8 @@ Shibboleth, InCommon, ADFS, Entra ID and others. The other is
 Student information system: the campus system that holds the course schedule
 (terms, sections, meeting times, instructors), such as Banner, PeopleSoft
 Campus Solutions, Workday Student, Colleague or Jenzabar. Syllabrary only
-**reads** the schedule from it, and never reads student records.
+**reads** the schedule from it, best live through [read-only views](#read-only-view)
+or Banner's class search on a nightly sync, and never reads student records.
 
 ## SMTP relay
 

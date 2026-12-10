@@ -719,6 +719,9 @@ print(get_user_model().objects.filter(is_superuser=True).count(), SyllabusTempla
       if [ "$1" -gt 0 ]; then ok "$1 administrator login(s)"; else bad "No administrator yet. Fix: sudo ./syllabrary.sh create-admin"; fi
       if [ "$2" -gt 0 ]; then ok "A default syllabus template is set"; else bad "No default syllabus template. Fix: sudo ./syllabrary.sh manage load_starter_template"; fi
       if [ "$4" -gt 0 ]; then ok "Schedule loaded: $3 term(s), $4 section(s)"; else note "No course schedule loaded yet (see docs/install/linux-docker.md, Part 9)"; fi
+      if [ "$(env_get SIS_ADAPTER)" = "csv" ] || [ -z "$(env_get SIS_ADAPTER)" ]; then
+        note "The schedule isn't connected live to your SIS yet (SIS_ADAPTER=csv, the file fallback). Best: read-only views or Banner class search (docs/install/linux-docker.md, Part 9.1)"
+      fi
     fi
   fi
 

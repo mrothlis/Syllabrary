@@ -119,8 +119,8 @@ changed by hand.
 
 ## When the schedule changes
 
-Who teaches a section comes from the class schedule (`sync_sis` or a CSV
-import). When a sync changes a section's instructors:
+Who teaches a section comes from the class schedule (the nightly `sync_sis`,
+or a CSV upload as a fallback). When a sync changes a section's instructors:
 
 - the new instructors can edit and publish its syllabus as soon as they can
   sign in, and the old instructor can no longer edit it unless they still own

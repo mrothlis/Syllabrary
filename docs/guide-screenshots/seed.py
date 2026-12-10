@@ -24,7 +24,7 @@ django.setup()
 from django.contrib.auth import get_user_model  # noqa: E402
 from django.core.management import call_command  # noqa: E402
 
-from integrations.sis.csv_adapter import CSVAdapter  # noqa: E402
+from integrations.sis.sql_adapter import SQLAdapter  # noqa: E402
 from syllabrary.accounts import create_login  # noqa: E402
 from syllabrary.models import (  # noqa: E402
     AccessGrant,
@@ -43,6 +43,29 @@ from syllabrary.sync import sync  # noqa: E402
 
 PASSWORD = "guide-screenshots-only"
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp())
+# The fictional campus's SIS reporting database: read-only views of the schedule, the instructor
+# directory and the department table, as campus IT would provide them. refresh.sh points the
+# SIS_DATABASE_URL, INSTRUCTOR_DIRECTORY_DATABASE_URL and DEPARTMENT_SOURCE_DATABASE_URL at it.
+CAMPUS_DB = OUT / "campus_sis"
+
+
+def campus_table(name: str, header: list[str], rows) -> None:
+    """(Re)create one table in the fictional campus database, every column text."""
+    import sqlite3
+
+    con = sqlite3.connect(CAMPUS_DB)
+    con.execute(f"DROP TABLE IF EXISTS {name}")
+    con.execute(f"CREATE TABLE {name} ({', '.join(f'{h} TEXT' for h in header)})")
+    con.executemany(f"INSERT INTO {name} VALUES ({', '.join('?' * len(header))})", [list(r) for r in rows])
+    con.commit()
+    con.close()
+
+
+def campus_table_from_csv(name: str, path: Path) -> None:
+    with open(path, newline="") as f:
+        rows = list(csv.reader(f))
+    campus_table(name, rows[0], rows[1:])
+
 
 TERMS = [
     ("202608", "Fall 2026", "2026-08-17", "2026-12-11"),
@@ -235,7 +258,9 @@ def main() -> None:
     schedule = OUT / "schedule"
     schedule.mkdir(parents=True, exist_ok=True)
     write_schedule(schedule)
-    sync(CSVAdapter(directory=str(schedule)))
+    campus_table_from_csv("syllabrary_terms", schedule / "terms.csv")
+    campus_table_from_csv("syllabrary_sections", schedule / "sections.csv")
+    sync(SQLAdapter(url=f"sqlite:///{CAMPUS_DB}", terms_query="", sections_query=""))
 
     site = SiteSettings.load()
     site.institution_name = "Example University"
@@ -513,7 +538,7 @@ def add_sync_runs() -> None:
         label = f"{s.course.subject} {s.course.number}-{s.section_number}"
         return {"what": what, "term": "202702", "crn": s.crn, "section": label, "fields": list(fields)}
 
-    common = {"kind": "sync", "adapter": "csv", "status": "ok", "terms": ["202608", "202702"]}
+    common = {"kind": "sync", "adapter": "sql", "status": "ok", "terms": ["202608", "202702"]}
     ScheduleSyncRun.objects.create(
         started=today - datetime.timedelta(days=1),
         finished=today - datetime.timedelta(days=1) + datetime.timedelta(seconds=41),
@@ -552,42 +577,40 @@ def add_health() -> None:
 
 
 def add_directory() -> None:
-    """A made-up instructor directory from campus IT, read once, for the Instructor directory screenshot.
+    """A made-up instructor directory view from campus IT, read once, for the Instructor directory screenshot.
 
     Everyone matches by ID except Jordan Demo, who has two rows with that name and neither email.
     """
     from syllabrary import directory
 
-    path = Path(os.environ["INSTRUCTOR_DIRECTORY_LOCATION"])
-    with open(path, "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["instructor_id", "email", "sso_id", "first_name", "last_name"])
-        for key, (ext_id, name) in PEOPLE.items():
-            if key == "jordan":
-                continue
-            first, last = name.split(" ", 1)
-            email = name.lower().replace(" ", ".") + "@example.edu"
-            w.writerow([ext_id, email, email, first, last])
-        w.writerow(["900000104", "jordan.demo2@example.edu", "jordan.demo2@example.edu", "Jordan", "Demo"])
-        w.writerow(["900000204", "j.demo@example.edu", "j.demo@example.edu", "Jordan", "Demo"])
+    rows = []
+    for key, (ext_id, name) in PEOPLE.items():
+        if key == "jordan":
+            continue
+        first, last = name.split(" ", 1)
+        email = name.lower().replace(" ", ".") + "@example.edu"
+        rows.append([ext_id, email, email, first, last])
+    rows.append(["900000104", "jordan.demo2@example.edu", "jordan.demo2@example.edu", "Jordan", "Demo"])
+    rows.append(["900000204", "j.demo@example.edu", "j.demo@example.edu", "Jordan", "Demo"])
+    campus_table(
+        "syllabrary_instructor_directory", ["instructor_id", "email", "sso_id", "first_name", "last_name"], rows
+    )
     directory.refresh(trigger="sync_sis")
 
 
 def add_department_table() -> None:
-    """A made-up official department table, read once with the schedule sync.
+    """A made-up official department table view, read once with the schedule sync.
 
     It agrees with the departments seed.py made, and also says PSYC 3500 belongs to Mathematics.
     """
     from syllabrary import departments
 
-    path = Path(os.environ["DEPARTMENT_SOURCE_LOCATION"])
-    with open(path, "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["subject", "course_number", "department", "college"])
-        for d in Department.objects.select_related("college").order_by("name"):
-            for subject in d.subject_list():
-                w.writerow([subject, "", d.name, d.college.name if d.college else ""])
-        w.writerow(["PSYC", "3500", "Department of Mathematics", "College of Arts and Sciences"])
+    rows = []
+    for d in Department.objects.select_related("college").order_by("name"):
+        for subject in d.subject_list():
+            rows.append([subject, "", d.name, d.college.name if d.college else ""])
+    rows.append(["PSYC", "3500", "Department of Mathematics", "College of Arts and Sciences"])
+    campus_table("syllabrary_department_map", ["subject", "course_number", "department", "college"], rows)
     departments.refresh(trigger="sync_sis")
 
 

@@ -24,7 +24,7 @@ from urllib.parse import urlsplit
 from django.conf import settings
 
 from integrations.directory.file_source import fetch
-from integrations.directory.sql_source import check_query, database_settings, read_records
+from integrations.directory.sql_source import check_query, database_settings, describe_view, read_records
 from syllabrary import connection_settings as conf
 
 from .base import DepartmentSource, DepartmentSourceError, MappingRow, check_columns, rows_from_records
@@ -123,9 +123,7 @@ class SQLSource(DepartmentSource):
             )
 
     def describe(self) -> str:
-        config = database_settings(self.url, f"{PREFIX}_DATABASE_URL", DepartmentSourceError)
-        engine = config.get("ENGINE", "").rsplit(".", 1)[-1]
-        return f"a {engine} database view ({config.get('HOST') or config.get('NAME', '')})"
+        return describe_view(database_settings(self.url, f"{PREFIX}_DATABASE_URL", DepartmentSourceError))
 
     def read(self) -> list[MappingRow]:
         query = check_query(self.query, f"{PREFIX}_QUERY", DepartmentSourceError)

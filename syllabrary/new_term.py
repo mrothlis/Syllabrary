@@ -96,7 +96,11 @@ def steps(term: Term) -> list[Step]:
             f"{_plural(section_count, 'section')} loaded for {term.name}."
             if section_count
             else f"No sections for {term.name} yet. "
-            + ("Run the sync once the term is in your SIS." if sync_on else "Upload the term's sections."),
+            + (
+                "Run the sync once the term is in your SIS."
+                if sync_on
+                else "Upload the term's sections, or connect your SIS so new terms come in by themselves."
+            ),
             reverse("syllabrary:schedule_sync" if sync_on else "syllabrary:import_schedule"),
             "Open Schedule sync" if sync_on else "Import the schedule",
             warning=warning,

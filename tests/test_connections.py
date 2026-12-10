@@ -442,5 +442,5 @@ def test_department_columns_upload_and_refresh(root_client, settings, tmp_path):
     action = next(a for a in connections.departments().actions if a.key == "refresh_departments")
     assert not action.available
     page_text = page(root_client, "departments").content.decode()
-    assert "Upload the department table" in page_text
+    assert "upload the department table" in page_text
     assert "DEPARTMENT_SOURCE_DATABASE_URL" in page_text

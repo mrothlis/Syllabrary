@@ -305,13 +305,20 @@ DOCS_URL = os.environ.get("SYLLABRARY_DOCS_URL", "https://mrothlis.github.io/syl
 # Most settings below (not addresses, folders or secrets) can also be changed by
 # an administrator on the Connections page (/manage/connections/), which stores
 # the new value in the database. See docs/connections.md.
+# Where the schedule comes from: sql (read-only views campus IT provides), banner_ssb (Banner 9
+# public class search), csv (files in SIS_CSV_DIR, or uploaded on the Import schedule page) or an
+# add-on adapter. The default, csv, needs no connection, so a new install can start with uploads.
 SIS_ADAPTER = os.environ.get("SIS_ADAPTER", "csv")
 # false pauses the scheduled sync_sis (it then changes nothing). Can also be changed on the Connections page.
 SIS_SYNC_ENABLED = env_bool("SIS_SYNC_ENABLED", True)
+# SIS_ADAPTER=sql: a read-only database account (written like DATABASE_URL) and the two SELECTs.
+SIS_DATABASE_URL = os.environ.get("SIS_DATABASE_URL", "")
+SIS_TERMS_QUERY = os.environ.get("SIS_TERMS_QUERY", "")  # default: SELECT * FROM syllabrary_terms
+SIS_SECTIONS_QUERY = os.environ.get("SIS_SECTIONS_QUERY", "")  # default: SELECT * FROM syllabrary_sections
 # No default: an install never loads the bundled sample schedule by accident.
 SIS_CSV_DIR = os.environ.get("SIS_CSV_DIR", "")
 # Which terms a sync without --term updates, as a comma-separated list of term codes.
-# Empty: every term in the CSV files, or (Banner) every term that has not ended.
+# Empty: every term in the views or CSV files, or (Banner) every term that has not ended.
 SIS_SYNC_TERMS = env_list("SIS_SYNC_TERMS")
 # When the nightly sync is scheduled (HH:MM, in TIME_ZONE), so the Schedule sync page can say
 # when the next one runs and warn when one is late. Syllabrary can't read cron or Task Scheduler.

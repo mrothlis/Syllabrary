@@ -3,8 +3,11 @@
 The instructor directory is a table campus IT gives Syllabrary. It has one row
 per instructor with three things in it: the ID your student information system
 (SIS) uses for them, their email address, and the ID campus sign-in sends when
-they sign in. Syllabrary reads it after every schedule sync. It uses the table
-to connect each person who signs in to their own courses.
+they sign in. Syllabrary reads it live, straight from IT's database view or
+web address, after every nightly schedule sync, so it stays current with no
+files to send. It uses the table to connect each person who signs in to their
+own courses. A CSV file is the fallback, for when IT can't offer a direct
+connection.
 
 **Who this page is for:** the Syllabrary administrator, and the campus IT staff
 who look after the SIS and campus sign-in. Each step says who does it.
@@ -36,8 +39,10 @@ directory, Syllabrary can also find them through the ID campus sign-in sends
 or their SIS ID, even when the schedule has no email or a different one.
 
 **Set it up if** you use [campus single sign-on](single-sign-on.md) and your
-schedule doesn't have every instructor's campus email. If your schedule comes
-from CSV files with real SIS IDs and campus emails in them, you can skip it.
+schedule doesn't have every instructor's campus email. If your schedule
+already has real SIS IDs and campus emails for everyone (for example from a
+[database view of the schedule](sis-adapters.md#read-only-database-views-sql)),
+you can skip it.
 
 It is optional. With no directory, everything else works as before.
 
@@ -76,16 +81,18 @@ on), and the identity team who run campus sign-in.
 > release the SIS ID to Syllabrary as an attribute or claim instead, and the
 > `sso_id` column can be left out.
 >
-> **How you can provide it** (whichever is easiest for you):
+> **How you can provide it** (in order of preference):
 >
-> 1. **A CSV file** with a header row, UTF-8, replaced at least nightly, in a
->    folder on the Syllabrary server or on a file share it can read.
-> 2. **An https:// web address** that returns the CSV (or JSON), with a key
->    in the Authorization header if you like.
-> 3. **A read-only database view**, named `syllabrary_instructor_directory`
->    if possible, and a database account that can read only that view. Tell us
->    the host, port, database or service name, and send the password through a
->    secure channel.
+> 1. **A read-only database view** (preferred), named
+>    `syllabrary_instructor_directory` if possible, and a database account
+>    that can read only that view. Tell us the host, port, database or service
+>    name, and send the password through a secure channel. Syllabrary reads it
+>    directly, so it is always current.
+> 2. **An https:// web address** that returns JSON (or CSV), with a key in
+>    the Authorization header if you like.
+> 3. **Only if neither is possible: a CSV file** with a header row, UTF-8,
+>    replaced at least nightly, in a folder on the Syllabrary server or on a
+>    file share it can read.
 >
 > **How often:** at least once a day, before 2 AM. Syllabrary reads it after
 > its nightly schedule sync. Hourly is fine too.
@@ -98,40 +105,10 @@ they will put in `sso_id`, so you can set
 
 *Who: campus IT.*
 
-Any of the three ways works. The column names can be different from the ones
+A database view is best, then a web address; a CSV file is the fallback. The
+column names can be different from the ones
 above; the administrator tells Syllabrary the real names in Step 3. Letter
 case doesn't matter.
-
-### A CSV file
-
-```csv
-instructor_id,email,sso_id,first_name,last_name
-900123456,jdoe@example.edu,jdoe@example.edu,Jordan,Doe
-900654321,rlee@example.edu,rlee@example.edu,Riley,Lee
-```
-
-Put it where Syllabrary can read it. On a server installed with the
-[Linux server with Docker guide](install/linux-docker.md), make a folder
-`data/directory` inside the Syllabrary folder (for example
-`/opt/syllabrary/data/directory/instructors.csv`). The app sees that folder as
-`/data/directory`. Without Docker it is the same host folder,
-`/opt/syllabrary/data/directory`; on Windows, `C:\Syllabrary\data\directory`. Replace the whole file each time, ideally by writing a new
-file and renaming it over the old one, so Syllabrary never reads half a file.
-
-### A web address
-
-Serve the same CSV, or JSON like this, over https:
-
-```json
-[
-  {"instructor_id": "900123456", "email": "jdoe@example.edu", "sso_id": "jdoe@example.edu",
-   "first_name": "Jordan", "last_name": "Doe"}
-]
-```
-
-If the list is inside an object, such as `{"data": [ ... ]}`, tell the
-administrator the key (`data`). Plain `http://` is refused, except to the same
-computer, because the list has staff emails and IDs in it.
 
 ### A database view
 
@@ -188,6 +165,39 @@ SELECT person_id AS instructor_id, campus_email AS email, login_name AS sso_id,
  WHERE is_instructor = 1;
 ```
 
+### A web address
+
+Serve JSON like this over https (CSV in the layout shown under the fallback below also works):
+
+```json
+[
+  {"instructor_id": "900123456", "email": "jdoe@example.edu", "sso_id": "jdoe@example.edu",
+   "first_name": "Jordan", "last_name": "Doe"}
+]
+```
+
+If the list is inside an object, such as `{"data": [ ... ]}`, tell the
+administrator the key (`data`). Plain `http://` is refused, except to the same
+computer, because the list has staff emails and IDs in it.
+
+### Fallback: a CSV file
+
+Only when a view or web address isn't possible.
+
+```csv
+instructor_id,email,sso_id,first_name,last_name
+900123456,jdoe@example.edu,jdoe@example.edu,Jordan,Doe
+900654321,rlee@example.edu,rlee@example.edu,Riley,Lee
+```
+
+Put it where Syllabrary can read it. On a server installed with the
+[Linux server with Docker guide](install/linux-docker.md), make a folder
+`data/directory` inside the Syllabrary folder (for example
+`/opt/syllabrary/data/directory/instructors.csv`). The app sees that folder as
+`/data/directory`. Without Docker it is the same host folder,
+`/opt/syllabrary/data/directory`; on Windows, `C:\Syllabrary\data\directory`. Replace the whole file each time, ideally by writing a new
+file and renaming it over the old one, so Syllabrary never reads half a file.
+
 ## Step 3. Put the settings in Syllabrary
 
 *Who: the Syllabrary administrator, on the server.*
@@ -197,11 +207,12 @@ Syllabrary folder; other setups: see
 [Changing a setting](install/set-up.md#running-a-command-on-your-setup)).
 Add the lines for the way IT chose.
 
-**A CSV file on the server:**
+**A database view:**
 
 ```ini
-INSTRUCTOR_DIRECTORY_SOURCE=csv
-INSTRUCTOR_DIRECTORY_LOCATION=/data/directory/instructors.csv
+INSTRUCTOR_DIRECTORY_SOURCE=sql
+INSTRUCTOR_DIRECTORY_DATABASE_URL=oracle://syllabrary_ro:PASSWORD@db.example.edu:1521/PROD
+INSTRUCTOR_DIRECTORY_QUERY=SELECT * FROM syllabrary_instructor_directory
 ```
 
 **A web address:**
@@ -215,15 +226,14 @@ INSTRUCTOR_DIRECTORY_AUTH_HEADER=Bearer the-key-IT-gave-you
 (For JSON use `INSTRUCTOR_DIRECTORY_SOURCE=json`, and
 `INSTRUCTOR_DIRECTORY_JSON_KEY=data` if the list is under a key.)
 
-**A database view:**
+**Fallback, a CSV file on the server:**
 
 ```ini
-INSTRUCTOR_DIRECTORY_SOURCE=sql
-INSTRUCTOR_DIRECTORY_DATABASE_URL=oracle://syllabrary_ro:PASSWORD@db.example.edu:1521/PROD
-INSTRUCTOR_DIRECTORY_QUERY=SELECT * FROM syllabrary_instructor_directory
+INSTRUCTOR_DIRECTORY_SOURCE=csv
+INSTRUCTOR_DIRECTORY_LOCATION=/data/directory/instructors.csv
 ```
 
-The address is written like `DATABASE_URL`. For Oracle the last part is the
+For a database view, the address is written like `DATABASE_URL`. For Oracle the last part is the
 service name. If the password has characters such as `@`, `:` or `/` in it,
 write them as `%40`, `%3A` and `%2F`. Each kind of database needs its driver
 installed once. PostgreSQL's is already there. For the others, use the line
@@ -282,8 +292,9 @@ python manage.py sync_directory
 
 You can also do both from the browser: on the
 [Connections page](connections.md), open **Instructor directory** and use
-**Refresh now**. That page can also **upload the directory as a CSV file**,
-which works even before IT sets up a nightly source, and lets an administrator
+**Refresh now**. As a fallback, that page can also **upload the directory as
+a CSV file**, for a one-off fix or to try the setup before IT's connection
+exists, and lets an administrator
 adjust the column names and matching settings without a restart (column names
 that decide sign-in matches need a superuser).
 
@@ -353,7 +364,7 @@ that row gets the account.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `INSTRUCTOR_DIRECTORY_SOURCE` | none (off) | `csv`, `json` or `sql`, or an installed add-on. `ethos` is planned, not usable yet. |
+| `INSTRUCTOR_DIRECTORY_SOURCE` | none (off) | `sql` (a database view, preferred), `json` or `csv` (a web address or, as a fallback, a file), or an installed add-on. `ethos` is planned, not usable yet. |
 | `INSTRUCTOR_DIRECTORY_LOCATION` | none | `csv`/`json`: a file path on the server, or an `https://` address. |
 | `INSTRUCTOR_DIRECTORY_AUTH_HEADER` | none | Sent as the `Authorization` header to an `https://` address, such as `Bearer abc123`. Keep it secret. |
 | `INSTRUCTOR_DIRECTORY_JSON_KEY` | none | `json`: the key the list is under, such as `data` or `results.people`. |
@@ -409,5 +420,5 @@ column settings above.
 An **Ellucian Ethos** source is planned. It would read Ethos Integration's
 `persons` resource (credentials for the Banner ID, emails, and usernames) for
 the people in `section-instructors`. It needs an Ethos application and key
-from campus IT and testing against a real tenant, so until then use a CSV
-file, a JSON address or a database view.
+from campus IT and testing against a real tenant, so until then use a
+database view or a web address (or, as a fallback, a CSV file).

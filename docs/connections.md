@@ -3,20 +3,23 @@
 The **Connections** page (menu: **Connections**, address `/manage/connections/`)
 puts every system Syllabrary exchanges data with in one place:
 
-- the **class schedule** from your student information system (CSV files or
-  Banner class search),
-- the **instructor directory** from campus IT,
-- **departments and colleges** (the official department table from your SIS
-  catalog or campus IT; see [Departments](departments.md)),
+- the **class schedule** from your student information system (a read-only
+  database view, Banner class search, or CSV files as a fallback),
+- the **instructor directory** from campus IT (a database view or web
+  address, or a CSV file as a fallback),
+- **departments and colleges** (the official department table from campus IT
+  or your SIS catalog; see [Departments](departments.md)),
 - **campus sign-in** (SAML or OpenID Connect),
 - your **LMS** (LTI 1.3 connections and plain links),
 - **email** through the campus mail relay, used for health alerts,
 - the **scheduled jobs** your server runs.
 
 For each one it shows whether it is working, when it last ran, and the last
-error. From there you can run it now (where that is quick and safe), upload a
-CSV file (where there is a CSV route), and change the settings that are safe
-to change from a web page. The **data map** shows, field by field, where every
+error. From there you can run it now (where that is quick and safe) and change
+the settings that are safe to change from a web page. Each connection is meant
+to run by itself, live from campus systems on the nightly sync; uploading a
+CSV file is there as a fallback, for when no direct connection is possible or
+for a one-off fix. The **data map** shows, field by field, where every
 piece of data comes from and where it goes.
 
 ![The Connections page, with one card per connection](screenshots/guide/admin-connections.jpg)
@@ -26,7 +29,7 @@ piece of data comes from and where it goes.
 - [Who can use it](#who-can-use-it)
 - [What each connection shows](#what-each-connection-shows)
 - [Run now](#run-now)
-- [Upload a CSV file](#upload-a-csv-file)
+- [Fallback: upload a CSV file](#fallback-upload-a-csv-file)
 - [Change a setting](#change-a-setting)
 - [Read-only settings](#read-only-settings)
 - [Scheduled jobs](#scheduled-jobs)
@@ -71,7 +74,7 @@ The campus sign-in page also lists the addresses your identity team needs
 
 | Connection | Button | When it's offered |
 |---|---|---|
-| Class schedule | **Sync now** | When the sync only reads files on this server: CSV files in `SIS_CSV_DIR`, or the saved copy of Banner's data (`BANNER_SSB_SNAPSHOT_DIR`). Reading straight from the SIS, or downloading a fresh Banner copy, can take many minutes, longer than a web page can wait; that stays with the nightly job, and the page says so. Not offered while another sync is running. |
+| Class schedule | **Sync now** | When the sync is quick: reading IT's database views (`SIS_ADAPTER=sql`), the saved copy of Banner's data (`BANNER_SSB_SNAPSHOT_DIR`), or CSV files in `SIS_CSV_DIR`. Reading straight from the SIS, or downloading a fresh Banner copy, can take many minutes, longer than a web page can wait; that stays with the nightly job, and the page says so. Not offered while another sync is running. |
 | Instructor directory | **Refresh now** | When a source is set up (`INSTRUCTOR_DIRECTORY_SOURCE`). |
 | Departments | **Refresh now** | When a department table is set up (`DEPARTMENT_SOURCE` is `csv`, `json` or `sql`, or `sis` with a schedule adapter that knows departments). Not offered when that means reading Banner's whole course catalog live (`banner_ssb` with no saved copy); that runs with the nightly sync. |
 | Email | **Send me a test email** | When email is set up (`EMAIL_HOST`). It goes to your own account's address. |
@@ -81,15 +84,20 @@ The campus sign-in page also lists the addresses your identity team needs
 recorded on the Schedule sync page with your name, and in the audit trail as
 `connection.run`.
 
-## Upload a CSV file
+## Fallback: upload a CSV file
+
+Use an upload when a connection can't be live yet (IT hasn't set up the view
+or web address), to try a setup, or to fix something before the next sync.
+Once the live connection runs, the next sync or refresh brings in the
+official data again.
 
 - **Class schedule**: upload `terms.csv` and `sections.csv`, the same files and
   columns as the [Import schedule page](sis-adapters.md#the-csv-files). You come
   back to the Connections page afterwards.
 - **Instructor directory**: upload the directory as one CSV file, with the
-  column names set on the same page. This works even when no automatic source
-  is set up, so you can start with a file from campus IT and add a nightly feed
-  later. The file is checked first; if a column is missing or a row is wrong,
+  column names set on the same page. This works even when no live source is
+  set up, so you can start with a file from campus IT while they set up the
+  database view or web address. The file is checked first; if a column is missing or a row is wrong,
   nothing is saved and the page says which row to fix. Then it replaces the
   saved directory, exactly like a refresh, and instructors are matched again.
   Each upload is in the audit trail as `connection.upload` and
@@ -110,7 +118,7 @@ there: column and attribute names, which terms to sync, on/off switches, who
 gets alerts, the times Syllabrary expects jobs to run, and so on. The full list
 is [below](#every-setting-you-can-change-here).
 
-![The instructor directory's connection page: status, CSV upload and settings](screenshots/guide/admin-connection-directory.jpg)
+![The instructor directory's connection page: status (read from a database view), a fallback CSV upload, and settings](screenshots/guide/admin-connection-directory.jpg)
 
 How it works:
 
@@ -157,7 +165,7 @@ server, with their current values. They stay there for one of these reasons:
   directory's and department table's authorization headers) are kept in the server settings or your
   secret store. The page shows only **Set** or **Not set**, never the value,
   and they can never be stored in the database.
-- **Addresses and folders** (the SIS adapter, Banner address, CSV folder,
+- **Addresses and folders** (the SIS adapter, schedule view queries, Banner address, CSV folder,
   directory and department table locations and queries, mail relay) decide what the server connects to or reads
   from, so only someone with access to the server changes them. Web addresses
   are shown without any user name, password or query string.

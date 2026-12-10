@@ -168,9 +168,11 @@ CSV_TARGETS = {
 }
 
 
-def _schedule_csv() -> list[Mapping]:
+def _schedule_csv(views: bool = False) -> list[Mapping]:
+    """The schedule columns: terms.csv / sections.csv, or the same columns in IT's two views (SIS_ADAPTER=sql)."""
     out = []
     for filename, cols in columns.FILES.items():
+        label = filename.replace(".csv", " view") if views else filename
         for col in cols:
             targets = CSV_TARGETS.get(col.name)
             if col.name in ("start_date", "end_date") and filename == "sections.csv":
@@ -180,7 +182,7 @@ def _schedule_csv() -> list[Mapping]:
             out.append(
                 Mapping(
                     "schedule",
-                    f"{filename} {col.name}",
+                    f"{label} {col.name}",
                     targets,
                     note="Required." if col.required else "",
                 )
@@ -233,7 +235,7 @@ def _schedule_banner() -> list[Mapping]:
 
 def schedule_mappings() -> list[Mapping]:
     adapter = (settings.SIS_ADAPTER or "csv").strip()
-    rows = _schedule_banner() if adapter == "banner_ssb" else _schedule_csv()
+    rows = _schedule_banner() if adapter == "banner_ssb" else _schedule_csv(views=adapter == "sql")
     rows.append(
         Mapping(
             "schedule",

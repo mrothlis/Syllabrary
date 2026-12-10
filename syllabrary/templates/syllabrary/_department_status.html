@@ -3,7 +3,7 @@
   <h2 id="dept-status-heading">Department table</h2>
   {% if status.problem %}<p class="message message-warning">{{ status.problem }}</p>{% endif %}
   {% if not status.on %}
-  <p>{% if status.name == "off" or status.name == "" or status.name == "none" or status.name == "manual" %}Not read automatically: departments are managed by hand{% else %}Nothing is read automatically{% endif %}. You can still upload a CSV{% if on_departments_page %} below{% else %} on the Departments page{% endif %}.</p>
+  <p>{% if status.name == "off" or status.name == "" or status.name == "none" or status.name == "manual" %}Not read automatically: departments are managed by hand{% else %}Nothing is read automatically{% endif %}. Ask campus IT for a live connection to the official department table (a read-only view or web address) so it refreshes with every schedule sync. Until then you can upload a CSV{% if on_departments_page %} below{% else %} on the Departments page{% endif %}.</p>
   {% else %}
   {% with last=status.last %}
   {% if last %}

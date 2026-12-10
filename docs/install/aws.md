@@ -289,6 +289,15 @@ task every night at 2:15 AM with the command override
 asks for the same cluster, task definition, network and override used
 above).
 
+**Connect the schedule live.** This platform has no folder for nightly
+files, so the schedule should come straight from your SIS: read-only views
+(`SIS_ADAPTER=sql`, with `SIS_DATABASE_URL` stored as a secret like
+`DATABASE_URL`; for Banner, build the image with
+`--build-arg DATABASE_DRIVERS=oracle`) or Banner 9 class search. Set them on
+the app and on this job, as in [Changing a setting](#changing-a-setting). The
+steps are in [Load your course schedule](set-up.md#3-load-your-course-schedule).
+Uploading CSV files in the browser is the fallback, for a pilot or a one-off
+fix.
 
 The same job also reads the [instructor directory](../instructor-directory.md)
 and the [department table](../departments.md), if you set them up. On this

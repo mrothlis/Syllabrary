@@ -14,7 +14,7 @@
 {% if not terms %}
 <div class="card empty">
   <h2>No sections yet</h2>
-  <p>{% if user.is_staff %}<a href="{% url 'syllabrary:import_schedule' %}">Import the course schedule</a> or check <a href="{% url 'syllabrary:schedule_sync' %}">Schedule sync</a> first.{% else %}No sections in your departments' subjects are in the course schedule yet.{% endif %}</p>
+  <p>{% if user.is_staff %}Load the course schedule first: check <a href="{% url 'syllabrary:schedule_sync' %}">Schedule sync</a>, or <a href="{% url 'syllabrary:import_schedule' %}">connect or import the schedule</a>.{% else %}No sections in your departments' subjects are in the course schedule yet.{% endif %}</p>
 </div>
 {% else %}
 <form method="get" class="card filter-panel" aria-labelledby="filter-heading">

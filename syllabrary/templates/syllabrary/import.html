@@ -9,6 +9,7 @@
 {% else %}
 <p class="eyebrow">Administration</p>
 <h1 class="page-title">Import schedule</h1>
+<p class="lede"><strong>The best way to load the schedule is a live connection to your student information system</strong>: a read-only view campus IT creates in the SIS database, or Banner 9 class search. It brings the schedule in every night, with nothing to export or upload. {% if perms.syllabrary.manage_connections or user.is_superuser %}See <a href="{% url 'syllabrary:connection' 'schedule' %}">Connections, Class schedule</a>{% else %}Ask the person who looks after the server{% endif %}, and the SIS guide in the Syllabrary documentation (docs/sis-adapters.md). Until then, or for a one-off fix, upload files here.</p>
 {% endif %}
 <p class="lede">Upload the term and section files exported from your student information system. Terms and sections in the files are added or updated. Only the terms listed in terms.csv are changed. A section that was listed before but is missing from sections.csv is marked "no longer listed" (it is hidden from the compliance dashboard, and its syllabus is kept). Nothing is deleted.</p>
 </div></div>

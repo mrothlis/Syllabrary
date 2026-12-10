@@ -20,9 +20,9 @@
   </form>
   {% endif %}
   <details class="dept-upload">
-    <summary>Upload a CSV</summary>
+    <summary>Upload a CSV (fallback)</summary>
     <form method="post" action="{% url 'syllabrary:departments_upload' %}" enctype="multipart/form-data" class="stack">{% csrf_token %}
-      <p class="hint" id="upload-hint">Same columns as the official table (below). Like the table, an upload only fills gaps; to move something that is already placed, use this page.</p>
+      <p class="hint" id="upload-hint">For when there is no live connection to the official table, or a one-off fix. Same columns as the official table (below). Like the table, an upload only fills gaps; to move something that is already placed, use this page.</p>
       <div class="field">
         <label for="dept-file">CSV file</label>
         <input type="file" name="file" id="dept-file" accept=".csv,text/csv" required aria-describedby="upload-hint">
@@ -147,7 +147,7 @@
 
 <section aria-labelledby="columns-heading" class="sync-block">
   <h2 id="columns-heading">The official table's columns</h2>
-  <p>What campus IT's table, view or CSV needs (one row per subject; a row with a course number places just that course). In the Single courses column, + is a course from another subject that belongs here, − is a course of this department's subjects that belongs elsewhere, and = is a course kept here although the official table puts it elsewhere. <a href="{{ docs_url }}">Setup steps for IT</a>.</p>
+  <p>What campus IT's view or table needs (a fallback CSV uses the same columns) (one row per subject; a row with a course number places just that course). In the Single courses column, + is a course from another subject that belongs here, − is a course of this department's subjects that belongs elsewhere, and = is a course kept here although the official table puts it elsewhere. <a href="{{ docs_url }}">Setup steps for IT</a>.</p>
   <div class="table-scroll" role="region" aria-labelledby="columns-heading" tabindex="0">
   <table class="data-table">
     <thead><tr><th scope="col">Column</th><th scope="col">Needed</th><th scope="col">What it holds</th></tr></thead>
