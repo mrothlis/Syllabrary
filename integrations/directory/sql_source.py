@@ -42,6 +42,24 @@ def check_query(
     return text
 
 
+ENGINE_NAMES = {
+    "oracle": "an Oracle",
+    "mssql": "a SQL Server",
+    "postgresql": "a PostgreSQL",
+    "mysql": "a MySQL",
+    "sqlite3": "an SQLite",
+}
+
+
+def describe_view(config: dict) -> str:
+    """'an Oracle database view (db.example.edu)' for the status pages; never the password."""
+    engine = config.get("ENGINE", "").rsplit(".", 1)[-1]
+    where = config.get("HOST") or config.get("NAME", "")
+    if config.get("ENGINE") == "django.db.backends.oracle" and not config.get("HOST"):
+        where = str(where).split(":", 1)[0]  # host:port/service -> host
+    return f"{ENGINE_NAMES.get(engine, 'a ' + engine)} database view ({where})"
+
+
 def database_settings(
     url: str, setting: str = "INSTRUCTOR_DIRECTORY_DATABASE_URL", error: type[Exception] = DirectoryError
 ) -> dict:
@@ -78,10 +96,7 @@ class SQLSource(DirectorySource):
             )
 
     def describe(self) -> str:
-        config = database_settings(self.url)
-        engine = config.get("ENGINE", "").rsplit(".", 1)[-1]
-        where = config.get("HOST") or config.get("NAME", "")
-        return f"a {engine} database view ({where})"
+        return describe_view(database_settings(self.url))
 
     def read(self) -> list[DirectoryRow]:
         columns, records = read_records(self.url, check_query(self.query))

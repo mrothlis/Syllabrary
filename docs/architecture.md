@@ -27,9 +27,9 @@ Task Scheduler.
             v
    Database (PostgreSQL recommended; SQL Server, MySQL, SQLite for tests)
 
-   Scheduled: manage.py sync_sis  <- CSV files or Banner 9 class search
-              then the instructor directory <- CSV/JSON file or URL, or a read-only database view
-              then the department table     <- the SIS course catalog, or CSV/JSON file or URL, or a view
+   Scheduled: manage.py sync_sis  <- read-only SIS views, Banner 9 class search, or CSV files (fallback)
+              then the instructor directory <- a read-only database view or URL, or a CSV/JSON file (fallback)
+              then the department table     <- a view or URL, the SIS course catalog, or a CSV/JSON file (fallback)
    Optional:  campus identity provider (SAML 2.0 / OpenID Connect)
 ```
 
@@ -62,7 +62,7 @@ Task Scheduler.
 | `syllabrary/management/commands/` | Command-line jobs: `sync_sis`, `sync_directory`, `setup_site`, `import_syllabi`, `prefill_drafts` and others |
 | `syllabrary/templates/`, `templates/` | Server-rendered HTML. A `THEME_DIR` folder can override any template |
 | `syllabrary/static/` | Stylesheets and a few small scripts (rich text editor, unsaved-changes warning, copy buttons, print, LMS return) |
-| `integrations/sis/` | Schedule adapters: `csv_adapter`, `banner_ssb`, `ethos` (stub), and `registry` for third-party plug-ins |
+| `integrations/sis/` | Schedule adapters: `sql_adapter` (read-only views), `banner_ssb`, `csv_adapter` (files), `ethos` (stub), and `registry` for third-party plug-ins |
 | `integrations/directory/` | Instructor directory sources: `file_source` (CSV or JSON, file or https), `sql_source` (read-only view), and `registry` for add-on sources |
 | `integrations/lms/` | LTI 1.3 (`lti13.py` validates launches; `views.py` serves them) |
 | `tests/` | pytest tests (Python) and `tests/browser/` (accessibility and security-policy checks in Chromium) |

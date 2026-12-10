@@ -52,9 +52,10 @@ other guide links to **[Set up Syllabrary for your campus](install/set-up.md)**.
 Campus single sign-on (SAML 2.0 such as Shibboleth or ADFS, or OpenID Connect
 such as Microsoft Entra ID, Okta or Google) is covered in
 **[Single sign-on](single-sign-on.md)**, with the optional
-**[instructor directory](instructor-directory.md)** campus IT can provide so
-each person who signs in gets their own courses, the optional
-**[department table](departments.md)** for grouping courses by department, and
+**[instructor directory](instructor-directory.md)** campus IT can provide (best
+as a read-only view, read live after every sync) so each person who signs in
+gets their own courses, the optional **[department table](departments.md)**
+(also best as a view) for grouping courses by department, and
 linking from your LMS (D2L
 Brightspace, Canvas, Moodle, Blackboard or Sakai) in
 **[LMS links and LTI 1.3](lms-lti.md)**. Every setting is listed in the
@@ -64,8 +65,10 @@ Brightspace, Canvas, Moodle, Blackboard or Sakai) in
 
 - A web address (DNS name) such as `syllabus.example.edu` and an HTTPS
   certificate. Every guide explains how to get one.
-- Course schedule data: a CSV export from your SIS, or Banner 9's public
-  class search with permission from whoever runs Banner.
+- A live connection to the course schedule: two read-only views of your SIS
+  that campus IT creates (any SIS whose database they can query), or Banner
+  9's public class search with permission from whoever runs Banner. A CSV
+  export from your SIS is the fallback when neither is possible.
 - Your institution's approvals for new software and hosting (security,
   accessibility, records, and contract or purchasing review). Start these
   early.

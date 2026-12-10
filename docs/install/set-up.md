@@ -96,12 +96,13 @@ All in the browser, in the admin (`/admin/`):
 2. **Syllabus template.** Choose **Syllabus templates**, then the starter.
    Rename, add or remove sections; mark sections **required**; put approved
    policy wording in **locked** sections so it appears on every syllabus.
-3. **Colleges and departments (optional).** With Banner, departments and
-   colleges fill themselves in from the course catalog after each schedule
-   sync. Otherwise, or to fix anything, open **Get started**, then
-   **Departments**: add departments, give each its subject prefixes (such as
-   `ENGL, WRIT`), upload a CSV, or move single courses. Campus IT can also
-   provide an official department table ([departments.md](../departments.md)).
+3. **Colleges and departments (optional).** Best is a live connection: campus
+   IT provides the official department table as a read-only view, read after
+   every schedule sync ([departments.md](../departments.md)). With Banner,
+   departments and colleges also fill themselves in from the course catalog
+   until then. To fix anything, open **Get started**, then **Departments**:
+   add departments, give each its subject prefixes (such as `ENGL, WRIT`),
+   move single courses, or, as a fallback, upload a CSV.
    Choose chairs in **Admin, Departments**. Without departments everything
    still works; you only miss the per-department compliance view, chairs, and
    department-wide shared text.
@@ -115,60 +116,65 @@ and [templates.md](../templates.md).
 
 **Use course schedule data only. Never load student records.**
 
+Connect the schedule **live** if you can: Syllabrary then reads it straight
+from your student information system (SIS) every night, with nothing to
+export or upload. CSV files are the fallback.
+
 | Way | Good for | Works on |
 |---|---|---|
-| [Upload files in the browser](#upload-files-in-the-browser) | A pilot, or any setup | Every setup |
-| [Files in a folder, synced nightly](#files-in-a-folder-synced-nightly) | An SIS that exports files every night | Servers (Linux, Windows) |
-| [Banner 9 public class search](#banner-9-public-class-search) | Ellucian Banner 9 | Every setup |
+| [Read-only views of your SIS (recommended)](#read-only-views-of-your-sis-recommended) | Any SIS whose database campus IT can query (Banner, Colleague, PeopleSoft, Jenzabar and others) | Every setup |
+| [Banner 9 public class search](#banner-9-public-class-search) | Ellucian Banner 9, with no database account needed | Every setup |
+| [Fallback: files in a folder, synced nightly](#fallback-files-in-a-folder-synced-nightly) | An SIS with no direct connection possible | Servers (Linux, Windows) |
+| [Fallback: upload files in the browser](#fallback-upload-files-in-the-browser) | A pilot before any connection exists, or a one-off fix | Every setup |
 
-The CSV format is in [sis-adapters.md](../sis-adapters.md#the-csv-files); working
-examples are in [`sample_data`](../../sample_data). Excel can make them: **File,
-Save As, CSV UTF-8**.
+All four use the same columns, listed in
+[sis-adapters.md](../sis-adapters.md#the-schedule-columns).
 
-### Upload files in the browser
+### Read-only views of your SIS (recommended)
 
-Sign in as administrator, choose **Import schedule** in the top menu, choose
-your `terms.csv` and `sections.csv`, then **Import**. **You should see**
-`Imported 2 terms and 1250 sections: 1250 new, 0 changed, 0 no longer
-listed.` (your numbers). Uploading again later updates what changed and
-deletes nothing. Only the terms in `terms.csv` are changed. If an upload
-leaves out more than a fifth of a term's sections, they stay listed and you see
-a warning; tick **Mark missing sections as no longer listed** and upload again
-if they really were cancelled.
+1. Send the team that runs your SIS the ready-made request in
+   [sis-adapters.md, Step 1](../sis-adapters.md#step-1-send-the-request-to-campus-it).
+   It asks for two read-only views, `syllabrary_terms` and
+   `syllabrary_sections`, and an account that can read only those; the same
+   page has an example Banner view for them.
+2. Change these settings with IT's details (your install guide says how;
+   keep the password secret), then restart:
 
-### Files in a folder, synced nightly
+   ```ini
+   SIS_ADAPTER=sql
+   SIS_DATABASE_URL=oracle://syllabrary_ro:PASSWORD@db.example.edu:1521/PROD
+   ```
 
-Put `terms.csv` and `sections.csv` in the schedule folder and set
-`SIS_CSV_DIR` to it:
+   Install the database driver once: `oracle` for Banner, `sqlserver` or
+   `mysql` for those databases (PostgreSQL needs nothing). The command for
+   each setup is in
+   [the instructor directory guide, Step 3](../instructor-directory.md#step-3-put-the-settings-in-syllabrary).
+3. Test it, then load the schedule:
 
-| Setup | Schedule folder |
-|---|---|
-| Linux with Docker | `/opt/syllabrary/data/schedule` (already set) |
-| Linux without Docker | `/opt/syllabrary/data/schedule` (already set) |
-| Windows Server | `C:\Syllabrary\data\schedule` (already set) |
+   ```sh
+   python manage.py sync_sis --list-terms
+   python manage.py sync_sis
+   ```
 
-Then load them:
+   **You should see** one line per term, then `Synced 2 terms and 1250
+   sections: 1250 new, 0 changed, 0 no longer listed.` (your numbers). A
+   refused password, a firewall or a missing column is reported in plain
+   words.
+4. Turn on the nightly sync your install guide describes. From then on the
+   top menu shows **Schedule sync** instead of **Import schedule**: when the
+   last sync ran, whether it worked, and what changed. Set `SIS_SYNC_TIME` to
+   the time of your nightly sync (for example `02:15`) so it can also show
+   the next run and warn you if one is missed.
 
-```sh
-python manage.py sync_sis
-```
-
-**You should see** `Synced 2 terms and 1250 sections: 1250 new, 0 changed,
-0 no longer listed.` Ask IT to drop fresh copies there each night, and turn
-on the nightly sync your install guide describes. If a sync prints a
-`Warning:` line about sections it kept listed, check the export; if those
-sections really were cancelled, run `python manage.py sync_sis --allow-drop`.
-
-After the first sync, the **Import schedule** menu item becomes **Schedule
-sync**: it shows when the last sync ran, whether it worked, and what changed.
-Set `SIS_SYNC_TIME` to the time of your nightly sync (for example `02:15`) so
-it can also show the next run and warn you if one is missed. Uploading files
-by hand is still there, under **Manual upload**.
+Ask IT for the [instructor directory](../instructor-directory.md) and
+[department table](../departments.md) views at the same time; the same
+account can read all of them.
 
 ### Banner 9 public class search
 
-This reads Banner's public **Browse Classes** pages; it never signs in and
-never reads student data. **Get written approval from whoever runs your
+This reads Banner's public **Browse Classes** pages. It needs no database
+account, so it is a quick way to connect Banner while IT works on views. It
+never signs in and never reads student data. **Get written approval from whoever runs your
 Banner first.**
 
 1. Open your Banner **Browse Classes** page. Its address looks like
@@ -231,8 +237,55 @@ Banner first.**
    without departments.
 
 Banner's public search usually shows an email for only some instructors (on
-one campus, 66 of 400). Add the rest (step 4 below) before creating faculty
-logins.
+one campus, 66 of 400). Ask IT for the
+[instructor directory](#the-instructor-directory-recommended-with-campus-sign-in),
+or add them once (step 4 below), before creating faculty logins.
+
+### Fallback: files in a folder, synced nightly
+
+Only when no direct connection is possible. It still runs by itself every
+night, from files your SIS exports.
+
+Put `terms.csv` and `sections.csv` in the schedule folder and set
+`SIS_CSV_DIR` to it:
+
+| Setup | Schedule folder |
+|---|---|
+| Linux with Docker | `/opt/syllabrary/data/schedule` (already set) |
+| Linux without Docker | `/opt/syllabrary/data/schedule` (already set) |
+| Windows Server | `C:\Syllabrary\data\schedule` (already set) |
+
+Then load them:
+
+```sh
+python manage.py sync_sis
+```
+
+**You should see** `Synced 2 terms and 1250 sections: 1250 new, 0 changed,
+0 no longer listed.` Ask IT to drop fresh copies there each night, and turn
+on the nightly sync your install guide describes. If a sync prints a
+`Warning:` line about sections it kept listed, check the export; if those
+sections really were cancelled, run `python manage.py sync_sis --allow-drop`.
+
+After the first sync, the **Import schedule** menu item becomes **Schedule
+sync**, as with a live connection.
+
+### Fallback: upload files in the browser
+
+For a pilot before any connection exists, or to correct something before
+the next sync. With a live connection, the next sync replaces what you
+upload for the terms it covers, so fix the data in the SIS too.
+
+Sign in as administrator, choose **Import schedule** in the top menu (or,
+once a sync has run, **Schedule sync**, then **Manual upload**), choose
+your `terms.csv` and `sections.csv`, then **Import**. **You should see**
+`Imported 2 terms and 1250 sections: 1250 new, 0 changed, 0 no longer
+listed.` (your numbers). Excel can make the files: **File, Save As, CSV
+UTF-8**; working examples are in [`sample_data`](../../sample_data). Uploading again later updates what changed and
+deletes nothing. Only the terms in `terms.csv` are changed. If an upload
+leaves out more than a fifth of a term's sections, they stay listed and you see
+a warning; tick **Mark missing sections as no longer listed** and upload again
+if they really were cancelled.
 
 ## 4. Give faculty their logins
 
@@ -240,8 +293,11 @@ With [single sign-on](#7-campus-single-sign-on), faculty sign in with their
 campus account and you can skip most of this. Otherwise:
 
 1. **Emails.** Logins are named after each instructor's email. If your
-   schedule had no emails, import them from a CSV with the columns
-   `external_id,name,email` ([instructor-emails.md](../instructor-emails.md)):
+   schedule had no emails, the best fix is the
+   [instructor directory](#the-instructor-directory-recommended-with-campus-sign-in)
+   from campus IT, read live after every sync. As a one-off fallback, import
+   them from a CSV with the columns `external_id,name,email`
+   ([instructor-emails.md](../instructor-emails.md)):
 
    ```sh
    python manage.py import_instructor_emails PATH/TO/emails.csv --dry-run
@@ -311,20 +367,21 @@ Things that differ by setup:
 If your schedule doesn't have every instructor's campus email (Banner's
 public class search often doesn't), ask campus IT for the **instructor
 directory**: a table of each instructor's SIS ID, email, and the ID campus
-sign-in sends, as a nightly CSV file, a web address, or a read-only database
-view. Syllabrary reads it after every schedule sync and uses it to give each
+sign-in sends, best as a read-only database view or a web address that
+Syllabrary reads directly (a nightly CSV file is the fallback). Syllabrary reads it after every schedule sync and uses it to give each
 person who signs in their own courses.
 **[Instructor directory](../instructor-directory.md)** has the request to
 send IT (which columns, how often, which sign-in attribute to release), an
 example Banner view, the settings, and how to test it with
 `python manage.py sync_directory --check`.
 
-### The department table (optional)
+### The department table (recommended)
 
-Departments and colleges come from Banner's public course catalog by
-themselves. For the most accurate grouping, campus IT can provide an official
+For the most accurate grouping, campus IT can provide an official
 **department table** (subject, course number, department, college) the same
-three ways. Each schedule sync reads it after the schedule; it only fills
+way: a read-only database view or a web address, with a nightly CSV file as
+the fallback. Until then, departments and colleges come from Banner's public
+course catalog by themselves. Each schedule sync reads it after the schedule; it only fills
 gaps, so changes made on the **Departments** page stay.
 **[Departments](../departments.md)** has the request to send IT, an example
 Banner view, the settings, and how to test it with
@@ -332,16 +389,17 @@ Banner view, the settings, and how to test it with
 
 Things that differ by setup:
 
-- **A CSV file on the server** goes in the `data` folder, for example
+- **A database view** needs its driver: with Docker, add
+  `DATABASE_DRIVERS=oracle` (Banner), `sqlserver` or `mysql` to `.env` and
+  restart; without Docker or on Windows, install it into Syllabrary's Python
+  environment (the exact command for each setup is in the guide's Step 3).
+- **Fallback, a CSV file on the server,** goes in the `data` folder, for example
   `data/directory/instructors.csv`, which the app sees as
   `/data/directory/instructors.csv` with Docker or
   `/opt/syllabrary/data/directory/instructors.csv` without. On Windows, use
   the full path, such as `C:\Syllabrary\data\directory\instructors.csv`.
   On cloud services, use a web address or a database view instead.
-- **A database view** needs its driver: with Docker, add
-  `DATABASE_DRIVERS=oracle` (Banner), `sqlserver` or `mysql` to `.env` and
-  restart; without Docker or on Windows, install it into Syllabrary's Python
-  environment (the exact command for each setup is in the guide's Step 3).
+
 ## 7a. Email and health alerts
 
 Syllabrary can email your administrators when something goes wrong: a
@@ -365,8 +423,8 @@ item links to how.
 Finally, open **Connections** in the menu. It shows every connection you set
 up above (schedule, instructor directory, departments, sign-in, LMS, email
 and the scheduled jobs) on one page, with its last run, a **Run now** button
-where that is safe, CSV uploads, and settings you can adjust later without a
-restart. **Open the data map** shows where each field ends up, which is useful
+where that is safe, settings you can adjust later without a restart, and CSV
+uploads as a fallback for when a connection can't be live. **Open the data map** shows where each field ends up, which is useful
 for your data inventory and security review
 ([Connections and the data map](../connections.md)). To let another
 administrator use it, give them the **Can see and manage connections**
@@ -385,12 +443,13 @@ checklist from loading the schedule to following progress
 - [ ] Administrators are few, each with a strong password; chairs are not
       administrators.
 - [ ] Only course schedule data is loaded; no student records.
-- [ ] If you use the instructor directory, its database account (or file
-      share, or web address key) can read only the directory, and the
+- [ ] If you use the instructor directory, its database account (or web
+      address key, or file share) can read only the directory, and the
       **Instructor directory** page shows no instructors left to match.
 - [ ] The **Departments** page shows no subject without a department (if you
       use departments), and a department table account, if any, can read
       only that view.
+- [ ] The schedule's database account, if any, can read only its two views.
 - [ ] Banner class search use, if any, is approved in writing.
 - [ ] The compliance CSV export (it includes instructor emails) stays inside
       the institution.
@@ -410,7 +469,9 @@ checklist from loading the schedule to following progress
 
 - [ ] Site settings, template, colleges, departments, chairs and shared
       sections entered.
-- [ ] Current and next term schedules loaded; nightly sync on, if used.
+- [ ] The schedule is connected live (read-only views or Banner class
+      search; files only if neither is possible); current and next terms
+      loaded; nightly sync on.
 - [ ] Faculty can sign in (single sign-on, LMS, or logins sent).
 - [ ] Decided on review before publishing and on faculty CVs (both in
       **Site settings**).

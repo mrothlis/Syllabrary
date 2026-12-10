@@ -72,8 +72,8 @@
 
 {% if schedule_form %}
 <section aria-labelledby="upload-heading" class="card">
-  <h2 id="upload-heading">Upload the schedule as CSV files</h2>
-  <p>Upload terms.csv and sections.csv exported from your SIS. Only the terms in terms.csv change. Start from a template: <a href="{% url 'syllabrary:import_template' 'terms.csv' %}" download>terms.csv</a>, <a href="{% url 'syllabrary:import_template' 'sections.csv' %}" download>sections.csv</a>. The <a href="{% url 'syllabrary:import_schedule' %}">Import schedule page</a> lists every column.</p>
+  <h2 id="upload-heading">Fallback: upload the schedule as CSV files</h2>
+  <p>Use this when there is no live connection to your SIS yet, or to fix something before the next sync. Upload terms.csv and sections.csv exported from your SIS. Only the terms in terms.csv change. Start from a template: <a href="{% url 'syllabrary:import_template' 'terms.csv' %}" download>terms.csv</a>, <a href="{% url 'syllabrary:import_template' 'sections.csv' %}" download>sections.csv</a>. The <a href="{% url 'syllabrary:import_schedule' %}">Import schedule page</a> lists every column.</p>
   <form method="post" enctype="multipart/form-data" action="{% url 'syllabrary:import_schedule' %}" class="stack">{% csrf_token %}
     <input type="hidden" name="next" value="{{ request.path }}">
     {% for f in schedule_form %}{% if f.name != "allow_drop" %}
@@ -93,8 +93,8 @@
 
 {% if upload_form %}
 <section aria-labelledby="upload-heading" class="card">
-  <h2 id="upload-heading">Upload the instructor directory as a CSV file</h2>
-  <p>Use this when campus IT sends you the directory as a file, or to try the setup before a nightly feed exists. The file replaces the saved directory, just like a refresh, and instructors are matched again.</p>
+  <h2 id="upload-heading">Fallback: upload the instructor directory as a CSV file</h2>
+  <p>Use this when there is no live connection to campus IT's directory (a database view or web address), or to try the setup before one exists. The file replaces the saved directory, just like a refresh, and instructors are matched again.</p>
   {% if upload_form.errors %}
   <div class="error-summary" role="alert" tabindex="-1"><h3>Nothing was saved</h3>
     <ul>{% for f in upload_form %}{% for e in f.errors %}<li><a href="#{{ f.id_for_label }}">{{ f.label }}: {{ e }}</a></li>{% endfor %}{% endfor %}</ul>
@@ -118,8 +118,8 @@
 
 {% if department_columns %}
 <section aria-labelledby="upload-heading" class="card">
-  <h2 id="upload-heading">Upload the department table as a CSV file</h2>
-  <p>Use this when campus IT sends the table as a file. Like the table, an upload only fills gaps: subjects and courses that already have a department stay where they are. To move one, use the <a href="{% url 'syllabrary:departments' %}">Departments page</a>.</p>
+  <h2 id="upload-heading">Fallback: upload the department table as a CSV file</h2>
+  <p>Use this when there is no live connection to campus IT's department table (a database view or web address), or for a one-off fix. Like the table, an upload only fills gaps: subjects and courses that already have a department stay where they are. To move one, use the <a href="{% url 'syllabrary:departments' %}">Departments page</a>.</p>
   <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
     <input type="hidden" name="action" value="upload_departments">
     <div class="field">

@@ -47,7 +47,7 @@ with fictional data, in about 20 minutes.
 | [Administration and configuration reference](admin-reference.md) | How the pieces fit, **every setting**, your own container platform or web server, branding, templates, departments, scheduled jobs, backups, upgrades, monitoring, security and go-live checklists. |
 | [Templates and shared sections](templates.md) | Building the syllabus template, locked policy text, college and department wording. |
 | [Importing existing syllabi](importing.md) | Turning a folder of Word and PDF syllabi into drafts. |
-| [Connections and the data map](connections.md) | One page for every connection (schedule, directory, departments, sign-in, LMS, email, jobs): status, last run, run now, CSV upload, settings an administrator can change without a restart, and a field-level map of where data comes from and goes. |
+| [Connections and the data map](connections.md) | One page for every connection (schedule, directory, departments, sign-in, LMS, email, jobs): status, last run, run now, CSV upload as a fallback, settings an administrator can change without a restart, and a field-level map of where data comes from and goes. |
 | [Site check, email and health alerts](site-health.md) | The Site check page (green, yellow or red for each setting and job), setting up email with your IT department, and the hourly job that emails administrators when a sync or backup fails or the certificate is about to expire. |
 | [Start a new term](new-term.md) | The checklist administrators work through each term, with the live status of each step. |
 
@@ -55,11 +55,11 @@ with fictional data, in about 20 minutes.
 
 | Guide | What it covers |
 |---|---|
-| [Course schedule (SIS) adapters](sis-adapters.md) | The CSV file format, Banner 9 class search, Ethos (planned), and writing your own adapter. |
+| [Course schedule (SIS) adapters](sis-adapters.md) | Connecting the schedule live: read-only views of any SIS (with the request for IT and an example Banner view), Banner 9 class search; the schedule columns; CSV files as the fallback; Ethos (planned); and writing your own adapter. |
 | [LMS links and LTI 1.3](lms-lti.md) | Plain section links, and registering Syllabrary in D2L Brightspace, Canvas, Moodle, Blackboard or Sakai, with a way to rehearse on a free test platform. |
 | [Campus single sign-on](single-sign-on.md) | Letting faculty sign in with their campus account (SAML 2.0 or OpenID Connect): the request to send your identity team, settings for Shibboleth, ADFS, Entra ID, Okta and Google, roles, troubleshooting. |
 | [Instructor emails](instructor-emails.md) | Adding campus emails when the schedule doesn't include them. |
-| [Instructor directory](instructor-directory.md) | A table from campus IT (CSV, web address or database view) that matches each instructor's SIS ID, email and sign-in ID, refreshed with every sync. |
+| [Instructor directory](instructor-directory.md) | A table from campus IT (best a read-only database view or web address; a CSV file as the fallback) that matches each instructor's SIS ID, email and sign-in ID, refreshed with every sync. |
 
 ## Using it
 

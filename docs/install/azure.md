@@ -217,10 +217,21 @@ az containerapp job create --name syllabrary-sync --resource-group $RG --environ
   --args python manage.py sync_sis
 ```
 
-If your schedule comes from Banner, also add the Banner settings from
-[set-up.md](set-up.md#banner-9-public-class-search) to that job's
-`--env-vars`.
+**Connect the schedule live.** This platform has no folder for nightly
+files, so the schedule should come straight from your SIS: read-only views
+(`SIS_ADAPTER=sql`, with `SIS_DATABASE_URL` stored as a secret like
+`DATABASE_URL`; for Banner, build the image with
+`--build-arg DATABASE_DRIVERS=oracle`) or Banner 9 class search. Set them on
+the app as in [Changing a setting](#changing-a-setting), and on this job as
+below. The
+steps are in [Load your course schedule](set-up.md#3-load-your-course-schedule).
+Uploading CSV files in the browser is the fallback, for a pilot or a one-off
+fix.
 
+Give the job the same schedule settings as the app: for read-only views,
+`SIS_ADAPTER=sql` and `SIS_DATABASE_URL` (add it to `--secrets` like
+`database-url`, and to `--env-vars` as a `secretref:`); for Banner, the
+Banner settings from [set-up.md](set-up.md#banner-9-public-class-search).
 
 The same job also reads the [instructor directory](../instructor-directory.md)
 and the [department table](../departments.md), if you set them up. On this

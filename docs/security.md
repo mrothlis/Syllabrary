@@ -167,7 +167,8 @@ when saved and again when shown: only headings, paragraphs, lists, links
 | Connection | Direction | Notes |
 |---|---|---|
 | Banner 9 class search | Syllabrary reads public pages | Only with the Banner owner's written approval. One request per second by default. Only `https://` and `http://` addresses are accepted |
-| SIS CSV files | IT puts files in a folder | |
+| SIS read-only views (`SIS_ADAPTER=sql`) | Syllabrary runs one `SELECT` on each view | Only a single `SELECT` is accepted, and the session is rolled back after reading. Give the account access to the two views only; the password belongs in a secret store |
+| SIS CSV files (fallback) | IT puts files in a folder | |
 | Campus identity provider | Browser redirects | Signed SAML or OIDC with the provider's keys |
 | LMS (LTI 1.3) | LMS posts signed launches; Syllabrary fetches the LMS's public keys | Every launch is checked: signature (RS256), issuer, audience, expiry, nonce, single-use state, deployment. Key sets must be `https://` and under 1 MB. Course-linking and Deep Linking forms work once, for 15 minutes |
 | Outgoing email (optional) | Syllabrary sends to the campus mail relay (SMTP) | Only when `EMAIL_HOST` is set. Today it emails only health alerts and test emails to the addresses in `ALERT_EMAILS` (or superusers); they name the problem (for example a failed sync and its error) and link to the Site check page, with no syllabus or student content. STARTTLS or TLS with `EMAIL_USE_TLS` / `EMAIL_USE_SSL`; a relay password belongs in a secret store. See [site-health.md](site-health.md) |
@@ -346,7 +347,7 @@ so protect them like the database:
 
 ```mermaid
 flowchart LR
-  SIS["Student information system<br>(CSV files or Banner class search)"] -- "course schedule:<br>terms, sections, instructors" --> APP
+  SIS["Student information system<br>(read-only views, Banner class search,<br>or CSV files as a fallback)"] -- "course schedule:<br>terms, sections, instructors" --> APP
   IDP["Campus sign-in<br>(SAML or OpenID Connect)"] -- "signed: ID, email, name,<br>employee ID, groups" --> APP
   LMS["LMS (LTI 1.3)"] -- "signed launch:<br>course IDs, role;<br>instructor's LMS ID" --> APP
   APP -- "public keys, signed<br>Deep Linking reply" --> LMS
@@ -359,8 +360,10 @@ flowchart LR
 
 In words:
 
-1. The **course schedule** comes in from the student information system, as
-   CSV files IT places in a folder or from Banner's public class search. It
+1. The **course schedule** comes in from the student information system,
+   read every night from read-only views IT provides or from Banner's public
+   class search (or, as a fallback, from CSV files IT places in a folder or
+   an administrator uploads). It
    holds terms, courses, sections, meeting times and instructor names and
    emails. No student data is in it.
 2. **Faculty and administrators** sign in through campus sign-in (or a

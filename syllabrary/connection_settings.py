@@ -743,10 +743,13 @@ SAFETY = {
 
 SERVER_ONLY: list[ServerSetting] = [
     ServerSetting("SIS_ADAPTER", "schedule", "Where the schedule comes from", SAFETY["address"]),
-    ServerSetting("SIS_CSV_DIR", "schedule", "CSV folder", SAFETY["address"]),
+    ServerSetting("SIS_DATABASE_URL", "schedule", "Database account", SAFETY["secret"], secret=True),
+    ServerSetting("SIS_TERMS_QUERY", "schedule", "Terms query", SAFETY["address"]),
+    ServerSetting("SIS_SECTIONS_QUERY", "schedule", "Sections query", SAFETY["address"]),
     ServerSetting("BANNER_SSB_URL", "schedule", "Banner class search address", SAFETY["address"]),
     ServerSetting("BANNER_SSB_SNAPSHOT_DIR", "schedule", "Saved Banner copy folder", SAFETY["address"]),
     ServerSetting("BANNER_SSB_RETRIES", "schedule", "Banner retries", SAFETY["address"]),
+    ServerSetting("SIS_CSV_DIR", "schedule", "CSV folder (fallback)", SAFETY["address"]),
     ServerSetting("ETHOS_API_KEY", "schedule", "Ethos API key", SAFETY["secret"], secret=True),
     ServerSetting("INSTRUCTOR_DIRECTORY_SOURCE", "directory", "Kind of source", SAFETY["address"]),
     ServerSetting("INSTRUCTOR_DIRECTORY_LOCATION", "directory", "File path or web address", SAFETY["address"]),

@@ -27,8 +27,9 @@ for every option in depth, see the
 
 1. **The schedule comes in.** Each night Syllabrary reads terms, sections,
    meeting times, rooms and instructors from the
-   [student information system (SIS)](glossary.md#sis) (from CSV files or
-   Banner 9's public class search).
+   [student information system (SIS)](glossary.md#sis), live: from read-only
+   views campus IT provides, or Banner 9's public class search. (CSV files
+   are the fallback when no direct connection is possible.)
 2. **Faculty write.** An instructor signs in, picks their sections and fills in
    a guided, step-by-step form. Course details are already filled in.
    Institution, college and department policies appear automatically.
@@ -418,7 +419,8 @@ schedule** (or **Schedule sync**, once the schedule comes in automatically),
 
 **Get started** is a setup checklist for a new site: name the site and add a
 logo and colour, review the syllabus template, add the institution's policy
-statements, import the course schedule, let instructors sign in, and
+statements, connect the course schedule (live from the SIS, or a CSV upload
+until a connection exists), let instructors sign in, and
 (optionally) connect the LMS. Each item links to the page that does it and
 is ticked once it is done. You can come back to it any time.
 
@@ -474,12 +476,12 @@ links to the pages that already manage it.
 
 Each connection has its own page, where an administrator can:
 
-- **run it now**, where that is quick and safe: sync the schedule from files
-  on the server, refresh the instructor directory or the department table,
-  run the health check, or send a test email;
-- **upload a CSV file**: the schedule's terms.csv and sections.csv, the
-  instructor directory, or the department table (handy before IT sets up a
-  nightly feed);
+- **run it now**, where that is quick and safe: sync the schedule from IT's
+  views or a saved Banner copy, refresh the instructor directory or the
+  department table, run the health check, or send a test email;
+- **upload a CSV file** as a fallback: the schedule's terms.csv and
+  sections.csv, the instructor directory, or the department table, for when
+  no live connection is possible yet or for a one-off fix;
 - **change its settings**: column and attribute names, which terms to sync,
   on/off switches, who gets alerts, the expected job times, and each LMS
   connection's course mapping. A change made here wins over the server
@@ -491,7 +493,7 @@ and never changed here, and settings that decide who can sign in can be
 changed only by a superuser. Other administrators need the **Can see and
 manage connections** permission. See [connections.md](connections.md).
 
-![The instructor directory's connection page: its status and Refresh now button, a CSV upload form, the settings form with each column name, and a read-only table of the server settings, where the authorization header and database account show only Not set.](screenshots/guide/admin-connection-directory.jpg)
+![The instructor directory's connection page: its status, read from an SQLite database view standing in for campus IT's, with a Refresh now button; a Fallback: upload the instructor directory as a CSV file form; the settings form with each column name; and a read-only table of the server settings, where the database account shows only Set and the authorization header Not set.](screenshots/guide/admin-connection-directory.jpg)
 
 ![The Scheduled jobs page: a table of sync_sis, sync_directory, check_health, record_backup, verify_audit_log and prune_audit_log with what each does, when it runs, its last run and a Check now button for check_health; below it, settings for the nightly sync time and the backup and certificate warnings.](screenshots/guide/admin-connection-jobs.jpg)
 
@@ -499,14 +501,14 @@ The **data map** shows where every piece of data comes from and where it
 goes: outside systems on the left, Syllabrary's records in the middle, and
 the mail relay on the right. Select a system to manage its connection, or a
 record to see only what feeds it. Below the picture, one table per system
-lists every field: the CSV column, Banner field, directory column, sign-in
+lists every field: the SIS view or CSV column, Banner field, directory column, sign-in
 attribute or LMS launch value; whether Syllabrary copies it, matches on it or
 lets it decide something; the Syllabrary field it ends up in; and a **Change**
 link to the setting that controls it. The whole map downloads as a CSV file.
 
 ![The data map overview: six outside systems on the left (Student information system, Instructor directory, Department table, Campus sign-in, LMS, One-off imports), each joined by colored lines to the Syllabrary records it feeds in the middle (Term, Course, Section, Instructor, Directory person, Department, College, User account, Campus sign-in link, LMS course link, LMS user, Syllabus, Health alert), and Health alert joined to the Mail relay on the right.](screenshots/guide/admin-data-map.jpg)
 
-![The data map's field tables filtered to the Instructor record: rows such as sections.csv instructor_ids copied to Instructor: SIS ID, the directory's email column copied to Directory person: email and Instructor: email, and the sign-in email attribute matched to User account: email and Instructor: email, each with a Change link.](screenshots/guide/admin-data-map-fields.jpg)
+![The data map's field tables filtered to the Instructor record: rows such as the sections view's instructor_ids copied to Instructor: SIS ID, the directory's email column copied to Directory person: email and Instructor: email, and the sign-in email attribute matched to User account: email and Instructor: email, each with a Change link.](screenshots/guide/admin-data-map-fields.jpg)
 
 ### Campus-wide compliance
 
@@ -514,17 +516,12 @@ Administrators see every department, with a per-department breakdown.
 
 ![The compliance dashboard for all of Example University in Spring 2027, with totals across every department.](screenshots/guide/admin-compliance.jpg)
 
-### Import a schedule
-
-Upload the term and section CSV files from the browser. Existing terms and
-sections are updated; nothing is deleted. Most campuses later automate this
-with a nightly sync from the SIS.
-
 ### Schedule sync
 
-Once the schedule comes in automatically (from Banner's class search, an
-add-on adapter, or a nightly CSV export), **Import schedule** becomes
-**Schedule sync**. Instead of an upload form, it shows:
+The schedule is meant to come in by itself: a nightly sync reads it live from
+read-only views campus IT provides, or from Banner's class search (or, as a
+fallback, from a nightly CSV export). Once it does, the **Schedule sync**
+page shows:
 
 - when the last sync ran, and whether it worked (with the error if not);
 - when the next one is due, with a warning if one is missed;
@@ -533,8 +530,8 @@ add-on adapter, or a nightly CSV export), **Import schedule** becomes
   room, meeting times or instructor) and sections no longer listed;
 - the recent runs, each also kept in the audit trail.
 
-Uploading CSV files is still there as **Manual upload**, for a one-off
-correction before the next sync. When an instructor directory is set up (see
+Uploading CSV files is there as **Manual upload**, for a one-off correction
+before the next sync. When an instructor directory is set up (see
 below), its status is on this page too.
 
 ![The Schedule sync page: the last nightly sync worked at 2:15 a.m., the next is scheduled for 2:15 a.m. tomorrow, the instructor directory box shows 9 of 10 instructors matched and 1 waiting for an administrator, the department table box shows 6 departments with every subject placed, and the changes list two new sections, three changed sections (meeting times and room, instructor, modality) and one no longer listed, above the recent runs and a link to upload files by hand.](screenshots/guide/admin-schedule-sync.jpg)
@@ -545,7 +542,15 @@ each file to its sections, sorts the text into template sections by heading,
 and leaves the results as drafts for faculty to check. See
 [importing.md](importing.md).
 
-![The Import schedule page with file inputs for terms and sections, a description of the required columns, and a reminder never to upload student records.](screenshots/guide/admin-import.jpg)
+### Fallback: upload a schedule by hand
+
+**Manual upload** (from **Schedule sync**) takes the term and section CSV
+files from the browser, to correct something before the next sync. Before any
+connection exists (for a pilot), the same page is in the menu as **Import
+schedule**, with a note that a live connection is the better way. Existing
+terms and sections are updated; nothing is deleted.
+
+![The Manual upload page: a note that the schedule comes in automatically from a read-only view of the SIS database and that uploads are only to correct something before the next sync, then file inputs for terms and sections, a description of the required columns, and a reminder never to upload student records.](screenshots/guide/admin-import.jpg)
 
 ### Instructors and logins
 
@@ -560,8 +565,8 @@ usernames and passwords (shown once).
 Some schedules, such as Banner's public class search, don't give every
 instructor's real ID or campus email. Campus IT can then provide an
 **instructor directory**: a table of each instructor's SIS ID, email, and the
-ID campus sign-in sends, as a nightly CSV file, a web address or a read-only
-database view. Syllabrary reads it after every schedule sync and matches it
+ID campus sign-in sends, best as a read-only database view or a web address
+(a nightly CSV file is the fallback). Syllabrary reads it after every schedule sync and matches it
 to the schedule, by ID, then email, then a name only one person has.
 Matched instructors get the directory's email, and campus sign-in uses the
 directory to give each person their own courses.
@@ -622,9 +627,10 @@ locked or as editable starting text.
 
 The **Departments** page (from **Get started**, or the link on **Schedule
 sync**) shows which department and college each subject and course belongs
-to. On Banner, departments fill themselves in from the course catalog after
-every schedule sync; campus IT can provide an official table instead (a
-database view or nightly CSV), and an administrator can upload a CSV. The sync
+to. The best source is campus IT's official table, read live from a
+database view (or web address) after every schedule sync. On Banner,
+departments also fill themselves in from the course catalog until then. A
+CSV file, dropped nightly or uploaded by an administrator, is the fallback. The sync
 only fills gaps, so anything placed by hand stays put. On the page an
 administrator can:
 
@@ -732,16 +738,16 @@ syllabi and the people reading them:
 | Co-instructors edit the same syllabus | Faculty | Automatic, from the schedule |
 | Share one syllabus (edit drafts, or edit and publish; optional end date) | Faculty, admins | **Sharing**, Admin, Access grants |
 | Department and college editors and approvers | Admins | Admin, Access grants |
-| Department mapping: subjects and single courses per department, merge and retire, subjects with no department, differences from IT's official table (Banner catalog, database view or CSV) | Admins, campus IT | **Departments**, `sync_departments` |
+| Department mapping: subjects and single courses per department, merge and retire, subjects with no department, differences from IT's official table (database view or web address, Banner catalog, or a CSV as a fallback) | Admins, campus IT | **Departments**, `sync_departments` |
 | Reassign syllabi; ownership follows the instructor of record | Admins, schedule sync | **Reassign syllabi** |
-| Schedule import (CSV upload, nightly CSV, Banner 9 class search) | Admins | **Import schedule**, `sync_sis` |
+| Nightly schedule sync from read-only SIS views or Banner 9 class search; CSV files (nightly or uploaded) as the fallback | Admins | **Schedule sync** (or **Import schedule**), `sync_sis` |
 | Sync status: last run, result, changes, next run | Admins | **Schedule sync** |
 | Start a new term checklist with live status | Admins | **Get started**, Start a new term |
 | Site check: green, yellow or red for each setting and job | Admins, IT | **Site check** |
-| Every connection in one place: status, last run, run now, CSV upload, adjustable settings (secrets never shown) | Admins, IT | **Connections** |
+| Every connection in one place: status, last run, run now, adjustable settings (secrets never shown), CSV upload as a fallback | Admins, IT | **Connections** |
 | Data map: every field from each outside system to Syllabrary, as a picture and tables | Admins, IT | **Connections**, Data map |
 | Health alerts by email (failed sync or backup, expiring certificate, audit trail) | Admins, IT | `check_health`, hourly |
-| Instructor directory from campus IT (CSV, web address or database view), matched to the schedule and used at sign-in | Admins, campus IT | **Instructor directory**, `sync_directory` |
+| Instructor directory from campus IT (database view or web address; CSV file as a fallback), matched to the schedule and used at sign-in | Admins, campus IT | **Instructor directory**, `sync_directory` |
 | Bulk import of existing Word and PDF syllabi | Admins | `import_syllabi` |
 | LTI 1.3 launch and Deep Linking | Students, faculty, LMS admins | **LMS setup**, Admin, LMS connections |
 | Branding and theme overrides | Admins | Site settings, `THEME_DIR` |

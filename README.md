@@ -40,8 +40,9 @@ screenshots use a fictional campus.*
 - **Consistent policy text.** Approved institution, college and department
   statements appear on every syllabus automatically, locked where they must
   not change, and update everywhere when the wording changes.
-- **Less retyping for faculty.** Course details come from the schedule, and
-  an earlier syllabus carries forward to the new term.
+- **Less retyping for faculty.** Course details come straight from your
+  student information system every night, and an earlier syllabus carries
+  forward to the new term.
 - **One stable link per section.** Each section has a permanent web address
   that always opens its current syllabus, ready to paste into the LMS.
 - **Your data stays on campus.** You run it on your own server or cloud
@@ -71,12 +72,13 @@ screenshots use a fictional campus.*
 - **For chairs and registrars**: a compliance dashboard with CSV export,
   department and college editors, and optional review before publishing.
 - **For administrators**: the syllabus template and locked policy text,
-  shared text by institution, college or department, branding, schedule
-  import, importing existing Word and PDF syllabi, and an audit trail.
+  shared text by institution, college or department, branding, a nightly
+  schedule sync, importing existing Word and PDF syllabi, and an audit trail.
 - **For IT**: a Connections page that shows every connection (schedule,
   instructor directory, departments, sign-in, LMS, email, scheduled jobs)
-  with its status and last run, where administrators can run it now, upload a
-  CSV file or adjust its settings (secrets stay on the server), plus a data
+  with its status and last run, where administrators can run it now or adjust
+  its settings (secrets stay on the server), with a CSV upload as the
+  fallback where a connection can't be live, plus a data
   map of every field from each campus system into Syllabrary; a Site check
   page that shows green, yellow or red for HTTPS, email, backups, syncs and
   other settings; health alerts by email when a
@@ -90,9 +92,9 @@ screenshots, is in the [feature tour](docs/feature-guide.md).
 
 | Area | Works with | Tested |
 |---|---|---|
-| Course schedule ([SIS](docs/glossary.md#sis)) | CSV files from any SIS (uploaded in the browser or read nightly from a folder); Banner 9 public class search. Ellucian Ethos is planned. | CSV: automated tests and the end-to-end Linux installs. Banner: automated tests with made-up responses |
+| Course schedule ([SIS](docs/glossary.md#sis)) | Live, every night: read-only database views of any SIS that campus IT can query (Banner, Colleague, PeopleSoft, Jenzabar and others), or Banner 9 public class search. Fallback: CSV files from any SIS, read nightly from a folder or uploaded in the browser. Ellucian Ethos is planned. | Database views: automated tests with a stand-in database, not yet a live SIS database. CSV: automated tests and the end-to-end Linux installs. Banner: automated tests with made-up responses |
 | [LMS](docs/glossary.md#lms) | [LTI 1.3](docs/glossary.md#lti-13) with [Deep Linking](docs/glossary.md#deep-linking): D2L Brightspace, Canvas, Moodle, Blackboard, Sakai. A plain link works in any LMS. | LTI only on the saLTIre LTI 1.3 test platform, not yet a production LMS |
-| Sign-in | Local usernames and passwords; campus [SSO](docs/glossary.md#sso) with [SAML 2.0](docs/glossary.md#saml) or [OpenID Connect](docs/glossary.md#oidc-openid-connect) (Shibboleth, ADFS, Entra ID, Okta, Google), with an optional [instructor directory](docs/instructor-directory.md) from campus IT (CSV, web address or database view) to match each person to their courses | Automated tests; not yet with a live campus identity provider |
+| Sign-in | Local usernames and passwords; campus [SSO](docs/glossary.md#sso) with [SAML 2.0](docs/glossary.md#saml) or [OpenID Connect](docs/glossary.md#oidc-openid-connect) (Shibboleth, ADFS, Entra ID, Okta, Google), with an optional [instructor directory](docs/instructor-directory.md) from campus IT (a read-only database view or web address; a CSV file as a fallback) to match each person to their courses | Automated tests; not yet with a live campus identity provider |
 | Hosting | Linux with [Docker](docs/glossary.md#docker); Linux service without Docker; Windows Server with IIS; Azure; AWS; Google Cloud | Linux with Docker and Linux service: end to end on fresh Ubuntu 24.04 servers. Windows IIS, Azure, AWS and Google Cloud: not yet run on real servers or accounts |
 | Database | PostgreSQL; Microsoft SQL Server; MySQL or MariaDB; SQLite for trials | PostgreSQL on every change; SQL Server 2022 and MySQL 8.4: full test suite run by hand |
 
@@ -115,13 +117,13 @@ to any vendor.
 | Public syllabus library | Yes, searchable, with a version archive | Varies by vendor; check with each |
 | Support | Community only: no vendor support and no SLA | Varies by vendor; check with each |
 | PDF export | Not built in yet (a browser can print or save a syllabus as PDF) | Varies by vendor; check with each |
-| SIS connection | CSV from any SIS and Banner 9 class search; no Ellucian Ethos yet | Varies by vendor; check with each |
+| SIS connection | Read-only database views of any SIS, Banner 9 class search, or CSV files as a fallback; no Ellucian Ethos yet | Varies by vendor; check with each |
 
 ## Project status
 
 **Alpha (v0.9.0-alpha).** This is an early public release: expect rough
 edges, and expect settings and database changes before 1.0. The faculty editor, public library, compliance
-dashboard, CSV and Banner 9 schedule import, LTI 1.3 and campus single
+dashboard, nightly schedule sync (read-only SIS views, Banner 9 class search, or CSV files), LTI 1.3 and campus single
 sign-on work, and the Linux install paths have been tested end to end on
 fresh servers. Syllabrary has not yet run in production at a campus; LTI has
 been tested only against a public test platform, and sign-on not yet with a

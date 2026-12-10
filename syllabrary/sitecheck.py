@@ -265,7 +265,10 @@ def schedule_sync() -> Check:
     title = "Schedule sync"
     if not sync_runs.automatic_sync_on():
         last = ScheduleSyncRun.objects.filter(kind=ScheduleSyncRun.UPLOAD).first()
-        text = "Not automatic: the schedule is uploaded by hand."
+        text = (
+            "Not automatic: the schedule is uploaded by hand. Connect your SIS (Connections, Class schedule) "
+            "so it updates every night."
+        )
         if last:
             text += f" Last upload {_ago(last.started)}."
         return Check(

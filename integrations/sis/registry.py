@@ -17,13 +17,14 @@ from .base import SISAdapter
 BUILTIN = {
     "csv": "integrations.sis.csv_adapter.CSVAdapter",
     "banner_ssb": "integrations.sis.banner_ssb.BannerSSBAdapter",
+    "sql": "integrations.sis.sql_adapter.SQLAdapter",
 }
 
 # Adapters that are planned but do not work yet: choosing one stops with an explanation.
 PLANNED = {
     "ethos": "The Ethos adapter (Ellucian Banner and Colleague through Ethos Integration) is planned, "
-    "not usable yet. Use SIS_ADAPTER=csv with a scheduled export from your SIS instead, or banner_ssb for "
-    "Banner 9 class search. See docs/sis-adapters.md.",
+    "not usable yet. Use SIS_ADAPTER=sql with a read-only view of the schedule, banner_ssb for Banner 9 class "
+    "search, or csv with a scheduled export from your SIS. See docs/sis-adapters.md.",
 }
 
 

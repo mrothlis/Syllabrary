@@ -114,7 +114,8 @@ them), just as the course description comes from the catalog. They come from:
   "Learning Objectives" on the class search's **Syllabus** tab (Banner form
   SCASYLB), one request per course, refreshed like descriptions. This is
   public information: anyone can see it in Banner's Browse Classes.
-- **CSV adapter:** an optional `learning_outcomes` column in `sections.csv`.
+- **Read-only views or CSV files:** an optional `learning_outcomes` column in
+  the sections view or `sections.csv`.
 - **Any SIS, or to correct them:** `python manage.py import_learning_outcomes
   outcomes.csv` with columns `subject,number,learning_outcomes`. Put one
   outcome per line inside the cell, or separate them with ` | `. Numbers and

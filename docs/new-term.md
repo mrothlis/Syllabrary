@@ -26,7 +26,7 @@ when, and both are in the audit trail (`term.step_marked`,
 | Step | Ticks when | Where it takes you |
 |---|---|---|
 | 1. Check the site is healthy | Nothing on [Site check](site-health.md) is red. | Site check |
-| 2. Load the term's course schedule | The term has sections. A warning appears when `SIS_SYNC_TERMS` leaves the term out, so the nightly sync wouldn't update it. | Schedule sync, or Import schedule |
+| 2. Load the term's course schedule | The term has sections. With a live connection the nightly sync brings a new term in by itself once it is in the SIS. A warning appears when `SIS_SYNC_TERMS` leaves the term out, so the nightly sync wouldn't update it. | Schedule sync, or Import schedule (the fallback when no connection is set up) |
 | 3. Give every subject a department | Only when you use departments: every course in the term belongs to a department, so chairs see all their sections. Lists the subjects that don't. | [Departments](departments.md) |
 | 4. Check the term's start and end dates | Both dates are set. The compliance dashboard and syncs use them to know which term is current. | The term in the admin |
 | 5. Review the syllabus template | You mark it done. Update help text, required sections and locked wording. Changes apply to syllabi from now on. | The template in the admin |

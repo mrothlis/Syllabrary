@@ -27,6 +27,7 @@ LATE_AFTER = timedelta(hours=2)
 
 SOURCE_LABELS = {
     "csv": "CSV files in a folder on the server",
+    "sql": "a read-only view of your SIS database",
     "banner_ssb": "Banner class search",
 }
 

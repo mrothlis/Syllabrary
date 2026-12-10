@@ -92,6 +92,10 @@ def _doc(page: str, anchor: str = "") -> str:
     return f"{settings.DOCS_URL}{page}/" + (f"#{anchor}" if anchor else "")
 
 
+def _first_upper(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
 def _count(n: int, noun: str) -> str:
     return f"{n} {noun}{'' if n == 1 else 's'}"
 
@@ -120,6 +124,8 @@ def schedule_run_now() -> Action:
                 "sync", label, False, "There is no schedule folder (SIS_CSV_DIR). Upload the CSV files instead."
             )
         return Action("sync", label, True, note="Reads terms.csv and sections.csv from the schedule folder.")
+    if adapter == "sql":
+        return Action("sync", label, True, note="Reads the terms and sections views in your SIS database.")
     if adapter == "banner_ssb" and settings.BANNER_SSB_SNAPSHOT_DIR:
         if not sync_runs.saved_banner_terms():
             return Action(
@@ -150,7 +156,7 @@ def schedule() -> Connection:
     c = Connection(
         "schedule",
         "Class schedule",
-        sync_runs.source_label(adapter).capitalize() if adapter != "csv" else "CSV files from your SIS",
+        _first_upper(sync_runs.source_label(adapter)) if adapter != "csv" else "CSV files (no live connection set up)",
         "Terms, courses, sections, meeting times and instructors come in from the student information system.",
         status=check.status,
         summary=check.summary,

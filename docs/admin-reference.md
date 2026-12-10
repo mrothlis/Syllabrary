@@ -23,7 +23,7 @@ administrators, read the companion [feature guide](feature-guide.md).
 
 > **Status.** Syllabrary is an alpha release (v0.9.0-alpha): expect changes
 > before 1.0. The editor, public library,
-> CSV and Banner 9 class search import, compliance dashboard, CVs, LTI 1.3
+> schedule sync (read-only SIS views, Banner 9 class search, or CSV files), compliance dashboard, CVs, LTI 1.3
 > and campus single sign-on (SAML 2.0 and OpenID Connect) work. The Ellucian
 > Ethos adapter is planned. LTI has been tested against the saLTIre test
 > platform, not yet against a production LMS, and sign-on has not yet been
@@ -59,7 +59,7 @@ as an ordinary Linux service or under Windows IIS.
 | Web app | Faculty editor, public library, admin, compliance dashboard, LTI tool | A Linux or Windows server, or a container platform |
 | Database | Everything: schedule, syllabi, CV PDFs, settings, LTI keys | PostgreSQL (tested on every change), Microsoft SQL Server or MySQL/MariaDB; SQLite for trials only. See [Databases](install/databases.md). |
 | HTTPS proxy | TLS in front of the app | Caddy (included), nginx, IIS, Apache, or a cloud load balancer |
-| SIS adapter | Reads terms, sections and instructors, read only | CSV exports from any SIS, or access to Banner 9 public class search |
+| SIS adapter | Reads terms, sections and instructors every night, read only | Read-only views of the schedule from campus IT, or access to Banner 9 public class search (CSV exports as a fallback) |
 | LMS (optional) | Opens the right syllabus inside each course | An LTI 1.3 registration by your LMS administrator |
 
 Syllabrary never writes to your SIS or LMS, and it stores no student records.
@@ -75,12 +75,12 @@ not a code change.
 | Hosting | A Linux VM, a Windows Server with IIS, or a container platform | [Choose your setup](INSTALL.md) |
 | Database | PostgreSQL (included with the Docker setup), or a database and login from IT | `DATABASE_URL` |
 | Web address | A hostname such as `syllabus.example.edu` and a TLS certificate | `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `DJANGO_BEHIND_HTTPS_PROXY` |
-| Course schedule | A nightly CSV export from the SIS, or approval to read Banner 9's public class search | `SIS_ADAPTER` and related settings ([section 5](#5-connect-your-course-schedule)) |
-| Instructor emails | An HR or SIS list of instructor IDs and campus emails, if the schedule lacks them | `import_instructor_emails` ([section 6](#6-faculty-accounts-and-sign-in)) |
+| Course schedule | Two read-only views of the schedule in the SIS database and an account for them, or approval to read Banner 9's public class search; a nightly CSV export only if neither is possible | `SIS_ADAPTER` and related settings ([section 5](#5-connect-your-course-schedule)) |
+| Instructor directory | A read-only view (or web address) of instructor IDs, campus emails and sign-in IDs, if the schedule lacks them | `INSTRUCTOR_DIRECTORY_*` ([instructor-directory.md](instructor-directory.md)) |
 | Sign-in | Local passwords, campus SSO (SAML 2.0 or OpenID Connect), or both | [Section 6](#6-faculty-accounts-and-sign-in) |
 | LMS | Who registers LTI 1.3 tools, and whether course codes include the term and section ID | [Section 7](#7-connect-your-lms) |
 | Policy text | Approved wording for institution-wide syllabus statements | Admin, Syllabus templates and Shared sections |
-| Departments | Which department and college own each subject or course (from the SIS catalog, an official table from IT, or by hand), and who chairs each | [Departments page](departments.md); chairs in Admin, Departments |
+| Departments | Which department and college own each subject or course (a read-only view of the official table from IT, the SIS catalog, or by hand), and who chairs each | [Departments page](departments.md); chairs in Admin, Departments |
 | Backups | Database backup schedule and retention | `syllabrary.sh backup`, or your usual database backups |
 | Reviews | Your institution's software, security, accessibility and records reviews | Before go-live; see [For decision makers](adopting.md) |
 
@@ -261,10 +261,13 @@ in [single-sign-on.md](single-sign-on.md#every-sso-setting).
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `SIS_ADAPTER` | `csv` | `csv`, `banner_ssb` or an installed plugin. (`ethos` is planned, not usable yet.) |
-| `SIS_CSV_DIR` | none | Folder holding `terms.csv` and `sections.csv` for the CSV adapter. There is no default, so the bundled fictional sample is never loaded by accident (`setup_demo` uses it on purpose). |
+| `SIS_ADAPTER` | `csv` | Where the schedule comes from: `sql` (read-only views campus IT provides; recommended), `banner_ssb` (Banner 9 class search), `csv` (the fallback: files in `SIS_CSV_DIR` or uploaded by hand), or an installed plugin. (`ethos` is planned, not usable yet.) The default `csv` lets a new install start with uploads before a connection exists. |
+| `SIS_DATABASE_URL` | none | `sql`: a read-only database account, written like `DATABASE_URL` (`oracle://`, `mssql://`, `postgres://`, `mysql://`). Secret. |
+| `SIS_TERMS_QUERY` | `SELECT * FROM syllabrary_terms` | `sql`: the one `SELECT` that lists terms. |
+| `SIS_SECTIONS_QUERY` | `SELECT * FROM syllabrary_sections` | `sql`: the one `SELECT` that lists sections. |
+| `SIS_CSV_DIR` | none | `csv`: folder holding `terms.csv` and `sections.csv`. There is no default, so the bundled fictional sample is never loaded by accident (`setup_demo` uses it on purpose). |
 | `SIS_SYNC_ENABLED` | `true` | `false` pauses the scheduled sync: `sync_sis` then changes nothing (`--force` syncs anyway, as does **Sync now** on the Connections page). Connections page. |
-| `SIS_SYNC_TERMS` | none | Term codes, separated by commas, that `sync_sis` updates when run without `--term`. Empty: every term in the CSV files, or for Banner every term that has not ended. Connections page. |
+| `SIS_SYNC_TERMS` | none | Term codes, separated by commas, that `sync_sis` updates when run without `--term`. Empty: every term in the views or CSV files, or for Banner every term that has not ended. Connections page. |
 | `SIS_SYNC_TIME` | none | The time your nightly sync is scheduled, as HH:MM in 24-hour time and in `TIME_ZONE` (for example `02:15`). Only for the **Schedule sync** page: it shows the next run and warns when one didn't happen. Syllabrary can't read cron or Task Scheduler, so without it the page guesses from the last two syncs. Leave it empty if the sync runs several times a day. Connections page (Scheduled jobs). |
 | `BANNER_SSB_URL` | none | Banner 9 class search base URL, ending in `/StudentRegistrationSsb`. |
 | `BANNER_SSB_DELAY` | `1.0` | Seconds between requests to Banner. Connections page (at least 0.5). |
@@ -284,7 +287,7 @@ off. Every step is in [instructor-directory.md](instructor-directory.md).
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `INSTRUCTOR_DIRECTORY_SOURCE` | none | `csv`, `json`, `sql`, or an installed add-on. (Without one, you can still upload the directory as a CSV file on the Connections page.) |
+| `INSTRUCTOR_DIRECTORY_SOURCE` | none | `sql` (a read-only view; recommended), `json` or `csv` (a web address, or as a fallback a file IT replaces nightly), or an installed add-on. (Without one, you can still upload the directory as a CSV file on the Connections page, as a fallback.) |
 | `INSTRUCTOR_DIRECTORY_ENABLED` | `true` | `false` stops the refresh after each `sync_sis`; the people already read stay. Connections page. |
 | `INSTRUCTOR_DIRECTORY_LOCATION` | none | `csv`/`json`: a file path on the server or an `https://` address. |
 | `INSTRUCTOR_DIRECTORY_AUTH_HEADER` | none | Sent as the `Authorization` header to an `https://` address. Secret. |
@@ -304,7 +307,7 @@ Every step is in [departments.md](departments.md).
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DEPARTMENT_SOURCE` | `sis` | `sis` (the SIS course catalog, such as Banner's class search), `csv`, `json`, `sql`, an installed add-on, or `off`. |
+| `DEPARTMENT_SOURCE` | `sis` | `sql` (a read-only view of IT's official table; recommended), `json` or `csv` (a web address, or as a fallback a file), `sis` (the SIS course catalog, such as Banner's class search), an installed add-on, or `off`. |
 | `DEPARTMENT_SOURCE_LOCATION` | none | `csv`/`json`: a file path on the server or an `https://` address. |
 | `DEPARTMENT_SOURCE_AUTH_HEADER` | none | Sent as the `Authorization` header to an `https://` address. Secret. |
 | `DEPARTMENT_SOURCE_JSON_KEY` | none | `json`: the key the list is under, such as `data`. Connections page. |
@@ -374,14 +377,43 @@ the SIS. Full details are in [sis-adapters.md](sis-adapters.md).
 
 ### Choose an adapter
 
+Use a live connection: the nightly `sync_sis` then reads the SIS directly and
+nobody exports or uploads anything. CSV files are the fallback.
+
 | Your situation | Use | Notes |
 |---|---|---|
-| Any SIS that can export files | `csv` | Works everywhere. Schedule the export nightly to a folder Syllabrary can read. |
-| Banner 9 with public class search open | `banner_ssb` | Reads the same public "Browse Classes" data a visitor sees. **Get written approval from whoever runs that Banner first.** |
-| Banner or Colleague with Ethos Integration | `csv` for now | An `ethos` adapter is planned, not usable yet. |
-| PeopleSoft Campus Solutions, Workday Student, Colleague, Jenzabar, Anthology Student, others | `csv`, or write a plugin | [sis-adapters.md](sis-adapters.md#where-to-find-each-value-in-your-sis) lists where each column usually comes from. A plugin is a small Python package ([below](#write-your-own-adapter)). |
+| Campus IT can create read-only views in the SIS database (Banner, Colleague, PeopleSoft, Jenzabar, Anthology Student and others) | `sql` (recommended) | Two views, `syllabrary_terms` and `syllabrary_sections`, and an account that reads only them. Request text and an example Banner view are in [sis-adapters.md](sis-adapters.md#read-only-database-views-sql). |
+| Banner 9 with public class search open | `banner_ssb` | Reads the same public "Browse Classes" data a visitor sees; needs no database account. **Get written approval from whoever runs that Banner first.** |
+| No direct connection possible (for example a hosted SIS with no database access) | `csv` (fallback) | A nightly export to a folder Syllabrary reads by itself, or files uploaded by hand. [sis-adapters.md](sis-adapters.md#where-to-find-each-value-in-your-sis) lists where each column usually comes from. |
+| Your SIS has an API | write a plugin | A small Python package ([below](#write-your-own-adapter)). An `ethos` adapter for Ellucian Ethos is planned, not usable yet. |
 
-### CSV files
+### Read-only views
+
+```ini
+SIS_ADAPTER=sql
+SIS_DATABASE_URL=oracle://syllabrary_ro:PASSWORD@db.example.edu:1521/PROD
+```
+
+The views have the columns listed in
+[sis-adapters.md](sis-adapters.md#the-schedule-columns) (only `term_code`,
+`crn`, `subject`, `course_number`, `section_number` and `title` are required
+in the sections view). Install the database driver once (`oracle` for Banner;
+see [instructor-directory.md](instructor-directory.md#step-3-put-the-settings-in-syllabrary)),
+then:
+
+```sh
+python manage.py sync_sis --list-terms   # reads the terms view, saves nothing
+python manage.py sync_sis                # reads both views and saves them
+```
+
+Schedule `sync_sis` nightly ([section 12](#12-scheduled-jobs)). Each sync
+changes only the terms the terms view lists. **Sync now** on the
+[Connections page](connections.md) also reads the views.
+
+<a id="csv-files"></a>
+### Fallback: CSV files
+
+Use files only when no direct connection is possible, or while IT sets one up.
 
 `terms.csv`:
 
@@ -410,18 +442,18 @@ term_code,crn,subject,course_number,section_number,title,description,meeting_tim
   instructor columns.
 - Working examples are in [`sample_data/`](../sample_data).
 
-Set `SIS_ADAPTER=csv` and `SIS_CSV_DIR` to the folder, then run
-`python manage.py sync_sis`. Each sync changes only the terms listed in
+For a scheduled export, set `SIS_ADAPTER=csv` and `SIS_CSV_DIR` to the folder
+the export writes to, then run `python manage.py sync_sis` (and schedule it
+nightly). Each sync changes only the terms listed in
 `terms.csv`. If `sections.csv` leaves out more than a fifth of a term's
 sections (or all of them), the sync keeps them listed and prints a warning;
 run `python manage.py sync_sis --allow-drop` if they really were cancelled.
 
 <a id="upload-from-the-browser"></a>
-### Upload a schedule from the browser
+### Upload a schedule from the browser (fallback)
 
 An administrator can also upload the two CSV files at **Import schedule** in
-the top menu. This is the easiest way to run a pilot before anything is
-automated. Once a sync runs by itself (see [Schedule sync page](#schedule-sync-page)),
+the top menu: for a pilot before any connection exists, or a one-off fix. Once a sync runs by itself (see [Schedule sync page](#schedule-sync-page)),
 the menu item becomes **Schedule sync**, and the upload is still there as
 **Manual upload**, for a one-off correction. Only the terms in `terms.csv` are changed. Sections missing from a
 new upload of their term are marked "no longer listed" (nothing is deleted),
@@ -467,9 +499,10 @@ apart: `python manage.py download_banner --term 202702` only saves, and
 Without `BANNER_SSB_SNAPSHOT_DIR`, `sync_sis` reads Banner directly (one
 step, with the same retries), and a download that fails saves nothing.
 
-Banner's public search often shows an email for only some instructors; add the
-rest with `import_instructor_emails` ([section 6](#6-faculty-accounts-and-sign-in))
-before creating faculty logins.
+Banner's public search often shows an email for only some instructors; have
+campus IT provide the [instructor directory](instructor-directory.md) (read
+after every sync), or add them once with `import_instructor_emails`
+([section 6](#6-faculty-accounts-and-sign-in)), before creating faculty logins.
 
 ### What a sync does
 
@@ -761,7 +794,7 @@ Scheduler. With Docker Compose, prefix each with `docker compose exec -T app`.
 
 | Job | When | Command |
 |---|---|---|
-| Schedule sync | Nightly (CSV), or a few times a day at most (Banner) | `python manage.py sync_sis` (add `--term CODE` to limit terms). It also refreshes the [instructor directory](instructor-directory.md), if one is set up. |
+| Schedule sync | Nightly (views or a scheduled CSV export), or a few times a day at most (Banner) | `python manage.py sync_sis` (add `--term CODE` to limit terms). It also refreshes the [instructor directory](instructor-directory.md) and the [department table](departments.md), if set up. This is what keeps everything live; set it up as soon as the schedule connection works. |
 | Health alerts | Hourly | `python manage.py check_health` ([Site check, email and health alerts](site-health.md#schedule-the-health-alerts-job)) |
 | Audit clean-up | Nightly | `python manage.py prune_audit_log` (does nothing while `AUDIT_RETENTION_DAYS` is `0`) |
 | Remove unused instructor records | Monthly, optional | `python manage.py prune_instructors` (`--dry-run` to count first) |
@@ -769,7 +802,7 @@ Scheduler. With Docker Compose, prefix each with `docker compose exec -T app`.
 
 The **Scheduled jobs** connection on the [Connections page](connections.md#scheduled-jobs)
 lists these jobs, when each last reported in, and has **Check now** for
-`check_health` (and **Sync now** when the sync only reads files on the server).
+`check_health` (and **Sync now** when the sync is quick: database views, a saved Banner copy, or files on the server).
 
 Whatever runs the sync, the **Schedule sync** page shows how each run went
 (see below). Set `SIS_SYNC_TIME` to the time you chose, so the page can say
@@ -784,8 +817,8 @@ A cron example on the Docker host:
 <a id="schedule-sync-page"></a>
 ### Schedule sync page
 
-When the schedule comes in by itself (`SIS_ADAPTER` is `banner_ssb` or an
-add-on adapter, or `sync_sis` has run at least once from a CSV folder), the
+When the schedule comes in by itself (`SIS_ADAPTER` is `sql`, `banner_ssb` or
+an add-on adapter, or `sync_sis` has run at least once from a CSV folder), the
 **Import schedule** menu item becomes **Schedule sync**. It shows:
 
 - when the last sync ran, and whether it worked, worked with warnings,
@@ -852,8 +885,9 @@ Django 5.2 is a long-term-support release with security fixes into 2028.
   suits a log system. See [security.md](security.md#logs-and-the-audit-trail).
 - `/healthz` answers `ok` when the app and its database work. The Docker
   image's built-in health check uses it.
-- Watch the nightly `sync_sis` output; a failure usually means the SIS export
-  is missing or Banner's pages changed.
+- Watch the nightly `sync_sis` output; a failure usually means the SIS
+  database refused the account or a view changed, Banner's pages changed, or
+  (with the CSV fallback) the export is missing.
 - A simple uptime check on the home page is enough to know the site is up.
 - The **Site check** page (`/manage/site-check/`) shows green, yellow or red
   for each setting and job, and the hourly `check_health` job emails
@@ -876,6 +910,7 @@ Django 5.2 is a long-term-support release with security fixes into 2028.
 - [ ] Logs, including the audit trail, kept where campus IT keeps server logs.
 - [ ] Someone watches the repository's Dependabot pull requests and security advisories.
 - [ ] Banner class search use approved in writing by whoever runs Banner.
+- [ ] Database accounts for the schedule, directory and department views can read only those views.
 - [ ] Your institution's software, security and accessibility reviews completed.
 
 Public pages show course information, instructor names and the syllabus. They
@@ -889,7 +924,8 @@ and never show SIS person IDs.
 - [ ] Template reviewed; approved policy text added and locked.
 - [ ] Departments and colleges checked on the Departments page (no subject without a department); chairs entered.
 - [ ] Shared sections entered and checked on a sample syllabus.
-- [ ] Current and next term schedules synced; nightly sync scheduled.
+- [ ] Schedule connected live (read-only views or Banner class search, not hand uploads); current and next terms synced; nightly sync scheduled.
+- [ ] Instructor directory and department table read live from IT's views (or web addresses), if you use them.
 - [ ] Instructor emails complete; faculty logins created or LMS sign-in working.
 - [ ] LMS: plain links announced to faculty, or LTI registered and tested in a pilot course.
 - [ ] Decision made on review before publishing and on faculty CVs.
@@ -914,7 +950,7 @@ covers server, HTTPS and start-up problems step by step. In short:
 | A faculty member sees no sections under **Start a syllabus** | They aren't linked to an instructor record, or the schedule doesn't list them. Check **Admin, Instructors**. |
 | The LMS shows an error on launch | Compare issuer, client ID, deployment ID and URLs under **Admin, LMS connections** with the LMS registration. |
 | A course in the LMS shows "not linked" | Set a mapping pattern on the platform, or have the instructor launch once and pick sections. |
-| A Banner sync fails | Check the `sync_sis` output; Banner may have changed its pages. Fall back to CSV. |
+| A Banner sync fails | Check the `sync_sis` output; Banner may have changed its pages. The schedule stays as the last good sync left it; upload CSV files as a stopgap if something must change first. |
 | Chairs can't see **Compliance** | They must be listed as a chair on a department and signed in. |
 
 Questions and bug reports: open an issue on the project's GitHub repository.

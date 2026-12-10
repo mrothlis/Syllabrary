@@ -83,6 +83,48 @@ def instructor_records(ids: str, names: str, emails: str, where: str = "") -> tu
     return out, warnings
 
 
+def term_from_row(r: dict, where: str) -> TermRecord:
+    """One terms.csv row (or terms view row), as text values, to a TermRecord."""
+    if not (r.get("code") or "").strip():
+        raise SISDataError(f"{where}: the code column is empty.")
+    code = _code(r["code"], where, "code")
+    return TermRecord(
+        code=code,
+        name=(r.get("name") or "").strip() or code,
+        start_date=_date(r.get("start_date", ""), where, "start_date"),
+        end_date=_date(r.get("end_date", ""), where, "end_date"),
+    )
+
+
+def section_from_row(r: dict, where: str, row: int | None = None) -> tuple[SectionRecord, list[str]]:
+    """One sections.csv row (or sections view row), as text values, to a SectionRecord and any warnings."""
+    instructors, warnings = instructor_records(
+        r.get("instructor_ids", ""), r.get("instructor_names", ""), r.get("instructor_emails", ""), where
+    )
+    record = SectionRecord(
+        term_code=(r.get("term_code") or "").strip(),
+        crn=_code(r.get("crn") or "", where, "crn"),
+        subject=(r.get("subject") or "").strip().upper(),
+        course_number=(r.get("course_number") or "").strip(),
+        section_number=(r.get("section_number") or "").strip(),
+        title=(r.get("title") or "").strip(),
+        course_title=(r.get("course_title") or "").strip(),
+        description=(r.get("description") or "").strip(),
+        learning_outcomes=outcome_lines(r.get("learning_outcomes") or ""),
+        meeting_times=(r.get("meeting_times") or "").strip(),
+        modality=(r.get("modality") or "").strip(),
+        instructors=tuple(instructors),
+        credits=(r.get("credits") or "").strip(),
+        location=(r.get("location") or "").strip(),
+        campus=(r.get("campus") or "").strip(),
+        start_date=_date(r.get("start_date", ""), where, "start_date"),
+        end_date=_date(r.get("end_date", ""), where, "end_date"),
+        crosslist_group=(r.get("crosslist_group") or "").strip(),
+        source_row=row,
+    )
+    return record, warnings
+
+
 def delimiter_for(header_line: str) -> str:
     """Commas, or semicolons (what Excel writes in many non-English locales)."""
     if "," not in header_line and ";" in header_line:
@@ -124,21 +166,7 @@ class CSVAdapter(SISAdapter):
 
     def list_terms(self) -> list[TermRecord]:
         self._sections = None  # read the files afresh on every sync
-        out = []
-        for n, r in self._rows("terms.csv"):
-            where = f"terms.csv row {n}"
-            if not r["code"].strip():
-                raise SISDataError(f"{where}: the code column is empty.")
-            code = _code(r["code"], where, "code")
-            out.append(
-                TermRecord(
-                    code=code,
-                    name=r["name"].strip() or code,
-                    start_date=_date(r.get("start_date", ""), where, "start_date"),
-                    end_date=_date(r.get("end_date", ""), where, "end_date"),
-                )
-            )
-        return out
+        return [term_from_row(r, f"terms.csv row {n}") for n, r in self._rows("terms.csv")]
 
     def _all_sections(self) -> dict[str, list[SectionRecord]]:
         if self._sections is not None:
@@ -148,36 +176,11 @@ class CSVAdapter(SISAdapter):
             where = f"sections.csv row {n}"
             if not any((v or "").strip() for v in r.values()):
                 continue  # a blank line
-            term_code = r["term_code"].strip()
-            instructors, warnings = instructor_records(
-                r.get("instructor_ids", ""), r.get("instructor_names", ""), r.get("instructor_emails", ""), where
-            )
+            record, warnings = section_from_row(r, where, n)
             for w in warnings:
                 log.warning(w)
             self.warnings.extend(warnings)
-            by_term.setdefault(term_code, []).append(
-                SectionRecord(
-                    term_code=term_code,
-                    crn=_code(r["crn"], where, "crn"),
-                    subject=r["subject"].strip().upper(),
-                    course_number=r["course_number"].strip(),
-                    section_number=r["section_number"].strip(),
-                    title=r["title"].strip(),
-                    course_title=(r.get("course_title") or "").strip(),
-                    description=(r.get("description") or "").strip(),
-                    learning_outcomes=outcome_lines(r.get("learning_outcomes") or ""),
-                    meeting_times=(r.get("meeting_times") or "").strip(),
-                    modality=(r.get("modality") or "").strip(),
-                    instructors=tuple(instructors),
-                    credits=(r.get("credits") or "").strip(),
-                    location=(r.get("location") or "").strip(),
-                    campus=(r.get("campus") or "").strip(),
-                    start_date=_date(r.get("start_date", ""), where, "start_date"),
-                    end_date=_date(r.get("end_date", ""), where, "end_date"),
-                    crosslist_group=(r.get("crosslist_group") or "").strip(),
-                    source_row=n,
-                )
-            )
+            by_term.setdefault(record.term_code, []).append(record)
         self._sections = by_term
         return by_term
 

@@ -7,6 +7,28 @@ needs action from whoever runs Syllabrary, so read those notes before upgrading.
 
 ## [Unreleased]
 
+### Added
+
+- `SIS_ADAPTER=sql`: read the class schedule live from two read-only views
+  in the SIS database (`syllabrary_terms`, `syllabrary_sections`), with
+  `SIS_DATABASE_URL`, `SIS_TERMS_QUERY` and `SIS_SECTIONS_QUERY`. Works with
+  any SIS campus IT can query; **Sync now** on the Connections page reads
+  them. The guide has a request for IT and an example Banner view (untested
+  on a live Banner).
+
+### Changed
+
+- Documentation and the app now lead with live connections (read-only
+  views, Banner class search, web addresses) refreshed by the nightly sync,
+  and present CSV files, nightly or uploaded, as the fallback. Get started's
+  schedule step is now "Connect the course schedule"; upload boxes on the
+  Connections and Departments pages are labelled as fallbacks;
+  `syllabrary.sh check` notes when the schedule isn't connected live.
+- Status pages name a database view's kind in words ("an Oracle database
+  view") instead of the driver name.
+- The guide screenshots' fictional campus now connects through database
+  views.
+
 ## [0.9.0-alpha] - 2026-12-10
 
 First public release, as an alpha: expect rough edges, and expect settings

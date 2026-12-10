@@ -196,7 +196,7 @@ def test_sql_view(tmp_path):
     source = SQLSource(url=url, query="")
     rows = source.read()
     assert rows == [DirectoryRow("900100001", "riley.doe@example.edu", "rdoe", "Riley", "Doe", source_row=1)]
-    assert "sqlite3 database view" in source.describe()
+    assert "SQLite database view" in source.describe()
     # An empty view still has its columns checked.
     empty = tmp_path / "empty"
     empty.mkdir()

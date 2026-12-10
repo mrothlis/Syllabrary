@@ -104,14 +104,17 @@ You will also want these, which are decisions rather than IT tasks:
 - **Approvals.** Your institution's software, security, accessibility and
   records reviews, and whatever contract or purchasing review applies to new
   software, even free software. Start these early.
-- **Where the course schedule comes from.** A file export from your SIS, or
-  (for Ellucian Banner 9) written approval from whoever runs Banner to read
-  its public class search. See [Part 9](#part-9-load-your-course-schedule).
+- **Where the course schedule comes from.** Best is a live connection: two
+  read-only views of the schedule that the team running your SIS creates (the
+  request is written for you), or, for Ellucian Banner 9, written approval
+  from whoever runs Banner to read its public class search. A file export is
+  the fallback. See [Part 9](#part-9-load-your-course-schedule).
 - **Approved policy wording** for statements that go on every syllabus
   (accessibility, academic integrity and so on).
-- **Optional, later: an official department table** from the team that runs
-  the SIS, so chairs see exactly their department's courses. Banner's public
-  course catalog fills departments in without it. The request to send is in
+- **Recommended: an official department table** as a read-only view from
+  the team that runs the SIS (ask at the same time as the schedule views), so
+  chairs see exactly their department's courses. Banner's public course
+  catalog fills departments in until it is ready. The request to send is in
   [departments.md](../departments.md#step-1-send-the-request-to-campus-it).
 
 ### 0.3 What you need on your own computer
@@ -524,7 +527,9 @@ as you finish them, with a link to each one.
    them, open **Get started** in the site's menu, then **Departments**: add
    departments with their subject prefixes (such as `ENGL, WRIT`) and
    college, move a subject or a single course, merge or retire departments,
-   or upload a CSV ([departments.md](../departments.md)). Then choose each
+   or, as a fallback, upload a CSV ([departments.md](../departments.md)).
+   Better, ask IT for the official department table as a read-only view, so
+   it stays up to date by itself. Then choose each
    department's chairs in the admin under **Departments**. Chairs then see a
    compliance view of their own department.
 4. **Shared sections.** Under **Shared syllabus text**, add wording that a
@@ -543,80 +548,90 @@ app sees as `/data/theme`.
 
 Syllabrary fills in each syllabus from the course schedule: terms, sections,
 times, rooms and instructors. **Use course schedule data only. Never load
-student records.** Pick one of three ways.
+student records.**
+
+Set the schedule up as a **live connection** if you can: Syllabrary then reads
+it straight from your student information system (SIS) every night, and
+nobody has to export, copy or upload anything. CSV files are the fallback,
+for when no direct connection is possible, or for a pilot while IT sets the
+connection up.
 
 | Way | Good for | Needs IT? |
 |---|---|---|
-| [9.1 Upload files in the browser](#91-upload-files-in-the-browser) | A pilot, or a first look | No, if you can get a schedule export |
-| [9.2 Files in a folder, synced nightly](#92-files-in-a-folder-synced-nightly) | Any SIS that can export files every night | Someone to set up the nightly export |
-| [9.3 Banner 9 public class search](#93-banner-9-public-class-search) | Ellucian Banner 9 with public "Browse Classes" | Written approval from whoever runs Banner |
+| [9.1 Read-only views of your SIS (recommended)](#91-read-only-views-of-your-sis-recommended) | Any SIS whose database IT can query: Banner, Colleague, PeopleSoft, Jenzabar and others | IT creates two views and a read-only account |
+| [9.2 Banner 9 public class search](#92-banner-9-public-class-search) | Ellucian Banner 9 with public "Browse Classes", before views are ready | Written approval from whoever runs Banner |
+| [9.3 Fallback: files in a folder, synced nightly](#93-fallback-files-in-a-folder-synced-nightly) | An SIS with no direct connection possible | Someone to set up a nightly export |
+| [9.4 Fallback: upload files in the browser](#94-fallback-upload-files-in-the-browser) | A pilot before any connection exists, or a one-off fix | No, if you can get a schedule export |
 
-All three need two CSV (spreadsheet) files, or Banner, in the format
-described in [sis-adapters.md](../sis-adapters.md#the-csv-files). In short:
+Whichever way you choose, the columns are the same; they are listed in
+[sis-adapters.md](../sis-adapters.md#the-schedule-columns).
 
-- **`terms.csv`** has the columns `code,name,start_date,end_date`, for
-  example `202702,Spring 2027,2027-01-11,2027-05-07`.
-- **`sections.csv`** has one row per section, with columns starting
-  `term_code,crn,subject,course_number,section_number,title,...`.
+### 9.1 Read-only views of your SIS (recommended)
 
-Working examples are in the [`sample_data`](../../sample_data) folder. Excel can
-make these: choose **File, Save As, CSV UTF-8**.
+1. **Ask IT for the views.** Send the team that runs your SIS the
+   ready-made request in
+   [sis-adapters.md, Step 1](../sis-adapters.md#step-1-send-the-request-to-campus-it).
+   It asks for two read-only views, `syllabrary_terms` and
+   `syllabrary_sections`, and an account that can read only those. The same
+   page has an example Banner view for them. They tell you the database
+   address, the account name and its password.
+2. Open the settings file:
 
-### 9.1 Upload files in the browser
+   ```sh
+   sudo nano /opt/syllabrary/.env
+   ```
 
-1. Sign in as administrator and choose **Import schedule** in the top menu.
-2. Choose your `terms.csv` and `sections.csv`, then **Import**.
+   Use the arrow keys to find the line `SIS_ADAPTER=csv` near the bottom,
+   and change it to these two lines, with IT's details (for Banner, the
+   database is Oracle and the last part is its service name):
 
-**You should see** a message with how many terms and sections were imported.
-Uploading again later updates what changed and never deletes anything. Only
-the terms listed in `terms.csv` are changed, so you can upload one term at a
-time. A section that is missing from a new upload of its term is marked "no
-longer listed" (its syllabus is kept). If an upload is missing more than a
-fifth of a term's sections, or all of them, Syllabrary keeps them listed and
-shows a warning instead, in case the export was cut short. If the registrar
-really did cancel that many, tick **Mark missing sections as no longer
-listed** and upload again.
+   ```ini
+   SIS_ADAPTER=sql
+   SIS_DATABASE_URL=oracle://syllabrary_ro:PASSWORD@db.example.edu:1521/PROD
+   ```
 
-### 9.2 Files in a folder, synced nightly
+   If the password has `@`, `:` or `/` in it, write them as `%40`, `%3A` and
+   `%2F`. For an Oracle database (Banner) also add this line, so the next
+   restart installs the database driver (`sqlserver` or `mysql` for those
+   databases; PostgreSQL needs nothing):
 
-Put `terms.csv` and `sections.csv` in `/opt/syllabrary/data/schedule/` on the
-server. To copy them from **your computer** (run this on your computer, in
-the folder that holds the files):
+   ```ini
+   DATABASE_DRIVERS=oracle
+   ```
 
-```sh
-scp terms.csv sections.csv YOUR-USERNAME@SERVER-NAME-OR-IP:~/
-```
+   Save and close: **Ctrl+O**, **Enter**, **Ctrl+X**.
+3. Restart, then list the terms the view offers:
 
-Then on the server:
+   ```sh
+   sudo ./syllabrary.sh restart
+   sudo ./syllabrary.sh sync --list-terms
+   ```
 
-```sh
-cd /opt/syllabrary
-sudo mv ~/terms.csv ~/sections.csv data/schedule/
-sudo ./syllabrary.sh sync
-```
+   **You should see** one line per term, such as `202702  Spring 2027`. If
+   you see a message instead, it says what is wrong: a refused password, a
+   firewall between the two servers, or a missing column.
+4. Load the schedule:
 
-**You should see** a line like `Synced 2 terms and 1250 sections: 1250 new,
-0 changed, 0 no longer listed.`
+   ```sh
+   sudo ./syllabrary.sh sync
+   ```
 
-The sync changes only the terms listed in `terms.csv`. If a file leaves out
-more than a fifth of a term's sections (or all of them), it keeps them listed
-and prints a `Warning:` line saying so. If those sections really were
-cancelled, run `sudo ./syllabrary.sh sync --allow-drop`. A mistake in a file
-(a missing column, a date Syllabrary can't read, a CRN listed twice in one
-term) stops the sync with a message naming the file, row and column, and
-nothing is saved. Files that use semicolons instead of commas between
-columns (Excel does this in some languages) work too.
+   **You should see** a line like `Synced 2 terms and 1250 sections: 1250
+   new, 0 changed, 0 no longer listed.`
 
-For the nightly sync, ask IT to have the SIS drop fresh copies of both files
-into `/opt/syllabrary/data/schedule/` each night, then turn on the nightly
-sync in [Part 14](#part-14-schedule-nightly-backups-and-syncs).
+From now on the nightly sync ([Part 14](#part-14-schedule-nightly-backups-and-syncs))
+reads the views every night, and the menu shows **Schedule sync** instead of
+**Import schedule**. Ask IT for the [instructor directory](../instructor-directory.md)
+and [department table](../departments.md) views at the same time; the same
+account can read all of them.
 
-### 9.3 Banner 9 public class search
+### 9.2 Banner 9 public class search
 
 This reads the same public **Browse Classes** pages any visitor can see. It
-never signs in and never reads student data. **Get written approval from
-whoever runs your Banner first**, because these pages are not an official
-Ellucian interface and the sync adds load to them.
+needs no database account, so it is a quick way to connect Banner while IT
+works on views. It never signs in and never reads student data. **Get written
+approval from whoever runs your Banner first**, because these pages are not
+an official Ellucian interface and the sync adds load to them.
 
 1. Find your class search address. Open your institution's Banner **Browse
    Classes** page in a browser. The address looks like
@@ -693,6 +708,65 @@ Banner's public search usually shows an email for only some instructors (on
 one campus, 66 of 400). Part 10 shows how to add the rest; do it before
 creating faculty logins.
 
+### 9.3 Fallback: files in a folder, synced nightly
+
+Use this only when no direct connection (9.1 or 9.2) is possible. It still
+runs by itself every night, from files your SIS exports.
+
+Put `terms.csv` and `sections.csv` (the
+[schedule columns](../sis-adapters.md#the-schedule-columns); Excel can make
+them with **File, Save As, CSV UTF-8**) in `/opt/syllabrary/data/schedule/` on the
+server. To copy them from **your computer** (run this on your computer, in
+the folder that holds the files):
+
+```sh
+scp terms.csv sections.csv YOUR-USERNAME@SERVER-NAME-OR-IP:~/
+```
+
+Then on the server:
+
+```sh
+cd /opt/syllabrary
+sudo mv ~/terms.csv ~/sections.csv data/schedule/
+sudo ./syllabrary.sh sync
+```
+
+**You should see** a line like `Synced 2 terms and 1250 sections: 1250 new,
+0 changed, 0 no longer listed.`
+
+The sync changes only the terms listed in `terms.csv`. If a file leaves out
+more than a fifth of a term's sections (or all of them), it keeps them listed
+and prints a `Warning:` line saying so. If those sections really were
+cancelled, run `sudo ./syllabrary.sh sync --allow-drop`. A mistake in a file
+(a missing column, a date Syllabrary can't read, a CRN listed twice in one
+term) stops the sync with a message naming the file, row and column, and
+nothing is saved. Files that use semicolons instead of commas between
+columns (Excel does this in some languages) work too.
+
+For the nightly sync, ask IT to have the SIS drop fresh copies of both files
+into `/opt/syllabrary/data/schedule/` each night, then turn on the nightly
+sync in [Part 14](#part-14-schedule-nightly-backups-and-syncs).
+
+### 9.4 Fallback: upload files in the browser
+
+For a pilot before any connection exists, or to fix something before the
+next sync. With a live connection (9.1 or 9.2), the next sync replaces what
+you upload for the terms it covers, so fix the data in the SIS too.
+
+1. Sign in as administrator and choose **Import schedule** in the top menu
+   (or, once a sync has run, **Schedule sync**, then **Manual upload**).
+2. Choose your `terms.csv` and `sections.csv`, then **Import**.
+
+**You should see** a message with how many terms and sections were imported.
+Uploading again later updates what changed and never deletes anything. Only
+the terms listed in `terms.csv` are changed, so you can upload one term at a
+time. A section that is missing from a new upload of its term is marked "no
+longer listed" (its syllabus is kept). If an upload is missing more than a
+fifth of a term's sections, or all of them, Syllabrary keeps them listed and
+shows a warning instead, in case the export was cut short. If the registrar
+really did cancel that many, tick **Mark missing sections as no longer
+listed** and upload again.
+
 ---
 
 ## Part 10. Give faculty their logins
@@ -704,10 +778,12 @@ faculty sign in with a Syllabrary username and password, or through the LMS.
 
 Logins are named after the email address (for example `riley.doe` for
 `riley.doe@example.edu`), and emails are how SSO will match people later.
-If your schedule had no emails, get a CSV from HR or the registrar with the
-columns `external_id,name,email` (details in
-[instructor-emails.md](../instructor-emails.md)). Copy it to the server as in
-9.2, then:
+If your schedule had no emails, the best fix is the
+[instructor directory](../instructor-directory.md) from campus IT (a
+read-only view read after every sync; see Part 13). As a one-off fallback,
+get a CSV from HR or the registrar with the columns `external_id,name,email`
+(details in [instructor-emails.md](../instructor-emails.md)). Copy it to the
+server as in 9.3, then:
 
 ```sh
 cd /opt/syllabrary
@@ -829,11 +905,12 @@ Before you start:
   campus sign-in is ever down.
 - If your schedule doesn't have every instructor's campus email (Banner's
   public class search often doesn't), ask campus IT for the **instructor
-  directory** at the same time: a nightly table of each instructor's SIS ID,
-  email and sign-in ID. **[instructor-directory.md](../instructor-directory.md)**
-  has the request to send, an example Banner view, and the settings. A CSV
-  file from IT goes in the `data/directory` folder inside the Syllabrary
-  folder (`INSTRUCTOR_DIRECTORY_LOCATION=/data/directory/instructors.csv`).
+  directory** at the same time: a table of each instructor's SIS ID, email
+  and sign-in ID, best as a read-only database view (or a web address) that
+  Syllabrary reads directly. **[instructor-directory.md](../instructor-directory.md)**
+  has the request to send, an example Banner view, and the settings. If IT
+  can only send a file, it goes in the `data/directory` folder inside the
+  Syllabrary folder (`INSTRUCTOR_DIRECTORY_LOCATION=/data/directory/instructors.csv`).
   It is read after every nightly sync (Part 14); test it with
   `sudo ./syllabrary.sh manage sync_directory --check`.
 
@@ -850,8 +927,10 @@ sudo ./syllabrary.sh schedule-jobs
 ```
 
 It asks whether to also sync the course schedule every night. Answer `yes`
-only once `sudo ./syllabrary.sh sync` works by hand (Part 9.2 or 9.3). With
-the upload-in-the-browser way (9.1), answer `no`.
+once `sudo ./syllabrary.sh sync` works by hand (Part 9.1, 9.2 or 9.3). This
+is what keeps the schedule, the instructor directory and the department
+table live. Answer `no` only while you are still uploading files by hand
+(9.4), and run this again once a connection works.
 
 **You should see** `Scheduled. The jobs write what they did to
 /var/log/syllabrary.log`. The backup runs at 1:30 AM, the audit clean-up at
@@ -1345,14 +1424,23 @@ a department**, or move the course to the chair's department.
 
 ### Schedule syncs
 
-**`Can't find the schedule file /data/schedule/terms.csv`**: put both CSV
-files in `/opt/syllabrary/data/schedule/` (Part 9.2), or switch to Banner
-(9.3).
+**`Can't find the schedule file /data/schedule/terms.csv`**: the settings
+still say `SIS_ADAPTER=csv`. Connect the SIS instead (Part 9.1 or 9.2), or
+put both CSV files in `/opt/syllabrary/data/schedule/` (Part 9.3).
+
+**`The SIS database refused the query`**: the message after it is the
+database's own. Common causes are a wrong password, a firewall between the
+two servers, or a view name that needs its schema in front (set
+`SIS_TERMS_QUERY=SELECT * FROM baninst1.syllabrary_terms` and the same for
+`SIS_SECTIONS_QUERY`). **`The database driver ... is not installed`**: add
+`DATABASE_DRIVERS=oracle` (or `sqlserver`, `mysql`) to `.env` and restart.
 
 **A Banner sync fails**: read its output. Check `BANNER_SSB_URL` ends in
 `/StudentRegistrationSsb`, and that the Browse Classes page opens in a
-browser. Banner upgrades can change those pages; fall back to CSV files and
-report it on the project's GitHub.
+browser. Banner upgrades can change those pages. The schedule stays as the last good
+sync left it; report it on the project's GitHub, ask IT for read-only views
+(Part 9.1) for a sturdier connection, and upload CSV files (9.4) only if
+something must change before then.
 
 **The nightly jobs didn't run**: `cat /etc/cron.d/syllabrary` shows them;
 `sudo tail -n 50 /var/log/syllabrary.log` shows what happened.
@@ -1413,7 +1501,9 @@ To remove a test install or retire the server:
 
 This runs Syllabrary on your own computer with **fictional sample data**, so
 you can click around before asking IT for anything. Only you can see it.
-Don't load real data into it.
+Don't load real data into it. The demo loads its schedule from sample CSV
+files that come with Syllabrary; a real install connects to your SIS instead
+(see [Part 9](#part-9-load-your-course-schedule)).
 
 ### A.1 Install two programs
 
@@ -1552,9 +1642,11 @@ isn't in the file, add a new line `NAME=value`.
 
 | Setting | Default | What it means |
 |---|---|---|
-| `SIS_ADAPTER` | `csv` | Where the schedule comes from: `csv` (files) or `banner_ssb` (Banner 9 class search). `ethos` is planned. |
+| `SIS_ADAPTER` | `csv` | Where the schedule comes from: `sql` (read-only views of your SIS; recommended), `banner_ssb` (Banner 9 class search), or `csv` (files; the fallback, and where a new install starts). `ethos` is planned. |
+| `SIS_DATABASE_URL` | none | For `sql`: the read-only database account from IT, such as `oracle://syllabrary_ro:PASSWORD@db.example.edu:1521/PROD`. Secret. |
+| `SIS_TERMS_QUERY`, `SIS_SECTIONS_QUERY` | `SELECT * FROM syllabrary_terms`, `SELECT * FROM syllabrary_sections` | For `sql`: only if IT's views have other names or need their schema in front. |
 | `SIS_CSV_DIR` | `/data/schedule` | For `csv`: the folder with `terms.csv` and `sections.csv`, as the app sees it. `/data/schedule` is `/opt/syllabrary/data/schedule` on the server. `configure` sets it; the app itself has no default. |
-| `SIS_SYNC_TERMS` | none | Term codes, separated by commas, that the sync updates when run without `--term`, for example `202702,202708`. Empty: every term in the CSV files, or for Banner every term that has not ended. |
+| `SIS_SYNC_TERMS` | none | Term codes, separated by commas, that the sync updates when run without `--term`, for example `202702,202708`. Empty: every term in the views or CSV files, or for Banner every term that has not ended. |
 | `BANNER_SSB_URL` | none | For `banner_ssb`: the address ending in `/StudentRegistrationSsb`. |
 | `BANNER_SSB_DELAY` | `1.0` | Seconds to wait between requests to Banner. Raise it if Banner's team asks. |
 | `BANNER_SSB_DESCRIPTIONS` | `false` | `true` also copies each course's catalog description. |

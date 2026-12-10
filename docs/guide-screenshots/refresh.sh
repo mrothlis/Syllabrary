@@ -13,10 +13,14 @@ export DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,testserver SIS_SYNC_TIME=02:15
 # Email "works" (printed to the server log) and the certificate check is off, for the Site check picture.
 export EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend DEFAULT_FROM_EMAIL=syllabus-noreply@example.edu
 export ALERT_EMAILS=webadmin@example.edu CERT_WARN_DAYS=0 TIME_ZONE=America/New_York
-# A made-up instructor directory; seed.py --sync-runs writes the file and reads it once.
-export INSTRUCTOR_DIRECTORY_SOURCE=csv INSTRUCTOR_DIRECTORY_LOCATION="$WORK/instructor_directory.csv"
-# A made-up official department table; seed.py --sync-runs writes the file and reads it once.
-export DEPARTMENT_SOURCE=csv DEPARTMENT_SOURCE_LOCATION="$WORK/departments.csv"
+# The fictional campus connects live: the schedule, the instructor directory and the department
+# table are read-only views in a made-up SIS reporting database (an SQLite file seed.py writes in
+# $WORK). The address is relative, so pages show its short name; everything runs from $WORK.
+CAMPUS_DB="sqlite:///campus_sis"
+export SIS_ADAPTER=sql SIS_DATABASE_URL="$CAMPUS_DB"
+export INSTRUCTOR_DIRECTORY_SOURCE=sql INSTRUCTOR_DIRECTORY_DATABASE_URL="$CAMPUS_DB"
+export DEPARTMENT_SOURCE=sql DEPARTMENT_SOURCE_DATABASE_URL="$CAMPUS_DB"
+cd "$WORK"
 
 python "$HERE/seed.py" "$WORK"
 python "$ROOT/manage.py" runserver "127.0.0.1:$PORT" --noreload >"$WORK/server.log" 2>&1 &
