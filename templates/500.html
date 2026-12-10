@@ -1,0 +1,30 @@
+{% load syllabrary_tags %}<!DOCTYPE html>
+{# Shown when something breaks. It uses no database and no context, so it works even when they are the problem. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Something went wrong</title>
+  <link rel="icon" href="{% brand_static 'favicon_svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% safe_static 'syllabrary/site.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="/"><span class="brand-mark"><img src="{% brand_static 'mark' %}" alt="" width="32" height="32"></span><span class="brand-text"><span class="brand-title">Syllabus library</span></span></a>
+    </div>
+  </header>
+  <main id="main">
+    <div class="wrap page">
+      <div class="card error-page medium">
+        <p class="eyebrow">Error 500</p>
+        <h1 class="page-title">Something went wrong on our side</h1>
+        <p>The problem has been logged. Please try again in a few minutes. If it keeps happening, tell your site administrator what you were doing and when.</p>
+        <p><a href="/">Go to the syllabus library</a></p>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap footer-row"><p class="footer-powered">Powered by Syllabrary</p></div></footer>
+</body>
+</html>

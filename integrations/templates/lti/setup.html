@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Connect an LMS (LTI 1.3){% endblock %}
+{% block hero %}
+<div class="hero hero-light">
+  <div class="wrap">
+    <p class="eyebrow">Administration</p>
+    <h1 class="page-title">Connect an LMS (LTI 1.3)</h1>
+    <p class="lede">Give these values to whoever registers tools in your LMS (in D2L Brightspace: Admin Tools, Manage Extensibility, LTI Advantage). Then add the values the LMS gives back under <a href="{% url 'admin:integrations_ltiplatform_add' %}">Admin, LTI platforms</a>. The LMS guide in the documentation (docs/lms-lti.md) has steps for Brightspace, Canvas, Moodle, Blackboard and Sakai.</p>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% if not is_https %}<p class="notice">This page was loaded over plain HTTP. An LMS will only launch tools served over HTTPS, so use your HTTPS address in the LMS.</p>{% endif %}
+<div class="card">
+  <h2>Tool values for the LMS</h2>
+  <dl class="setup-list">
+    <div><dt>Domain</dt><dd class="copy-row"><code id="lti-domain">{{ urls.domain }}</code> <button type="button" class="button small secondary" data-copy="lti-domain">Copy<span class="visually-hidden"> Domain</span></button></dd></div>
+    <div><dt>Target link URI (launch URL)</dt><dd class="copy-row"><code id="lti-launch">{{ urls.launch }}</code> <button type="button" class="button small secondary" data-copy="lti-launch">Copy<span class="visually-hidden"> Target link URI (launch URL)</span></button></dd></div>
+    <div><dt>OpenID Connect login URL</dt><dd class="copy-row"><code id="lti-login">{{ urls.login }}</code> <button type="button" class="button small secondary" data-copy="lti-login">Copy<span class="visually-hidden"> OpenID Connect login URL</span></button></dd></div>
+    <div><dt>Redirect URLs</dt><dd class="copy-row"><code id="lti-launch-2">{{ urls.launch }}</code> <button type="button" class="button small secondary" data-copy="lti-launch-2">Copy<span class="visually-hidden"> Redirect URLs</span></button></dd></div>
+    <div><dt>Keyset URL (JWKS)</dt><dd class="copy-row"><code id="lti-jwks">{{ urls.jwks }}</code> <button type="button" class="button small secondary" data-copy="lti-jwks">Copy<span class="visually-hidden"> Keyset URL (JWKS)</span></button></dd></div>
+    <div><dt>Deep Linking launch URL</dt><dd class="copy-row"><code id="lti-deep_link">{{ urls.deep_link }}</code> <button type="button" class="button small secondary" data-copy="lti-deep_link">Copy<span class="visually-hidden"> Deep Linking launch URL</span></button></dd></div>
+    <div><dt>Canvas configuration (JSON URL)</dt><dd class="copy-row"><code id="lti-canvas">{{ request.scheme }}://{{ urls.domain }}{% url 'lti:canvas_config' %}</code> <button type="button" class="button small secondary" data-copy="lti-canvas">Copy<span class="visually-hidden"> Canvas configuration (JSON URL)</span></button><br><span class="hint">In Canvas, choose "Enter URL" when you create the LTI key and paste this address.</span></dd></div>
+    <div><dt>Extensions</dt><dd>Deep Linking only. Syllabrary does not use grades, names and roles, or other LTI services.</dd></div>
+    <div><dt>Claims to send</dt><dd>Course (context) information and email address. Syllabrary uses the email only to match instructors to the course schedule.</dd></div>
+  </dl>
+</div>
+<div class="card">
+  <h2>Registered platforms</h2>
+  {% for p in platforms %}
+    <p><a href="{% url 'admin:integrations_ltiplatform_change' p.pk %}">{{ p.name }}</a>{% if not p.active %} (inactive){% endif %}: {% if p.last_launch_at %}last launch {{ p.last_launch_at|date:"M j, Y g:i A" }}{% else %}no launches yet{% endif %}</p>
+  {% empty %}
+    <p>None yet.</p>
+  {% endfor %}
+  <p class="hint">After the first launch, a platform's admin page shows the course identifiers the LMS sent, so you can choose how courses map to sections. Deep Linking links carry their sections in the custom parameter <code>{{ section_param }}</code>.</p>
+</div>
+<p class="visually-hidden" role="status" aria-live="polite" id="copy-status"></p>
+{% endblock %}
+{% block scripts %}<script src="{% static 'syllabrary/copy-links.js' %}"></script>{% endblock %}

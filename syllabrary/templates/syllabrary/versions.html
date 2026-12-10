@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Version history: {{ syllabus.course.subject }} {{ syllabus.course.number }}, {{ syllabus.term.name }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ syllabus.get_absolute_url }}">{{ syllabus.course.subject }} {{ syllabus.course.number }}, {{ syllabus.term.name }}</a></p>
+<h1 class="page-title">Version history</h1>
+<p class="lede">{{ syllabus.course.title }}. Every published version is kept here, newest first, with the text added and removed in each.</p>
+<ol class="version-list" reversed>
+  {% for e in entries %}{% with v=e.version %}
+  <li class="card version" id="v{{ v.number }}">
+    <h2>Version {{ v.number }}{% if forloop.first %} <span class="pill pill-published">Current</span>{% endif %}</h2>
+    <p class="version-meta">Published <time datetime="{{ v.published_at|date:'c' }}">{{ v.published_at|date:"F j, Y, g:i a" }}</time>
+      · <a href="{% if forloop.first %}{{ syllabus.get_absolute_url }}{% else %}{{ v.get_absolute_url }}{% endif %}">Read version {{ v.number }}<span class="visually-hidden"> in full</span></a></p>
+    {% if v.note %}<p class="version-note"><strong>Note:</strong> {{ v.note }}</p>{% endif %}
+    {% if e.changes is None %}
+      <p class="hint">First published version.</p>
+    {% elif not e.changes %}
+      <p class="hint">No visible text changed from version {{ e.previous.number }}.</p>
+    {% else %}
+      <p class="hint">Changes from version {{ e.previous.number }}:</p>
+      {% include "syllabrary/_changes.html" with changes=e.changes %}
+    {% endif %}
+  </li>
+  {% endwith %}{% endfor %}
+</ol>
+{% endblock %}

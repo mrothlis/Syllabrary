@@ -1,0 +1,16 @@
+{# Instructor picks sections. Posts inside the LMS frame, so it targets this frame, not a new tab. #}
+<form method="post" action="{{ action }}" target="_self" class="stack" aria-labelledby="{{ picker_id }}-heading">
+  <input type="hidden" name="token" value="{{ token }}">
+  {% if error %}<div class="error-summary" role="alert"><h3>There is a problem</h3><ul><li><a href="#{{ picker_id }}-0">Choose at least one section.</a></li></ul></div>{% endif %}
+  <fieldset>
+    <legend id="{{ picker_id }}-heading">{{ legend }}</legend>
+    <p class="hint">{{ hint }}</p>
+    <div class="choice-list">
+    {% for s in choices %}
+      <div class="choice"><input type="checkbox" name="sections" value="{{ s.pk }}" id="{{ picker_id }}-{{ forloop.counter0 }}"{% if s.pk in preselected %} checked{% endif %}>
+        <label for="{{ picker_id }}-{{ forloop.counter0 }}">{{ s.course.subject }} {{ s.course.number }}-{{ s.section_number }}, {{ s.term.name }} ({{ branding.section_id_label }} {{ s.crn }})</label></div>
+    {% endfor %}
+    </div>
+  </fieldset>
+  <button type="submit" class="button">{{ submit }}</button>
+</form>

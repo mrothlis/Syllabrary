@@ -1,0 +1,10 @@
+{% load syllabrary_tags %}{% help_topics topics as items %}
+<aside class="help-panel" aria-label="Help">
+  <details>
+    <summary>How do I…</summary>
+    <ul>
+      {% for anchor, question in items %}<li><a href="{% url 'syllabrary:help' %}#{{ anchor }}">How do I {{ question }}</a></li>{% endfor %}
+      <li><a href="{% url 'syllabrary:help' %}">All help topics</a> · <a href="{% url 'syllabrary:quick_start' %}">One-page quick start</a></li>
+    </ul>
+  </details>
+</aside>

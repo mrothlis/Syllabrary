@@ -1,0 +1,14 @@
+{
+  "terms": [
+    {"id": "2027SP", "title": "Spring 2027", "starts": "2027-01-11", "ends": "2027-05-07"}
+  ],
+  "sections": [
+    {
+      "term": "2027SP", "id": "40123", "subject": "hist", "number": "1110", "section": "01",
+      "title": "World History to 1500", "description": "A survey of world civilizations to 1500.",
+      "outcomes": "1. Describe major civilizations. 2. Analyze primary sources.",
+      "meets": "MWF 9:00-9:50", "mode": "In person", "credits": 3,
+      "instructors": [{"id": "P1001", "name": "Riley Example", "email": "riley.example@example.edu"}]
+    }
+  ]
+}

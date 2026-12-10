@@ -1,0 +1,29 @@
+{% if teacher %}
+<aside class="card lti-teacher" aria-labelledby="lti-teacher-heading">
+  <h2 id="lti-teacher-heading">For instructors</h2>
+  {% if matched_user %}
+    {% if own %}
+      <p>Your syllabus for this course is <strong>{{ own.get_status_display|lower }}</strong>{% if own.status != "published" %}; students will see it here once it is published{% endif %}.</p>
+    {% elif sections %}
+      <p>You have not started a syllabus for this course yet.</p>
+    {% endif %}
+    <p><a class="button" href="{{ editor_url }}" target="_blank" rel="noopener">{% if own %}Edit your syllabus{% else %}Open the syllabus editor{% endif %}<span class="visually-hidden"> (opens in a new tab)</span></a></p>
+    <p class="hint">The editor opens in a new tab, already signed in. The button works once and for five minutes; reload this page for a fresh one.</p>
+    {% if can_relink and choices %}
+    <details{% if not sections %} open{% endif %}>
+      <summary>{% if sections %}Wrong course? Change the sections this course is linked to{% else %}Link this course to your sections{% endif %}</summary>
+      {% url 'lti:link_course' as action %}
+      {% include "lti/_section_picker.html" with picker_id="link" legend="Which sections is this LMS course for?" hint="Students in this course will see the published syllabus for the sections you pick. You only need to do this once per course." submit="Link sections" %}
+    </details>
+    {% elif not sections %}
+      <p>No sections in the schedule are listed under your name, so this course cannot be linked yet. Ask your Syllabrary administrator to check that the schedule is up to date.</p>
+    {% endif %}
+  {% elif link_account_url %}
+    <p>Your LMS account is not connected to Syllabrary yet. Sign in to Syllabrary once, in a new tab, to connect it. Then come back and reload this page.</p>
+    <p><a class="button" href="{{ link_account_url }}" target="_blank" rel="noopener">Sign in to connect your account<span class="visually-hidden"> (opens in a new tab)</span></a></p>
+    <p class="hint">The button works for 15 minutes; reload this page for a fresh one.</p>
+  {% else %}
+    <p>Syllabrary could not match your LMS account to an instructor in the course schedule, so it cannot open the editor for you here. Sign in to Syllabrary directly, or ask your Syllabrary administrator to link your LMS account.</p>
+  {% endif %}
+</aside>
+{% endif %}

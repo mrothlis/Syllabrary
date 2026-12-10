@@ -1,0 +1,12 @@
+# Every new issue uses one of the forms in this folder.
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (privately)
+    url: https://github.com/mrothlis/syllabrary/blob/main/SECURITY.md
+    about: Please don't open a public issue for a security problem. This page says how to report it privately.
+  - name: Read the documentation
+    url: https://github.com/mrothlis/syllabrary/blob/main/docs/README.md
+    about: Install guides, the feature guide, every setting, and troubleshooting.
+  - name: Where to get help
+    url: https://github.com/mrothlis/syllabrary/blob/main/SUPPORT.md
+    about: What kind of help is available, and what to expect.

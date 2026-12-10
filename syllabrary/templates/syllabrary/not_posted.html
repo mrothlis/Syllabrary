@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ section.course.subject }} {{ section.course.number }}: syllabus not posted yet{% endblock %}
+{% block meta_description %}The syllabus for {{ section.course.subject }} {{ section.course.number }}, {{ section.term.name }}, has not been posted yet.{% endblock %}
+{% block content %}
+<div class="card empty not-posted">
+<span class="code-badge">{{ section.course.subject }} {{ section.course.number }}</span>
+<h1 class="page-title">{{ section.course.title }}</h1>
+<p>The syllabus for section {{ section.section_number }} ({{ branding.section_id_label }} {{ section.crn }}), {{ section.term.name }}, has not been posted yet.</p>
+{% if instructors %}
+<div class="ask-instructor">
+  <h2>Ask your instructor</h2>
+  <p>If you need it now, contact {% if instructors|length > 1 %}one of your instructors{% else %}your instructor{% endif %}, for example through your LMS course or campus email:</p>
+  <ul>{% for i in instructors %}<li><strong>{% if i.has_page %}<a href="{{ i.get_absolute_url }}">{{ i.name }}</a>{% else %}{{ i.name }}{% endif %}</strong>{% if i.public_email %}, <a href="mailto:{{ i.public_email }}">{{ i.public_email }}</a>{% endif %}</li>{% endfor %}</ul>
+</div>
+{% else %}
+<p>If you need it now, ask your instructor or the department that offers the course.</p>
+{% endif %}
+<p>Check back later, or <a href="{% url 'syllabrary:browse' %}?term={{ section.term.code }}&amp;subject={{ section.course.subject }}">browse other {{ section.course.subject }} syllabi for {{ section.term.name }}</a>.</p>
+</div>
+{% endblock %}

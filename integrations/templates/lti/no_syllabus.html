@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Syllabus{% if course_title %}: {{ course_title }}{% endif %}{% endblock %}
+{% block content %}
+<div class="card empty lti-empty">
+  {% if sections %}
+    {% with first=sections.0 %}
+    <span class="code-badge">{{ first.course.subject }} {{ first.course.number }}</span>
+    <h1 class="page-title">{{ first.course.title }}</h1>
+    <p>The syllabus for {% if sections|length > 1 %}these sections{% else %}section {{ first.section_number }} ({{ branding.section_id_label }} {{ first.crn }}){% endif %}, {{ first.term.name }}, has not been posted yet. Check back later.</p>
+    {% endwith %}
+  {% else %}
+    <h1 class="page-title">Syllabus{% if course_title %} for {{ course_title }}{% endif %}</h1>
+    <p>This course is not linked to a syllabus yet.{% if not teacher %} Your instructor can link it, or you can <a href="{% url 'syllabrary:browse' %}">search the syllabus library</a>.{% endif %}</p>
+  {% endif %}
+</div>
+{% include "lti/_teacher_bar.html" %}
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load syllabrary_tags %}
+{% block title %}{{ person.name }}{% endblock %}
+{% block hero %}
+<div class="hero">
+  <div class="wrap">
+    <p class="crumbs"><a href="{% url 'syllabrary:browse' %}">Syllabi</a> <span aria-hidden="true">›</span> Instructor</p>
+    <h1>{{ person.name }}</h1>
+    {% if cv.title or cv.department %}<p class="lede">{{ cv.title }}{% if cv.title and cv.department %}, {% endif %}{{ cv.department }}</p>{% endif %}
+    {% with email=person.public_email %}
+    {% if email or cv.website %}
+    <dl class="facts">
+      {% if email %}<div><dt>Email</dt><dd><a href="mailto:{{ email }}">{{ email }}</a></dd></div>{% endif %}
+      {% if cv.website %}<div><dt>Website</dt><dd><a href="{{ cv.website }}" rel="noopener nofollow">{{ cv.website|website_label }}</a></dd></div>{% endif %}
+    </dl>
+    {% endif %}
+    {% endwith %}
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% if cv %}
+<section class="card cv" aria-labelledby="cv-heading">
+  <div class="section-head cv-head">
+    <h2 id="cv-heading">Curriculum vitae</h2>
+    {% if cv.has_pdf %}<a class="button secondary" href="{% url 'syllabrary:instructor_cv_pdf' person.pk %}">Download CV<span class="visually-hidden"> of {{ person.name }}</span> (PDF, {{ cv.pdf_size|filesizeformat }})</a>{% endif %}
+  </div>
+  {% if cv.summary %}<div class="cv-summary">{{ cv.summary|linebreaks }}</div>{% endif %}
+  {% for heading, entries in cv.sections %}
+    <h3>{{ heading }}</h3>
+    <ul class="cv-list">{% for e in entries %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% empty %}
+    {% if not cv.summary %}<p class="hint">{{ person.name }} has posted their CV as a PDF.</p>{% endif %}
+  {% endfor %}
+  {% if cv.updated %}<p class="hint cv-updated">Last updated <time datetime="{{ cv.updated|date:'c' }}">{{ cv.updated|date:"F j, Y" }}</time></p>{% endif %}
+</section>
+{% endif %}
+
+<div class="section-head"><h2 id="syllabi-heading">Syllabi</h2></div>
+{% if syllabi %}
+{% regroup syllabi by term as by_term %}
+{% for group in by_term %}
+<section aria-labelledby="term-{{ group.grouper.code }}">
+  <h3 id="term-{{ group.grouper.code }}">{{ group.grouper.name }}</h3>
+  <ul class="link-list">
+    {% for s in group.list %}<li><a href="{{ s.get_absolute_url }}">{{ s.course.subject }} {{ s.course.number }}: {{ s.course.title }}</a></li>{% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% else %}
+<p>No published syllabi yet.</p>
+{% endif %}
+{% endblock %}

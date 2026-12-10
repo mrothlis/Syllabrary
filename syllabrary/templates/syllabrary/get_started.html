@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Get started{% endblock %}
+{% block hero %}
+<div class="hero hero-light">
+  <div class="wrap">
+    <p class="eyebrow">Setup checklist</p>
+    <h1 class="page-title">Get started</h1>
+    <p class="lede">{% if complete %}Every setup step is done. Faculty can sign in, write their syllabi and publish them.{% else %}{{ done }} of {{ total }} steps done. Work through these in order; each link opens the place to do it. Ticks appear as you finish.{% endif %}</p>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="card medium">
+  {% include "syllabrary/_setup_steps.html" %}
+  {% for s in steps %}{% if s.key == "lms" and not s.done or s.key == "lms" and site.lms_setup_skipped %}
+  <form method="post" class="setup-skip">{% csrf_token %}
+    {% if site.lms_setup_skipped %}
+    <input type="hidden" name="action" value="unskip_lms">
+    <button type="submit" class="button secondary small">Show the LMS step again</button>
+    {% else %}
+    <input type="hidden" name="action" value="skip_lms">
+    <p class="hint">Not connecting an LMS? Faculty can paste each syllabus link into their course instead.</p>
+    <button type="submit" class="button secondary small">Skip the LMS connection</button>
+    {% endif %}
+  </form>
+  {% endif %}{% endfor %}
+</div>
+<section class="card medium" aria-labelledby="ongoing-heading">
+  <h2 id="ongoing-heading">After setup</h2>
+  <ul>
+    <li><a href="{% url 'syllabrary:new_term' %}">Start a new term</a>: a checklist for each term, from loading the schedule to following progress.</li>
+    <li><a href="{% url 'syllabrary:site_check' %}">Site check</a>: whether HTTPS, email, backups, syncs and the rest are healthy.</li>
+    <li><a href="{% url 'syllabrary:departments' %}">Departments</a>: which department and college each subject and course belongs to, and subjects that still need one.</li>
+  </ul>
+</section>
+<p class="hint">You can come back to this page any time from <strong>Get started</strong> in the menu. The <a href="{% url 'admin:index' %}">admin</a> has every setting.</p>
+{% endblock %}

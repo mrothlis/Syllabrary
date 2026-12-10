@@ -1,0 +1,18 @@
+[project]
+name = "syllabrary-sis-example"
+version = "0.1.0"
+description = "Example Syllabrary SIS adapter: copy it to connect your own student information system."
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = []  # Syllabrary itself provides Django and the adapter base class.
+
+# This line is what makes SIS_ADAPTER=example work once the package is installed.
+[project.entry-points."syllabrary.sis_adapters"]
+example = "syllabrary_sis_example.adapter:ExampleAdapter"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["syllabrary_sis_example"]

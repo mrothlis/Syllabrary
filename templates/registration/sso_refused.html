@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card auth">
+<h1>{{ title }}</h1>
+<p>{{ message }}</p>
+{% if ask_it %}<p class="hint">{{ ask_it }}</p>{% endif %}
+<p><a class="button" href="{% url 'login' %}">Back to sign in</a></p>
+</div>
+{% endblock %}

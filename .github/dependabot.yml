@@ -1,0 +1,36 @@
+# Dependabot opens a pull request when a dependency has a new version or a
+# security fix. CI then runs every test against it before anyone merges.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python-packages:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      # Stay on Django 5.2, the long-term-support release; take its security
+      # and bug-fix (patch) releases only. Moving to the next LTS is a
+      # planned change, not a Dependabot pull request.
+      - dependency-name: "django"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    open-pull-requests-limit: 5
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Stay on Python 3.12 (python:3.12-slim); take its patch releases and
+      # OS updates. A new Python version is a planned change.
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: /tests/browser
+    schedule:
+      interval: monthly

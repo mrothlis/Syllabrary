@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% load static syllabrary_tags %}
+{% block title %}{{ current.title }}: {{ syllabus.course.subject }} {{ syllabus.course.number }}{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{% static 'syllabrary/richtext.css' %}">{% endblock %}
+{% block content %}
+{% include "syllabrary/_help_panel.html" with topics="steps publish revise" %}
+<div class="editor">
+  {% include "syllabrary/_progress.html" %}
+  <form method="post" class="card editor-main"{% if not current.locked %} data-unsaved-warning{% endif %}>{% csrf_token %}
+    <p class="eyebrow">Step {{ step }} of {{ steps|length }}</p>
+    {% if syllabus.status == "published" and step == 1 %}<p class="notice">This syllabus is published. Your changes stay private until you {% if branding.require_review %}submit them for review{% else %}publish them{% endif %} on the last step; the current version stays public until then, and it stays in the version history afterwards.</p>{% endif %}
+    {% if current.locked %}
+      <h1>{{ current.title }} <span class="req req-locked">Added by your institution</span></h1>
+      <p class="hint">Your institution provides this section, so it can't be edited here. It is added to your syllabus automatically, and you don't need to do anything.</p>
+      {% if not current.boilerplate and not shared %}<p class="notice">Not provided yet: ask your administrator. When they add it, it appears on your syllabus automatically.</p>{% endif %}
+      {% if current.boilerplate %}<div class="locked rich">{{ current.boilerplate|render_for:current }}</div>{% endif %}
+      {% for item in shared %}
+      <div class="locked shared">
+        <p class="shared-source">Provided by {{ item.source }}</p>
+        <div class="rich">{{ item.text|rich }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="field">
+        <h1><label for="{{ form.answer.id_for_label }}">{{ current.title }}</label>{% if current.required %} <span class="req">Required</span>{% else %} <span class="req">Optional</span>{% endif %}</h1>
+        {% if current.help_text %}<p class="hint" id="id_answer_helptext">{{ current.help_text }}</p>{% endif %}
+        {% if shared %}
+        <div class="shared-group">
+          <p class="hint">This text appears first in this section of your syllabus. You can't change it; add anything of your own below.</p>
+          {% for item in shared %}
+          <div class="locked shared">
+            <p class="shared-source">Provided by {{ item.source }}</p>
+            <div class="rich">{{ item.text|rich }}</div>
+          </div>
+          {% endfor %}
+          <p class="your-text">Your text</p>
+        </div>
+        {% endif %}
+        {{ form.answer }}
+      </div>
+    {% endif %}
+    {% if can_skip_to_review and not is_last %}<p class="hint ready-hint">Everything required is filled in, so you can go straight to review whenever you're ready.</p>{% endif %}
+    <div class="action-bar">
+      {% if step > 1 %}<button type="submit" name="action" value="back" class="button secondary">← Back</button>{% endif %}
+      <span class="spacer"></span>
+      {% if not current.locked %}<button type="submit" name="action" value="save" class="button secondary">Save draft</button>{% endif %}
+      {% if can_skip_to_review and not is_last %}<button type="submit" name="action" value="review" class="button secondary skip-to-review">{% if current.locked %}Go to review{% else %}Save and go to review{% endif %}</button>{% endif %}
+      <button type="submit" name="action" value="next" class="button primary-action">{% if is_last %}{% if current.locked %}Go to review{% else %}Save and review{% endif %}{% elif current.locked %}Continue →{% else %}Save and continue →{% endif %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'syllabrary/richtext.js' %}" defer></script>
+<script src="{% static 'syllabrary/unsaved.js' %}" defer></script>{% endblock %}

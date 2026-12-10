@@ -1,0 +1,116 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}{{ branding.site_title }}{% endblock %} | {{ branding.institution_name }}</title>
+  <meta name="description" content="{% block meta_description %}Course syllabi from {{ branding.institution_name }}: learning outcomes, required materials, grading and policies for each course section.{% endblock %}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ branding.site_title }}, {{ branding.institution_name }}">
+  <meta property="og:title" content="{% block og_title %}{{ branding.site_title }}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Course syllabi from {{ branding.institution_name }}.{% endblock %}">
+  {% if canonical_url %}<meta property="og:url" content="{{ canonical_url }}">
+  <link rel="canonical" href="{{ canonical_url }}">{% endif %}
+  <meta property="og:image" content="{{ site_origin }}{% static syllabrary_brand.social_card %}">
+  <meta name="theme-color" content="{{ branding.primary_color }}">
+  {% if branding.favicon_url %}<link rel="icon" href="{{ branding.favicon_url }}">{% else %}<link rel="icon" href="{% static syllabrary_brand.favicon_ico %}" sizes="32x32">
+  <link rel="icon" href="{% static syllabrary_brand.favicon_svg %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static syllabrary_brand.apple_touch_icon %}">{% endif %}
+  <link rel="stylesheet" href="{% static 'syllabrary/site.css' %}">
+  <style>:root { --brand: {{ branding.primary_color }}; }</style>
+  {% if embedded %}<base target="_blank">{% endif %}
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="print-only print-head" aria-hidden="true">
+    {% if branding.logo_src %}<img class="print-logo" src="{{ branding.logo_src }}" alt="">{% endif %}
+    <span>{{ branding.institution_name }}</span>
+  </div>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand{% if branding.logo_src %} has-logo{% endif %}" href="{% url 'syllabrary:browse' %}">
+        {% if branding.logo_src %}<img class="brand-logo" src="{{ branding.logo_src }}" alt="{{ branding.logo_alt_text }}">{% else %}<span class="brand-mark"><img src="{% static syllabrary_brand.mark %}" alt="" width="32" height="32"></span>{% endif %}
+        <span class="brand-text">
+          <span class="brand-title">{{ branding.site_title }}</span>
+          <span class="brand-inst">{{ branding.institution_name }}</span>
+        </span>
+      </a>
+      {% if embedded %}<p class="embed-note">Links open in a new tab</p>{% else %}
+      <details class="nav-menu" open data-collapse-below="40rem">
+        <summary class="nav-toggle">Menu</summary>
+        <nav aria-label="Main">
+          <ul class="nav">
+            <li><a href="{% url 'syllabrary:browse' %}"{% if request.resolver_match.url_name == 'browse' %} aria-current="page"{% endif %}>Browse syllabi</a></li>
+            {% if branding.faculty_cvs %}<li><a href="{% url 'syllabrary:instructors' %}"{% if request.resolver_match.url_name == 'instructors' %} aria-current="page"{% endif %}>Faculty CVs</a></li>{% endif %}
+            {% if user.is_authenticated %}
+              <li><a href="{% url 'syllabrary:my_syllabi' %}"{% if request.resolver_match.url_name == 'my_syllabi' %} aria-current="page"{% endif %}>My syllabi</a></li>
+              {% if branding.faculty_cvs and user.instructor %}<li><a href="{% url 'syllabrary:my_cv' %}"{% if request.resolver_match.url_name == 'my_cv' %} aria-current="page"{% endif %}>My CV</a></li>{% endif %}
+              <li><a href="{% url 'syllabrary:help' %}"{% if request.resolver_match.url_name == 'help' or request.resolver_match.url_name == 'quick_start' %} aria-current="page"{% endif %}>Help</a></li>
+              {% if show_dashboard %}
+                <li><a href="{% url 'syllabrary:compliance' %}"{% if request.resolver_match.url_name == 'compliance' %} aria-current="page"{% endif %}>Compliance</a></li>
+              {% endif %}
+              {% if user.is_staff %}
+                <li><a href="{% url 'syllabrary:get_started' %}"{% if request.resolver_match.url_name == 'get_started' %} aria-current="page"{% endif %}>Get started</a></li>
+                <li><a href="{% url 'syllabrary:site_check' %}"{% if request.resolver_match.url_name == 'site_check' %} aria-current="page"{% endif %}>Site check</a></li>
+                {% if can_manage_connections %}<li><a href="{% url 'syllabrary:connections' %}"{% if request.resolver_match.url_name == 'connections' or request.resolver_match.url_name == 'connection' or request.resolver_match.url_name == 'data_map' %} aria-current="page"{% endif %}>Connections</a></li>{% endif %}
+                {% if schedule_sync_on %}
+                <li><a href="{% url 'syllabrary:schedule_sync' %}"{% if request.resolver_match.url_name == 'schedule_sync' or request.resolver_match.url_name == 'import_schedule' %} aria-current="page"{% endif %}>Schedule sync</a></li>
+                {% else %}
+                <li><a href="{% url 'syllabrary:import_schedule' %}"{% if request.resolver_match.url_name == 'import_schedule' %} aria-current="page"{% endif %}>Import schedule</a></li>
+                {% endif %}
+                <li><a href="{% url 'lti:setup' %}"{% if request.resolver_match.url_name == 'setup' %} aria-current="page"{% endif %}>LMS setup</a></li>
+                <li><a href="{% url 'admin:index' %}">Admin</a></li>
+              {% endif %}
+              <li>
+                <details class="user-menu" data-user-menu>
+                  <summary><span class="visually-hidden">Account menu for </span>{{ user.get_full_name|default:user.get_username }}</summary>
+                  <ul class="user-menu-list">
+                    {% if user.has_usable_password %}<li><a href="{% url 'password_change' %}"{% if request.resolver_match.url_name == 'password_change' %} aria-current="page"{% endif %}>Change password</a></li>{% endif %}
+                    <li>
+                      <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+                        <button type="submit" class="nav-button">Sign out</button>
+                      </form>
+                    </li>
+                  </ul>
+                </details>
+              </li>
+            {% else %}
+              <li><a class="nav-cta" href="{% url 'login' %}"{% if request.resolver_match.url_name == 'login' %} aria-current="page"{% endif %}>Sign in</a></li>
+            {% endif %}
+          </ul>
+        </nav>
+      </details>{% endif %}
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    {% block hero %}{% endblock %}
+    <div class="wrap page">
+      {% if messages %}
+        <div class="messages" role="status">
+          {% for message in messages %}<p class="message message-{{ message.tags }}">{{ message }}</p>{% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <div>
+        <p class="footer-inst">{{ branding.institution_name }}</p>
+        {% if branding.footer_text %}<p>{{ branding.footer_text|linebreaksbr }}</p>{% endif %}
+      </div>
+      <p class="footer-powered"><a href="{{ syllabrary_brand.project_url }}"><img src="{% static syllabrary_brand.mark %}" alt="" width="18" height="18"> Powered by Syllabrary</a>, open source under the MIT License</p>
+    </div>
+  </footer>
+  <div class="print-only print-foot">
+    {% if canonical_url %}<p>{{ canonical_url }}</p>{% endif %}
+    <p>Printed on {% now "F j, Y" %}</p>
+  </div>
+  <script src="{% static 'syllabrary/nav.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

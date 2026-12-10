@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Syllabus compliance{% if term %}, {{ term.name }}{% endif %}{% endblock %}
+{% block hero %}
+<div class="hero hero-light">
+  <div class="wrap">
+    <p class="eyebrow">{% if user.is_staff %}All departments{% else %}Your departments: {% for d in departments %}{{ d.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</p>
+    <h1 class="page-title">Syllabus compliance</h1>
+    <p class="lede">Which sections have a published syllabus, which are still in progress, and which have none yet. Sections no longer in the course schedule, usually cancelled ones, are left out.</p>
+    {% if user.is_staff %}<p>Someone leaving or a course changing hands? <a href="{% url 'syllabrary:reassign' %}">Reassign syllabi</a>. To let someone else work on a department's syllabi, add an <a href="{% url 'admin:syllabrary_accessgrant_add' %}">access grant</a>. A course in the wrong department? Fix it on the <a href="{% url 'syllabrary:departments' %}">Departments page</a>.</p>{% elif has_actions %}<p>Use Start and Edit in the table to work on syllabi for your departments.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% if not terms %}
+<div class="card empty">
+  <h2>No sections yet</h2>
+  <p>{% if user.is_staff %}<a href="{% url 'syllabrary:import_schedule' %}">Import the course schedule</a> or check <a href="{% url 'syllabrary:schedule_sync' %}">Schedule sync</a> first.{% else %}No sections in your departments' subjects are in the course schedule yet.{% endif %}</p>
+</div>
+{% else %}
+<form method="get" class="card filter-panel" aria-labelledby="filter-heading">
+  <h2 id="filter-heading" class="visually-hidden">Filter sections</h2>
+  <div class="filter-grid">
+    <div class="field">
+      <label for="f-term">Term</label>
+      <select id="f-term" name="term">
+        {% for t in terms %}<option value="{{ t.code }}"{% if t.code == filters.term %} selected{% endif %}>{{ t.name }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if departments|length > 1 %}
+    <div class="field">
+      <label for="f-department">Department</label>
+      <select id="f-department" name="department">
+        <option value="">All departments</option>
+        {% for d in departments %}<option value="{{ d.pk }}"{% if filters.department == d.pk|stringformat:"s" %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="field">
+      <label for="f-subject">Subject</label>
+      <select id="f-subject" name="subject">
+        <option value="">All subjects</option>
+        {% for s in subjects %}<option value="{{ s }}"{% if s == filters.subject %} selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-instructor">Instructor name</label>
+      <input id="f-instructor" type="search" name="instructor" value="{{ filters.instructor }}">
+    </div>
+    <div class="field">
+      <label for="f-status">Status</label>
+      <select id="f-status" name="status">
+        {% for value, label in status_filters %}<option value="{{ value }}"{% if value == filters.status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="button">Apply filters</button>
+      <a href="{% url 'syllabrary:compliance' %}">Clear</a>
+    </div>
+  </div>
+</form>
+
+<section aria-labelledby="summary-heading">
+  <div class="section-head">
+    <h2 id="summary-heading">{{ term.name }}{% if department %}, {{ department.name }}{% endif %}{% if filters.subject %}, {{ filters.subject }}{% endif %}{% if filters.instructor %}, instructor “{{ filters.instructor }}”{% endif %}</h2>
+    {% if term.start_date %}<p class="count">Classes start {{ term.start_date|date:"F j, Y" }}</p>{% endif %}
+  </div>
+  <div class="card">
+    <p class="headline"><strong class="headline-number">{{ overall.percent }}%</strong> of sections have a published syllabus <span class="headline-detail">({{ overall.published }} of {{ overall.total }})</span></p>
+    <div class="status-bar" aria-hidden="true">{% for seg in overall.segments %}{% if seg.count %}<span class="seg seg-{{ seg.status }}" style="flex: {{ seg.count }} 1 0"></span>{% endif %}{% endfor %}</div>
+    <ul class="stat-row">
+      {% for seg in overall.segments %}
+      <li class="stat stat-{{ seg.status }}">
+        <span class="stat-label"><span class="swatch seg-{{ seg.status }}" aria-hidden="true"></span>{{ seg.label }}</span>
+        <span class="stat-value">{{ seg.count }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {% if groups|length > 1 %}
+  <h3 class="table-heading" id="groups-heading">By {{ group_by }}</h3>
+  <div class="table-scroll" role="region" aria-labelledby="groups-heading" tabindex="0">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th scope="col">{{ group_by|capfirst }}</th>
+        <th scope="col" class="num">Sections</th>
+        <th scope="col" class="num">Published</th>
+        <th scope="col" class="num">In review</th>
+        <th scope="col" class="num">Draft</th>
+        <th scope="col" class="num">Not started</th>
+        <th scope="col">Published share</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for g in groups %}
+      <tr>
+        <th scope="row">{% if g.params.subject %}<a href="{% querystring subject=g.params.subject page=None %}">{{ g.name }}</a>{% elif g.params.department %}<a href="{% querystring department=g.params.department subject=None page=None %}">{{ g.name }}</a>{% else %}{{ g.name }}{% endif %}</th>
+        <td class="num">{{ g.total }}</td>
+        <td class="num">{{ g.counts.published }}</td>
+        <td class="num">{{ g.counts.submitted }}</td>
+        <td class="num">{{ g.counts.draft }}</td>
+        <td class="num">{{ g.counts.none }}</td>
+        <td><span class="meter-cell"><span class="meter" aria-hidden="true"><span style="width: {{ g.percent }}%"></span></span>{{ g.percent }}%</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+
+<section aria-labelledby="sections-heading">
+  <div class="section-head">
+    <h2 id="sections-heading">Sections</h2>
+    <div class="actions">
+      <p class="count" role="status">{{ page.paginator.count }} section{{ page.paginator.count|pluralize }}{% if filters.status %} shown{% endif %}.</p>
+      <a class="button secondary small" href="{% url 'syllabrary:compliance_csv' %}{% querystring page=None term=filters.term %}">Download CSV<span class="visually-hidden"> of these {{ page.paginator.count }} sections</span></a>
+    </div>
+  </div>
+  {% if page.object_list %}
+  <div class="table-scroll" role="region" aria-label="Sections table" tabindex="0">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th scope="col">Course</th>
+        <th scope="col">Section</th>
+        <th scope="col">{{ branding.section_id_label }}</th>
+        <th scope="col">Title</th>
+        <th scope="col">Instructor</th>
+        <th scope="col">Status</th>
+        <th scope="col">Last updated</th>
+        {% if has_actions %}<th scope="col">Actions</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in page.object_list %}
+      <tr>
+        <th scope="row">{{ r.section.course.subject }} {{ r.section.course.number }}</th>
+        <td>{{ r.section.section_number }}</td>
+        <td>{{ r.section.crn }}</td>
+        <td>{% if r.syllabus and r.status == "published" or r.syllabus and r.can_edit %}<a href="{{ r.syllabus.get_absolute_url }}">{{ r.section.course.title }}<span class="visually-hidden">, section {{ r.section.section_number }} syllabus</span></a>{% else %}{{ r.section.course.title }}{% endif %}</td>
+        <td>{{ r.instructor_names }}</td>
+        <td><span class="pill pill-{{ r.status }}">{{ r.status_label }}</span></td>
+        <td>{% if r.syllabus %}{{ r.syllabus.updated|date:"M j, Y" }}{% else %}<span class="visually-hidden">None</span><span aria-hidden="true">–</span>{% endif %}</td>
+        {% if has_actions %}<td>{% if r.can_edit %}<a href="{% url 'syllabrary:edit_step' r.syllabus.uuid 1 %}">Edit<span class="visually-hidden"> {{ r.section.course.subject }} {{ r.section.course.number }}-{{ r.section.section_number }}</span></a>{% if r.status == "submitted" or r.syllabus.revision_submitted_at %} · <a href="{% url 'syllabrary:review' r.syllabus.uuid %}">Review<span class="visually-hidden"> {{ r.section.course.subject }} {{ r.section.course.number }}-{{ r.section.section_number }}</span></a>{% endif %}{% elif r.can_start %}<a href="{% url 'syllabrary:my_syllabi' %}?section={{ r.section.pk }}#start-heading">Start<span class="visually-hidden"> a syllabus for {{ r.section.course.subject }} {{ r.section.course.number }}-{{ r.section.section_number }}</span></a>{% endif %}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if page.has_other_pages %}
+  <nav aria-label="Pagination" class="pager">
+    {% if page.has_previous %}<a class="button secondary" href="{% querystring page=page.previous_page_number %}">Previous page</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="button secondary" href="{% querystring page=page.next_page_number %}">Next page</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="card empty">
+    <h3>No sections match</h3>
+    <p>{% if filters.status %}No sections in this view have that status.{% else %}Try clearing the subject or instructor filters.{% endif %}</p>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{# Instructor directory status. Needs "directory" from syllabrary.directory.status(). #}
+<section aria-labelledby="directory-heading" class="sync-block">
+  <h2 id="directory-heading">Instructor directory</h2>
+  {% if not directory.on %}
+  <p>Not set up. The instructor directory is a table campus IT provides with each instructor's ID, email and the ID campus sign-in sends. It lets Syllabrary connect the right person to the right courses at sign-in.{% if not on_directory_page %} <a href="{% url 'syllabrary:instructor_directory' %}">What IT needs to provide</a>.{% endif %}</p>
+  {% else %}
+  {% if directory.problem %}<p class="message message-error" role="alert"><strong>Setting problem:</strong> {{ directory.problem }}</p>{% endif %}
+  {% with last=directory.last %}
+  {% if last %}
+  <p class="sync-headline"><span class="pill pill-{{ last.pill }}">{{ last.status_label }}</span>
+    Last refresh <time datetime="{{ last.started|date:'c' }}">{{ last.started|date:"l, F j, Y, g:i a" }}</time>
+    <span class="hint">({{ last.started|timesince }} ago)</span></p>
+  {% if last.error %}<p class="message message-error" role="alert"><strong>What went wrong:</strong> {{ last.error }} Syllabrary keeps using the directory as it was last read{% if directory.last_ok %} ({{ directory.last_ok.started|date:"F j, g:i a" }}){% endif %}.</p>{% endif %}
+  {% if last.warnings %}<div class="message message-warning"><ul>{% for w in last.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+  {% else %}
+  <p>Set up{% if directory.description %} to read {{ directory.description }}{% endif %}, but not read yet. It is read after the next schedule sync, or you can refresh it now on the directory page.</p>
+  {% endif %}
+  {% endwith %}
+  <ul class="directory-counts">
+    <li><strong>{{ directory.people }}</strong> people in the directory</li>
+    <li><strong>{{ directory.teaching_matched }}</strong> of {{ directory.teaching }} instructors teaching this term or later are matched to it</li>
+    <li>{% if directory.to_review %}<strong>{{ directory.to_review }}</strong> waiting for an administrator to match{% else %}None waiting for an administrator{% endif %}</li>
+  </ul>
+  {% if not on_directory_page %}<p><a href="{% url 'syllabrary:instructor_directory' %}">Open the instructor directory page</a>{% if directory.to_review %} to match them{% endif %}.</p>{% endif %}
+  {% endif %}
+</section>

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Copy {{ source.course.subject }} {{ source.course.number }} to another term{% endblock %}
+{% block hero %}
+<div class="hero hero-light">
+  <div class="wrap">
+    <p class="crumbs"><a href="{% url 'syllabrary:my_syllabi' %}">My syllabi</a> <span aria-hidden="true">›</span> Copy to another term</p>
+    <h1 class="page-title">Copy {{ source.course.subject }} {{ source.course.number }} to another term</h1>
+    <p class="lede">Start a new syllabus from your {{ source.term.name }} version. Everything you wrote is copied; the schedule details, shared policies and institution text update for the new term automatically.</p>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% include "syllabrary/_help_panel.html" with topics="copy copy-term publish" %}
+<div class="card" style="max-width:48rem">
+{% if has_sections %}
+<form method="post" class="stack">{% csrf_token %}
+  {% if form.errors %}
+  <div class="error-summary" role="alert" tabindex="-1">
+    <h2>There is a problem</h2>
+    <ul>{% for e in form.sections.errors %}<li><a href="#id_sections_0">{{ e }}</a></li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  <fieldset>
+    <legend>{{ form.sections.label }}</legend>
+    <p class="hint" id="sections-hint">{{ form.sections.help_text }}</p>
+    <div class="choice-list">
+    {% for cb in form.sections %}
+      <div class="choice">{{ cb.tag }} <label for="{{ cb.id_for_label }}">{{ cb.choice_label }}</label></div>
+    {% endfor %}
+    </div>
+  </fieldset>
+  <p class="hint">Copying several courses into a new term? <a href="{% url 'syllabrary:copy_term' %}">Copy a whole term</a> does them all at once.</p>
+  <p class="hint">After copying, check every step, especially dates, the course schedule and anything that changed since {{ source.term.name }}.</p>
+  <div class="action-bar">
+    <a class="button secondary" href="{% url 'syllabrary:my_syllabi' %}">Cancel</a>
+    <span class="spacer"></span>
+    <button type="submit" class="button">Copy and start editing</button>
+  </div>
+</form>
+{% else %}
+<h2>No sections to copy to</h2>
+<p>You have no other sections of {{ source.course.subject }} {{ source.course.number }} without a syllabus. Once the schedule for a new term is imported and you're listed as the instructor, they'll appear here.</p>
+<p><a href="{% url 'syllabrary:my_syllabi' %}">Back to My syllabi</a></p>
+{% endif %}
+</div>
+{% endblock %}

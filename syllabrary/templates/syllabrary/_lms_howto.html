@@ -1,0 +1,66 @@
+{# Step-by-step for pasting a section link into an LMS. Include once per page. #}
+{# Site settings name the campus LMS; "other" shows every LMS, each folded away. #}
+{% with lms=branding.lms_name %}
+<details class="card lms-howto" id="lms-howto">
+  <summary><h2>How to add the link to your LMS course</h2></summary>
+  <p>You only do this once per course each term. The link keeps working when you revise and republish your syllabus.</p>
+  {% if lms == "d2l" or lms == "other" %}
+  <details class="lms-steps" id="lms-steps-d2l"{% if lms == "d2l" %} open{% endif %}>
+  <summary><h3>D2L Brightspace</h3></summary>
+  <ol>
+    <li>Copy your section's link above.</li>
+    <li>In your course, open <strong>Content</strong> and choose the module where the syllabus should go (for example, <em>Start Here</em>).</li>
+    <li>Choose <strong>Upload / Create</strong>, then <strong>Create a Link</strong>.</li>
+    <li>Enter a title such as <em>Syllabus</em> and paste the link into the URL box.</li>
+    <li>Tick <strong>Open as External Resource</strong> so it opens in a new window, then choose <strong>Create</strong>.</li>
+  </ol>
+  <p class="hint">You can also add the link to the course navigation bar or a course homepage widget if your institution allows it.</p>
+  </details>
+  {% endif %}
+  {% if lms == "canvas" or lms == "other" %}
+  <details class="lms-steps" id="lms-steps-canvas"{% if lms == "canvas" %} open{% endif %}>
+  <summary><h3>Canvas</h3></summary>
+  <ol>
+    <li>Copy your section's link above.</li>
+    <li>In your course, open <strong>Modules</strong> and choose the <strong>+</strong> (Add Item) button on the module where the syllabus should go.</li>
+    <li>In the list at the top, choose <strong>External URL</strong>.</li>
+    <li>Paste the link into the <strong>URL</strong> box and enter <em>Syllabus</em> as the <strong>Page Name</strong>.</li>
+    <li>Tick <strong>Load in a new tab</strong>, choose <strong>Add Item</strong>, then publish the item so students can see it.</li>
+  </ol>
+  </details>
+  {% endif %}
+  {% if lms == "moodle" or lms == "other" %}
+  <details class="lms-steps" id="lms-steps-moodle"{% if lms == "moodle" %} open{% endif %}>
+  <summary><h3>Moodle</h3></summary>
+  <ol>
+    <li>Copy your section's link above.</li>
+    <li>In your course, turn on <strong>Edit mode</strong>.</li>
+    <li>In the section where the syllabus should go, choose <strong>Add an activity or resource</strong>, then <strong>URL</strong>.</li>
+    <li>Enter <em>Syllabus</em> as the <strong>Name</strong> and paste the link into <strong>External URL</strong>.</li>
+    <li>Under <strong>Appearance</strong>, set <strong>Display</strong> to <strong>Open</strong> or <strong>New window</strong> (whichever your site offers), then choose <strong>Save and return to course</strong>.</li>
+  </ol>
+  </details>
+  {% endif %}
+  {% if lms == "blackboard" or lms == "other" %}
+  <details class="lms-steps" id="lms-steps-blackboard"{% if lms == "blackboard" %} open{% endif %}>
+  <summary><h3>Blackboard Learn Ultra</h3></summary>
+  <ol>
+    <li>Copy your section's link above.</li>
+    <li>On the <strong>Course Content</strong> page, move to where the syllabus should go and choose the <strong>+</strong> (plus) sign.</li>
+    <li>Choose <strong>Create</strong>, then <strong>Link</strong>.</li>
+    <li>Enter <em>Syllabus</em> as the name and paste the link into the <strong>URL</strong> box.</li>
+    <li>Set it to <strong>Visible to students</strong> and choose <strong>Save</strong>.</li>
+  </ol>
+  </details>
+  {% endif %}
+  {% if lms == "other" %}
+  <details class="lms-steps" id="lms-steps-other">
+  <summary><h3>Other learning management systems</h3></summary>
+  <p>Add a <strong>web link</strong> (often called a URL, external URL or link item) where students will look first, paste the link, and set it to open in a new tab or window.</p>
+  </details>
+  {% endif %}
+  <p class="hint">Menu names can change between LMS versions. If a step doesn't match what you see, look for the option that adds a web link.</p>
+  <h3>Combined or cross-listed courses</h3>
+  <p>If one LMS course holds several sections that share one syllabus, any of their links works: each opens the same syllabus.</p>
+</details>
+{% endwith %}

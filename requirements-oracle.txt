@@ -1,0 +1,4 @@
+# For an instructor directory in an Oracle database, such as a Banner view
+# (INSTRUCTOR_DIRECTORY_SOURCE=sql, INSTRUCTOR_DIRECTORY_DATABASE_URL=oracle://...).
+# python-oracledb runs in "thin" mode: no Oracle Client install is needed.
+oracledb>=3

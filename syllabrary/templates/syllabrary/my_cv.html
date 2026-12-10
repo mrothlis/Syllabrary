@@ -1,0 +1,107 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}My CV{% endblock %}
+{% block hero %}
+<div class="hero hero-light">
+  <div class="wrap">
+    <p class="eyebrow">Signed in as {{ user.get_full_name|default:user.username }}</p>
+    <h1 class="page-title">My CV</h1>
+    <p class="lede">Post a CV on your public instructor page. Fill in the form, upload a PDF, or both. Only what you enter here is shown, and only when you choose to make it public.</p>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% include "syllabrary/_help_panel.html" with topics="cv" %}
+{% if not person %}
+<div class="card">
+  <h2>Your sign-in isn't linked to an instructor record yet</h2>
+  <p>An administrator links accounts to instructors after importing the schedule. Once yours is linked, you can post your CV here.</p>
+</div>
+{% else %}
+{% if profile.pk %}
+<div class="cv-status">
+  {% if profile.public and profile.has_content %}
+  <p><span class="pill pill-published">Public</span>
+  <a href="{{ person.get_absolute_url }}">View your public instructor page</a></p>
+  <p class="hint">Students reach it by selecting your name, or the “CV” link beside it, at the top of any of your syllabi, and from the “Faculty CVs” page in the site menu.</p>
+  {% elif profile.public %}
+  <p><span class="pill pill-draft">Not shown yet</span> You've chosen to show your CV, but there is nothing in it yet. Fill in any part of the form below or upload a PDF.</p>
+  {% else %}<p><span class="pill pill-draft">Private</span> Only you can see this CV.</p>{% endif %}
+</div>
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="card stack cv-form" novalidate data-unsaved-warning>{% csrf_token %}
+  {% if form.errors %}
+  <div class="error-summary" role="alert" tabindex="-1" id="error-summary">
+    <h2>There is a problem</h2>
+    <ul>
+      {% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}
+      {% for field in form %}{% for e in field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ e }}</a></li>{% endfor %}{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <fieldset class="stack">
+    <legend><h2>Who can see it</h2></legend>
+    {% include "syllabrary/_cv_field.html" with field=form.public %}
+    {% include "syllabrary/_cv_field.html" with field=form.show_email %}
+  </fieldset>
+
+  <fieldset class="stack">
+    <legend><h2>About you</h2></legend>
+    <p class="hint">Don't include a home address, personal phone number, date of birth or anything about students.</p>
+    {% include "syllabrary/_cv_field.html" with field=form.title %}
+    {% include "syllabrary/_cv_field.html" with field=form.department %}
+    {% include "syllabrary/_cv_field.html" with field=form.summary %}
+    {% include "syllabrary/_cv_field.html" with field=form.website %}
+  </fieldset>
+
+  <fieldset class="stack">
+    <legend><h2>CV sections</h2></legend>
+    <p class="hint">Skip any that don't apply. Each line becomes one entry, and empty sections are left out.</p>
+    {% include "syllabrary/_cv_field.html" with field=form.education %}
+    {% include "syllabrary/_cv_field.html" with field=form.positions %}
+    {% include "syllabrary/_cv_field.html" with field=form.teaching %}
+    {% include "syllabrary/_cv_field.html" with field=form.scholarship %}
+    {% include "syllabrary/_cv_field.html" with field=form.service %}
+    {% include "syllabrary/_cv_field.html" with field=form.awards %}
+  </fieldset>
+
+  <fieldset class="stack">
+    <legend><h2>PDF version (optional)</h2></legend>
+    {% if profile.has_pdf %}
+    <p>Current PDF: <strong>{{ profile.pdf_name }}</strong> ({{ profile.pdf_size|filesizeformat }}), uploaded {{ profile.pdf_uploaded|date:"M j, Y" }}.
+      {% if profile.pdf_tagged %}It has accessibility tags.{% else %}<span class="cv-warn">It does not appear to have accessibility tags.</span>{% endif %}</p>
+    {% endif %}
+    <div class="cv-guide" id="pdf-guide">
+      <h3>Before you upload a PDF</h3>
+      <p>Everything on this site must work for people who use screen readers and other assistive technology. The form above is accessible automatically, so a PDF is extra, not a replacement. If you upload one:</p>
+      <ul>
+        <li>Write it in Word, Google Docs or similar using real headings and lists, not just bold text.</li>
+        <li>Save it as a tagged PDF. In Word, use Save As, choose PDF, and keep "Document structure tags for accessibility" ticked under Options. Don't scan a printout or use "Print to PDF", which drops the tags.</li>
+        <li>Run an accessibility checker (Word's Check Accessibility, or the one in Adobe Acrobat) and fix what it finds.</li>
+        <li>Give links meaningful text and set the document's title and language.</li>
+        <li>Remove private details: home address, personal phone, date of birth, signatures and anything about students.</li>
+      </ul>
+      <p>We check each upload for accessibility tags and warn you if they are missing. Your campus accessibility or disability services office can help with anything else.</p>
+    </div>
+    {% include "syllabrary/_cv_field.html" with field=form.pdf_upload %}
+    {% include "syllabrary/_cv_field.html" with field=form.pdf_accessible %}
+    {% if profile.has_pdf %}{% include "syllabrary/_cv_field.html" with field=form.remove_pdf %}{% endif %}
+  </fieldset>
+
+  <div class="action-bar">
+    <span class="spacer"></span>
+    <button type="submit" name="action" value="save" class="button">Save CV</button>
+  </div>
+</form>
+
+{% if profile.pk %}
+<div class="section-head"><h2 id="delete-heading">Delete your CV</h2></div>
+<form method="post" class="card stack" aria-labelledby="delete-heading">{% csrf_token %}
+  <p>This removes everything above, including any PDF, from the site. It can't be undone.</p>
+  <div class="choice"><input type="checkbox" name="confirm_delete" id="confirm_delete" value="1"> <label for="confirm_delete">Yes, delete my CV</label></div>
+  <div><button type="submit" name="action" value="delete" class="button secondary danger">Delete my CV</button></div>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if person %}<script src="{% static 'syllabrary/unsaved.js' %}" defer></script>{% endif %}{% endblock %}

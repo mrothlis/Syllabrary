@@ -1,0 +1,16 @@
+/* Syllabrary colours: navy #1f3a5f and teal #0f8b7e.
+   Text on white needs 4.5:1 contrast (WCAG 2.1 AA). Navy has 11.5:1 with
+   white. The brand teal has 4.2:1, so links and accents use a slightly
+   darker teal, #0d7a6f (5.2:1). */
+:root {
+  --md-primary-fg-color: #1f3a5f;
+  --md-primary-fg-color--light: #2c5282;
+  --md-primary-fg-color--dark: #152a45;
+  --md-accent-fg-color: #0d7a6f;
+  --md-accent-fg-color--transparent: rgba(15, 139, 126, 0.1);
+  --md-typeset-a-color: #0d7a6f;
+}
+[data-md-color-scheme="slate"] {
+  --md-typeset-a-color: #4fd1c0;
+  --md-accent-fg-color: #4fd1c0;
+}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Continue to the syllabus editor{% endblock %}
+{% block content %}
+<div class="card auth">
+  <h1 class="page-title">Continue to the syllabus editor</h1>
+  <p>You opened the syllabus editor from your course in the LMS. Continue to sign in to Syllabrary as <strong>{{ person.get_full_name|default:person.username }}</strong>.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" class="button">Continue as {{ person.get_full_name|default:person.username }}</button>
+  </form>
+  <p class="hint">If that is not you, close this tab. The link works once and for five minutes.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,4 @@
+# For Microsoft SQL Server or Azure SQL (DATABASE_URL=mssql://...).
+# Microsoft's Django backend; its mssql-python driver brings its own ODBC driver.
+# On Linux the unixODBC library is also needed: sudo apt install unixodbc
+mssql-django>=2.0,<3

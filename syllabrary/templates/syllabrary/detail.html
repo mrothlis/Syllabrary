@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ syllabus.course.subject }} {{ syllabus.course.number }}, {{ syllabus.term.name }}{% endblock %}
+{% block og_title %}{{ syllabus.course.subject }} {{ syllabus.course.number }}: {{ syllabus.course.title }} ({{ syllabus.term.name }}){% endblock %}
+{% block meta_description %}Syllabus for {{ syllabus.course.subject }} {{ syllabus.course.number }}, {{ syllabus.course.title }}, {{ syllabus.term.name }}{% with people=syllabus.instructors %}{% if people %}, taught by {% for i in people %}{{ i.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% endwith %}.{% endblock %}
+{% block og_description %}Syllabus for {{ syllabus.course.title }}, {{ syllabus.term.name }}{% with people=syllabus.instructors %}{% if people %}, with {% for i in people %}{{ i.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% endwith %}.{% endblock %}
+{% block hero %}
+<div class="hero">
+  <div class="wrap">
+    <p class="crumbs"><a href="{% url 'syllabrary:browse' %}">Syllabi</a> <span aria-hidden="true">›</span> <a href="{% url 'syllabrary:browse' %}?term={{ syllabus.term.code }}">{{ syllabus.term.name }}</a> <span aria-hidden="true">›</span> <a href="{% url 'syllabrary:browse' %}?term={{ syllabus.term.code }}&amp;subject={{ syllabus.course.subject }}">{{ syllabus.course.subject }}</a></p>
+    <p class="eyebrow">{% for c in courses %}{{ c.subject }} {{ c.number }}{% if not forloop.last %} / {% endif %}{% endfor %} · {{ syllabus.term.name }}</p>
+    <div class="title-row">
+      <h1>{{ syllabus.course.title }}</h1>
+      <button type="button" class="button secondary small print-button" data-print>Print or save as PDF</button>
+    </div>
+    {% if topic %}<p class="lede">{{ topic }}</p>{% endif %}
+    {% if courses|length > 1 %}<p class="lede">Cross-listed as {% for c in courses %}{{ c.subject }} {{ c.number }}{% if c.title != syllabus.course.title %} ({{ c.title }}){% endif %}{% if not forloop.last %}{% if forloop.revcounter == 2 %} and {% else %}, {% endif %}{% endif %}{% endfor %}.</p>{% endif %}
+    <dl class="facts">
+      <div><dt>Instructor{% if syllabus.instructors|length > 1 %}s{% endif %}</dt>
+        <dd>{% for i in syllabus.instructors %}<a href="{{ i.get_absolute_url }}">{{ i.name }}</a>{% with email=i.public_email %}{% if email %} (<a href="mailto:{{ email }}">{{ email }}</a>){% endif %}{% endwith %}{% if i.public_profile %} (<a href="{{ i.get_absolute_url }}#cv-heading">CV<span class="visually-hidden"> of {{ i.name }}</span></a>){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}Staff{% endfor %}</dd></div>
+      <div><dt>Section{{ sections|length|pluralize }}</dt>
+        <dd><ul>{% for sec in sections %}<li>{% if courses|length > 1 %}{{ sec.course.subject }} {{ sec.course.number }}-{% endif %}{{ sec.section_number }} · {{ branding.section_id_label }} {{ sec.crn }}{% if not topic and sec.own_title %} · {{ sec.own_title }}{% endif %}</li>{% endfor %}</ul></dd></div>
+      <div><dt>Meets</dt>
+        <dd><ul>{% for sec in sections %}<li>{% if sec.meeting_times %}{{ sec.meeting_times }}{% else %}No set time{% endif %}{% if sec.modality %} · {{ sec.modality }}{% endif %}</li>{% endfor %}</ul></dd></div>
+      {% if first.location or first.campus %}<div><dt>Where</dt>
+        <dd><ul>{% for sec in sections %}<li>{{ sec.location|default:"No set room" }}{% if sec.campus %} · {{ sec.campus }}{% endif %}</li>{% endfor %}</ul></dd></div>{% endif %}
+      {% if first.credits %}<div><dt>Credit hours</dt><dd>{{ first.credits }}</dd></div>{% endif %}
+      {% if first.start_date %}<div><dt>Dates</dt><dd><time datetime="{{ first.start_date|date:'Y-m-d' }}">{{ first.start_date|date:"M j, Y" }}</time> to <time datetime="{{ first.end_date|date:'Y-m-d' }}">{{ first.end_date|date:"M j, Y" }}</time></dd></div>{% endif %}
+      {% if version %}<div><dt>{% if archived %}Archived version{% else %}Version{% endif %}</dt><dd>Version {{ version.number }} · {% if version.number > 1 %}updated{% else %}published{% endif %} <time datetime="{{ version.published_at|date:'c' }}">{{ version.published_at|date:"M j, Y" }}</time>{% if syllabus.status == "published" %} · <a href="{% url 'syllabrary:versions' syllabus.uuid %}">Version history<span class="visually-hidden"> for {{ syllabus.course.subject }} {{ syllabus.course.number }}</span>{% if version_count > 1 %} ({{ version_count }}){% endif %}</a>{% endif %}</dd></div>
+      {% elif syllabus.published_at %}<div><dt>Last updated</dt><dd><time datetime="{{ syllabus.published_at|date:'c' }}">{{ syllabus.published_at|date:"F j, Y" }}</time></dd></div>{% endif %}
+    </dl>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% block syllabus_top %}{% endblock %}
+{% if archived %}<div class="notice archive-notice" role="note">
+  <p>This is version {{ version.number }}, published <time datetime="{{ version.published_at|date:'c' }}">{{ version.published_at|date:"F j, Y" }}</time>. It is kept as an archive and is not the current syllabus.</p>
+  <p><a href="{{ syllabus.get_absolute_url }}">Go to the current version ({{ current.number }})</a> · <a href="{% url 'syllabrary:versions' syllabus.uuid %}#v{{ version.number }}">See what changed</a></p>
+</div>{% endif %}
+{% if syllabus.status != "published" %}<p class="notice">Preview: this syllabus is {{ syllabus.get_status_display|lower }} and not public yet.</p>{% endif %}
+{% if has_changes %}<p class="notice">You have changes that are not public yet{% if syllabus.revision_submitted_at %} (submitted for review){% endif %}. This page shows the published version. <a href="{% url 'syllabrary:review' syllabus.uuid %}">Review your changes</a></p>{% endif %}
+<div class="syllabus-layout">
+  <nav class="toc" aria-label="On this page">
+    <h2>On this page</h2>
+    <ol>{% for block, parts in blocks %}<li><a href="#sec-{{ block.key }}">{{ block.title }}</a></li>{% endfor %}</ol>
+  </nav>
+  <article class="card syllabus">
+    {% for block, parts in blocks %}
+      <section class="syl-section" id="sec-{{ block.key }}" aria-labelledby="h-{{ block.key }}">
+        <h2 id="h-{{ block.key }}">{{ block.title }}</h2>
+        {% include "syllabrary/_answer.html" %}
+      </section>
+    {% endfor %}
+    <div class="print-row">
+      <button type="button" class="button secondary" data-print>Print or save as PDF</button>
+      {% if is_editor and not archived %}<a class="button secondary" href="{% url 'syllabrary:edit_step' syllabus.uuid 1 %}">Edit this syllabus</a>{% endif %}
+    </div>
+  </article>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'syllabrary/print.js' %}" defer></script>{% endblock %}

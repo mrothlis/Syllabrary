@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Data map, Connections{% endblock %}
+{% block hero %}
+<div class="hero hero-light"><div class="wrap">
+<p class="crumbs"><a href="{% url 'syllabrary:connections' %}">Connections</a> <span aria-hidden="true">›</span> Data map</p>
+<h1 class="page-title">Data map</h1>
+<p class="lede">Where every piece of data comes from and where it goes: from each outside system, through its connection, into Syllabrary's records and fields. Select a system to manage its connection, or a record to see only the fields that feed it.</p>
+</div></div>
+{% endblock %}
+{% block content %}
+<section aria-labelledby="picture-heading" class="card data-map-card">
+  <h2 id="picture-heading">Overview</h2>
+  {% if focus_connection or focus_record %}
+  <p class="message message-info" role="status">Showing {% if focus_system %}what {{ focus_system }} sends{% else %}what feeds {{ focus_title }}{% endif %}. <a href="{% url 'syllabrary:data_map' %}">Show everything</a></p>
+  {% endif %}
+  <p class="hint" id="picture-desc">Outside systems on the left, Syllabrary's records in the middle, and where data goes out on the right. Each line is one system feeding one record. The tables below say the same, field by field.</p>
+  <div class="data-map-scroll">
+  <svg class="data-map" viewBox="0 0 {{ picture.width }} {{ picture.height }}" role="group" aria-labelledby="picture-heading" aria-describedby="picture-desc" focusable="false">
+    <defs>
+      {% for key, color in picture.colors.items %}
+      <marker id="arrow-{{ key }}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{{ color }}"/></marker>
+      {% endfor %}
+    </defs>
+    <g class="map-edges" aria-hidden="true">
+      {% for e in picture.edges %}
+      <path d="{{ e.path }}" stroke="{{ e.color }}" fill="none" marker-end="url(#arrow-{{ e.connection }})" class="map-edge{% if e.dim %} map-dim{% endif %}"><title>{{ e.title }}</title></path>
+      {% endfor %}
+    </g>
+    {% for b in picture.systems %}
+    <a href="{{ b.url }}" class="map-box map-system{% if b.dim %} map-dim{% endif %}{% if b.current %} map-current{% endif %}" aria-label="{{ b.label }}">
+      <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="10" stroke="{{ b.color }}"/>
+      <text x="{{ b.text_x }}" y="{{ b.title_y }}" class="map-title">{{ b.title }}</text>
+      {% if b.subtitle %}<text x="{{ b.text_x }}" y="{{ b.subtitle_y }}" class="map-sub">{{ b.subtitle }}</text>{% endif %}
+    </a>
+    {% endfor %}
+    {% for b in picture.records %}
+    <a href="{{ b.url }}" class="map-box map-record{% if b.dim %} map-dim{% endif %}{% if b.current %} map-current{% endif %}" aria-label="{{ b.label }}"{% if b.current %} aria-current="true"{% endif %}>
+      <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="8"/>
+      <text x="{{ b.text_x }}" y="{{ b.title_y }}" class="map-title">{{ b.title }}</text>
+    </a>
+    {% endfor %}
+  </svg>
+  </div>
+  <ul class="map-legend" aria-label="Systems">
+    {% for s in systems %}<li><a href="?connection={{ s.key }}#fields"{% if s.key == focus_connection %} aria-current="true"{% endif %}><span class="map-swatch map-swatch-{{ s.key }}" aria-hidden="true"></span>{{ s.title }}</a></li>{% endfor %}
+  </ul>
+</section>
+
+<section aria-labelledby="fields-heading" id="fields">
+  <h2 id="fields-heading">Field by field</h2>
+  <p>Each row is one field: where it comes from, how Syllabrary uses it, and where it ends up. <strong>Copied</strong> means the value is stored; <strong>Matched</strong> means it is used to find an existing record; <strong>Decides</strong> means it changes what happens; <strong>Sent</strong> means it goes out. Select a Syllabrary field to see everything that feeds it, or <strong>Change</strong> to open the setting that controls the row. <a href="{% url 'syllabrary:data_map_csv' %}" download>Download the whole map as a CSV file</a>.</p>
+  {% for s, rows in tables %}
+  <h3 class="table-heading map-heading" id="map-{{ s.key }}"><span class="map-swatch map-swatch-{{ s.key }}" aria-hidden="true"></span>{{ s.title }}: {{ s.subtitle }}</h3>
+  <div class="table-scroll" role="region" aria-labelledby="map-{{ s.key }}" tabindex="0">
+  <table class="data-table map-table">
+    <thead><tr><th scope="col">From</th><th scope="col">How</th><th scope="col">To</th><th scope="col">Notes</th><th scope="col"><span class="visually-hidden">Change</span></th></tr></thead>
+    <tbody>
+    {% for m in rows %}
+    <tr>
+      <th scope="row"><code class="map-chip">{{ m.source_label }}</code></th>
+      <td><span class="map-how">{{ m.how }}</span> <span aria-hidden="true" class="map-arrow">→</span></td>
+      <td><ul class="map-targets">{% for label, key in m.target_labels %}<li>{% if key %}<a class="map-chip map-chip-target" href="?record={{ key }}#fields">{{ label }}</a>{% else %}<span class="map-chip">{{ label }}</span>{% endif %}</li>{% endfor %}</ul></td>
+      <td>{{ m.note }}</td>
+      <td>{% if m.edit_url %}<a href="{{ m.edit_url }}">Change<span class="visually-hidden">: {{ m.source_label }}</span></a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% empty %}
+  <p>Nothing here.</p>
+  {% endfor %}
+</section>
+{% endblock %}

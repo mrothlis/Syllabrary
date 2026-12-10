@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.sqlite3
+staticfiles/
+.pytest_cache/
+*.egg-info/
+# Local files for an install: schedule CSVs, certificates, backups
+/data/*
+!/data/README.md
+/backups/
+.env.backup-*
+.env.from-backup
+node_modules/
+.coverage
+coverage.xml
+htmlcov/
+/site/
+/backup-passphrase
+# Made by the Windows installer
+/venv/
+/logs/
+/web.config

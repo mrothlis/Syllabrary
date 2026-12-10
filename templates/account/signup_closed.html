@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Campus sign-in didn't finish{% endblock %}
+{% block content %}
+<div class="card auth">
+<h1>Campus sign-in didn't finish</h1>
+<p>The campus sign-in service did not complete the sign-in. Try again; if it keeps happening, ask the Syllabrary administrator to check the server log for "Campus sign-in failed".</p>
+<p><a class="button" href="{% url 'login' %}">Back to sign in</a></p>
+</div>
+{% endblock %}

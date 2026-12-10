@@ -1,0 +1,12 @@
+{# Each section's permanent link with a Copy button. Needs: s (a syllabus), heading_level; brief=True leaves out the explanation (the page gives it once). #}
+<div class="lms-box">
+  <h{{ heading_level|default:3 }} class="lms-title">Add to your LMS course</h{{ heading_level|default:3 }}>
+  {% if not brief %}<p class="hint">{% if s.sections.all|length > 1 %}Each section has its own link. Paste each one into that section's course{% else %}Paste this link into your course{% endif %} as an ordinary web link. It always opens the latest published syllabus{% if s.status != "published" %} (until you publish, it says the syllabus is not posted yet){% endif %}, so you never need to update it. <a href="#lms-howto">How to add it to D2L Brightspace or another LMS</a></p>{% endif %}
+  {% for sec in s.sections.all %}{% url 'syllabrary:section_link' sec.term.code sec.crn as link %}
+  <div class="lms-link">
+    <span class="lms-label">Section {{ sec.section_number }}<span class="visually-hidden">, {{ s.course.subject }} {{ s.course.number }}, {{ s.term.name }}</span></span>
+    <code id="link-{{ sec.pk }}">{{ request.scheme }}://{{ request.get_host }}{{ link }}</code>
+    <button type="button" class="button small" data-copy="link-{{ sec.pk }}">Copy link<span class="visually-hidden"> for section {{ sec.section_number }}, {{ s.course.subject }} {{ s.course.number }}</span></button>
+  </div>
+  {% endfor %}
+</div>

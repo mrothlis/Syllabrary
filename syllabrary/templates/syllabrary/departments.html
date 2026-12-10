@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Departments{% endblock %}
+{% block hero %}
+<div class="hero hero-light"><div class="wrap">
+<p class="eyebrow">Administration</p>
+<h1 class="page-title">Departments</h1>
+<p class="lede">Which department, and so which college or school, each subject and course belongs to. The compliance dashboard, chairs, department editors and shared syllabus text all follow this page as soon as you save a change.</p>
+</div></div>
+{% endblock %}
+{% block content %}
+<div class="card sync-status">
+{% include "syllabrary/_department_status.html" with on_departments_page=True %}
+<div class="dept-tools">
+  {% if status.on and not status.page_refresh %}
+  <p class="hint">Read after every schedule sync (reading the whole SIS course catalog takes several minutes, so it isn't offered here). It only fills gaps: anything you place here stays where you put it.</p>
+  {% elif status.on %}
+  <form method="post" action="{% url 'syllabrary:departments_refresh' %}">{% csrf_token %}
+    <p class="hint" id="dept-refresh-hint">Read after every schedule sync. It only fills gaps: anything you place here stays where you put it.</p>
+    <button type="submit" class="button" aria-describedby="dept-refresh-hint">Read the table now</button>
+  </form>
+  {% endif %}
+  <details class="dept-upload">
+    <summary>Upload a CSV</summary>
+    <form method="post" action="{% url 'syllabrary:departments_upload' %}" enctype="multipart/form-data" class="stack">{% csrf_token %}
+      <p class="hint" id="upload-hint">Same columns as the official table (below). Like the table, an upload only fills gaps; to move something that is already placed, use this page.</p>
+      <div class="field">
+        <label for="dept-file">CSV file</label>
+        <input type="file" name="file" id="dept-file" accept=".csv,text/csv" required aria-describedby="upload-hint">
+      </div>
+      <button type="submit" class="button secondary">Upload and apply</button>
+    </form>
+  </details>
+</div>
+</div>
+
+<section aria-labelledby="waiting-heading" class="sync-block">
+  <h2 id="waiting-heading">Subjects that need a department ({{ waiting|length }})</h2>
+  {% if waiting %}
+  <p>These subjects have sections this term or later, but no department. Until you place them, their syllabi don't show on any chair's dashboard and get no department or college shared text.</p>
+  <div class="table-scroll" role="region" aria-labelledby="waiting-heading" tabindex="0">
+  <table class="data-table">
+    <thead><tr><th scope="col">Subject</th><th scope="col">Courses</th><th scope="col" class="num">Sections</th><th scope="col">Official table says</th><th scope="col">Put it in</th></tr></thead>
+    <tbody>
+    {% for w in waiting %}
+    <tr>
+      <th scope="row">{{ w.subject }}</th>
+      <td>{% for c in w.courses|slice:":6" %}{{ c.number }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if w.courses|length > 6 %} and {{ w.courses|length|add:"-6" }} more{% endif %}</td>
+      <td class="num">{{ w.sections }}</td>
+      <td>{% if w.suggestion %}{{ w.suggestion }}{% if w.suggestion_retired %} <span class="hint">(retired here)</span>{% endif %}{% else %}<span class="hint">Not listed</span>{% endif %}</td>
+      <td>
+        <form method="post" class="directory-actions">{% csrf_token %}
+          <input type="hidden" name="action" value="assign">
+          <input type="hidden" name="subject" value="{{ w.subject }}">
+          <div class="field"><label for="assign-{{ w.subject }}" class="visually-hidden">Department for {{ w.subject }}</label>
+          <select name="department" id="assign-{{ w.subject }}" required>
+            <option value="">Choose…</option>
+            {% for d in active_departments %}<option value="{{ d.pk }}"{% if w.suggested_department and w.suggested_department.pk == d.pk %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+          </select></div>
+          <button type="submit" class="button small">Place<span class="visually-hidden"> {{ w.subject }}</span></button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if not active_departments %}<p class="hint">Add a department first (below).</p>{% endif %}
+  {% else %}
+  <p>None. Every subject in the current schedule has a department.</p>
+  {% endif %}
+</section>
+
+{% if differences %}
+<section aria-labelledby="differs-heading" class="sync-block">
+  <h2 id="differs-heading">Different from the official table ({{ differences|length }})</h2>
+  <p>Someone placed these differently from what the official table said when it was last read. Your choice stays until you change it; if the table is right, use it instead.</p>
+  <div class="table-scroll" role="region" aria-labelledby="differs-heading" tabindex="0">
+  <table class="data-table">
+    <thead><tr><th scope="col">Subject or course</th><th scope="col">Here</th><th scope="col">Official table</th><th scope="col">Change</th></tr></thead>
+    <tbody>
+    {% for d in differences %}
+    <tr>
+      <th scope="row">{{ d.label }}</th>
+      <td>{% for o in d.ours %}{{ o.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="hint">None</span>{% endfor %}</td>
+      <td>{{ d.official }}{% if d.official_retired %} <span class="hint">(retired here)</span>{% elif not d.official_department %} <span class="hint">(not a department here yet)</span>{% endif %}</td>
+      <td>{% if d.official_department %}
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="action" value="use_official">
+          <input type="hidden" name="subject" value="{{ d.subject }}">
+          <input type="hidden" name="number" value="{{ d.number }}">
+          <button type="submit" class="button secondary small">Use the official table<span class="visually-hidden"> for {{ d.label }}</span></button>
+        </form>{% else %}<span class="hint">Add or restore that department first</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+<section aria-labelledby="depts-heading" class="sync-block">
+  <h2 id="depts-heading">Departments ({{ rows|length }})</h2>
+  <details class="dept-add">
+    <summary>Add a department</summary>
+    <form method="post" class="stack">{% csrf_token %}
+      <input type="hidden" name="action" value="add">
+      <div class="field"><label for="new-name">Name</label><input type="text" name="name" id="new-name" maxlength="200" required></div>
+      <div class="field"><label for="new-subjects">Subjects</label><input type="text" name="subjects" id="new-subjects" aria-describedby="new-subjects-hint"><p class="hint" id="new-subjects-hint">Optional. Subject prefixes separated by commas, such as ENGL, COMM. Each leaves the department it is in now.</p></div>
+      <div class="field"><label for="new-college">College or school</label>
+        <select name="college" id="new-college"><option value="">None</option>{% for c in colleges %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="new-college-name">Or a new college or school</label><input type="text" name="new_college" id="new-college-name" maxlength="200"></div>
+      <button type="submit" class="button">Add department</button>
+    </form>
+  </details>
+  {% if rows %}
+  <div class="table-scroll" role="region" aria-labelledby="depts-heading" tabindex="0">
+  <table class="data-table dept-table">
+    <thead><tr><th scope="col">Department</th><th scope="col">College or school</th><th scope="col">Subjects</th><th scope="col">Single courses</th><th scope="col">Chairs</th><th scope="col" class="num">Sections now</th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% with d=r.department %}
+    <tr>
+      <th scope="row"><a href="{% url 'syllabrary:department' d.pk %}">{{ d.name }}</a></th>
+      <td>{{ d.college.name|default:"—" }}</td>
+      <td>{{ r.subjects|join:", "|default:"—" }}</td>
+      <td>{% for o in r.moved_in %}<span class="dept-course">+ {{ o.subject }} {{ o.number }}</span> {% endfor %}{% for o in r.moved_out %}<span class="dept-course">− {{ o.subject }} {{ o.number }} <span class="hint">(in {{ o.department.name }})</span></span> {% endfor %}{% for o in r.kept %}<span class="dept-course">= {{ o.subject }} {{ o.number }} <span class="hint">(kept here)</span></span> {% endfor %}{% if not r.moved_in and not r.moved_out and not r.kept %}—{% endif %}</td>
+      <td>{% for c in r.chairs %}{{ c.get_full_name|default:c.get_username }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+      <td class="num">{{ r.sections }}</td>
+    </tr>
+    {% endwith %}{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Open a department to rename it, change its college, move subjects or single courses, merge it into another, or retire it. Chairs and department editors are chosen in the <a href="{% url 'admin:syllabrary_department_changelist' %}">admin</a>.</p>
+  {% else %}
+  <p>No departments yet. Departments are optional: without them, the compliance dashboard groups by subject.</p>
+  {% endif %}
+</section>
+
+{% if retired %}
+<section aria-labelledby="retired-heading" class="sync-block">
+  <h2 id="retired-heading">Retired departments ({{ retired|length }})</h2>
+  <p>Kept for history. They own no subjects, and the official table can't put new subjects in them.</p>
+  <ul>{% for r in retired %}<li><a href="{% url 'syllabrary:department' r.department.pk %}">{{ r.department.name }}</a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section aria-labelledby="columns-heading" class="sync-block">
+  <h2 id="columns-heading">The official table's columns</h2>
+  <p>What campus IT's table, view or CSV needs (one row per subject; a row with a course number places just that course). In the Single courses column, + is a course from another subject that belongs here, − is a course of this department's subjects that belongs elsewhere, and = is a course kept here although the official table puts it elsewhere. <a href="{{ docs_url }}">Setup steps for IT</a>.</p>
+  <div class="table-scroll" role="region" aria-labelledby="columns-heading" tabindex="0">
+  <table class="data-table">
+    <thead><tr><th scope="col">Column</th><th scope="col">Needed</th><th scope="col">What it holds</th></tr></thead>
+    <tbody>{% for c in columns %}<tr><th scope="row"><code>{{ c.column }}</code></th><td>{% if c.required %}Yes{% else %}No{% endif %}</td><td>{{ c.meaning }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+
+<section aria-labelledby="dept-history-heading" class="sync-block">
+  <h2 id="dept-history-heading">Recent reads</h2>
+  {% if history %}
+  <div class="table-scroll" role="region" aria-labelledby="dept-history-heading" tabindex="0">
+  <table class="data-table">
+    <thead><tr><th scope="col">Started</th><th scope="col">Result</th><th scope="col">From</th><th scope="col" class="num">Rows</th><th scope="col" class="num">Subjects added</th><th scope="col" class="num">Courses added</th><th scope="col" class="num">New departments</th><th scope="col" class="num">Differ</th></tr></thead>
+    <tbody>
+    {% for r in history %}
+    <tr><th scope="row"><time datetime="{{ r.started|date:'c' }}">{{ r.started|date:"M j, Y, g:i a" }}</time>{% if r.username %}<br><span class="hint">by {{ r.username }}</span>{% endif %}</th><td><span class="pill pill-{{ r.pill }}">{{ r.status_label }}</span>{% if r.error %}<br><span class="hint">{{ r.error|truncatechars:160 }}</span>{% endif %}</td><td>{% if r.source == "upload" %}Upload{% else %}{{ r.source|default:"—" }}{% endif %}</td><td class="num">{{ r.rows }}</td><td class="num">{{ r.subjects_added }}</td><td class="num">{{ r.courses_added }}</td><td class="num">{{ r.new_departments }}</td><td class="num">{{ r.differs }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>Not read yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

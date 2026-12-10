@@ -1,0 +1,21 @@
+# How to cite Syllabrary. GitHub shows a "Cite this repository" button from this file.
+cff-version: 1.2.0
+message: "If you use or write about Syllabrary, please cite it as below."
+type: software
+title: Syllabrary
+abstract: >-
+  Open-source syllabus authoring and public posting for colleges and
+  universities: a guided faculty editor, a searchable public syllabus
+  library with one stable link per section, and links from the LMS.
+authors:
+  - name: Syllabrary contributors
+version: 0.9.0-alpha
+date-released: 2026-12-10
+license: MIT
+repository-code: "https://github.com/mrothlis/syllabrary"
+url: "https://github.com/mrothlis/syllabrary"
+keywords:
+  - syllabus
+  - higher education
+  - Django
+  - LTI

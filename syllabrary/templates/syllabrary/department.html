@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{{ dept.name }}: Departments{% endblock %}
+{% block hero %}
+<div class="hero hero-light"><div class="wrap">
+<p class="eyebrow"><a href="{% url 'syllabrary:departments' %}">Departments</a></p>
+<h1 class="page-title">{{ dept.name }}{% if not dept.active %} (retired){% endif %}</h1>
+<p class="lede">{% if dept.college %}{{ dept.college.name }}. {% endif %}{{ row.sections }} section{{ row.sections|pluralize }} this term or later. {% if row.chairs %}Chair{{ row.chairs|pluralize }}: {% for c in row.chairs %}{{ c.get_full_name|default:c.get_username }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% else %}No chair yet.{% endif %}</p>
+</div></div>
+{% endblock %}
+{% block content %}
+{% if not dept.active %}
+<div class="card medium">
+  <p>This department is retired. It owns no subjects, and the official table can't put new subjects in it.</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="restore">
+    <button type="submit" class="button">Restore {{ dept.name }}</button></form>
+</div>
+{% else %}
+
+<section aria-labelledby="subjects-heading" class="card medium">
+  <h2 id="subjects-heading">Subjects ({{ row.subjects|length }})</h2>
+  {% if row.subjects %}
+  <p>Every course with these prefixes belongs here, except the single courses listed below.</p>
+  <div class="table-scroll" role="region" aria-labelledby="subjects-heading" tabindex="0">
+  <table class="data-table">
+    <thead><tr><th scope="col">Subject</th><th scope="col">Move to another department</th></tr></thead>
+    <tbody>
+    {% for s in row.subjects %}
+    <tr>
+      <th scope="row">{{ s }}</th>
+      <td>{% if others %}
+        <form method="post" class="directory-actions">{% csrf_token %}
+          <input type="hidden" name="action" value="move_subject"><input type="hidden" name="subject" value="{{ s }}">
+          <div class="field"><label for="move-{{ s }}" class="visually-hidden">Move {{ s }} to</label>
+          <select name="to" id="move-{{ s }}" required><option value="">Choose…</option>{% for d in others %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select></div>
+          <button type="submit" class="button secondary small">Move<span class="visually-hidden"> {{ s }}</span></button>
+        </form>{% else %}<span class="hint">Add another department first</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p>None yet.</p>{% endif %}
+  <form method="post" class="directory-actions">{% csrf_token %}
+    <input type="hidden" name="action" value="add_subject">
+    <div class="field"><label for="add-subject">Add a subject</label><input type="text" name="subject" id="add-subject" maxlength="10" required aria-describedby="add-subject-hint"></div>
+    <button type="submit" class="button small">Add subject</button>
+  </form>
+  <p class="hint" id="add-subject-hint">A subject prefix such as ENGL. If another department has it, it moves here.</p>
+</section>
+
+<section aria-labelledby="courses-heading" class="card medium">
+  <h2 id="courses-heading">Single courses</h2>
+  <p>A course can belong to a different department from the rest of its subject, for example a cross-listed course or one taught by another department.</p>
+  {% if row.moved_in %}
+  <h3>Courses from other subjects that belong here</h3>
+  <ul class="dept-list">{% for o in row.moved_in %}<li>
+    <form method="post" class="directory-actions">{% csrf_token %}
+      <input type="hidden" name="action" value="reset_course"><input type="hidden" name="override" value="{{ o.pk }}">
+      <span>{{ o.subject }} {{ o.number }} <span class="hint">({% if o.set_by %}moved by {{ o.set_by }}{% else %}from the official table{% endif %})</span></span>
+      <button type="submit" class="button-link">Let it follow its subject again<span class="visually-hidden">: {{ o.subject }} {{ o.number }}</span></button>
+    </form></li>{% endfor %}</ul>
+  {% endif %}
+  {% if row.kept %}
+  <h3>Courses kept here although the official table puts them elsewhere</h3>
+  <ul class="dept-list">{% for o in row.kept %}<li>
+    <form method="post" class="directory-actions">{% csrf_token %}
+      <input type="hidden" name="action" value="reset_course"><input type="hidden" name="override" value="{{ o.pk }}">
+      <span>{{ o.subject }} {{ o.number }} <span class="hint">({% if o.set_by %}by {{ o.set_by }}{% else %}from the official table{% endif %})</span></span>
+      <button type="submit" class="button-link">Let the official table decide<span class="visually-hidden">: {{ o.subject }} {{ o.number }}</span></button>
+    </form></li>{% endfor %}</ul>
+  {% endif %}
+  {% if row.moved_out %}
+  <h3>Courses in these subjects that belong to another department</h3>
+  <ul class="dept-list">{% for o in row.moved_out %}<li>{{ o.subject }} {{ o.number }}: <a href="{% url 'syllabrary:department' o.department.pk %}">{{ o.department.name }}</a></li>{% endfor %}</ul>
+  {% endif %}
+  <form method="post" class="directory-actions">{% csrf_token %}
+    <input type="hidden" name="action" value="move_course">
+    <div class="field"><label for="move-course">Move a single course here</label><input type="text" name="course" id="move-course" maxlength="21" required aria-describedby="move-course-hint"></div>
+    <button type="submit" class="button small">Move course here</button>
+  </form>
+  <p class="hint" id="move-course-hint">Subject and number, such as COMM 3300.</p>
+</section>
+
+<section aria-labelledby="details-heading" class="card medium">
+  <h2 id="details-heading">Name and college</h2>
+  <form method="post" class="stack">{% csrf_token %}
+    <input type="hidden" name="action" value="edit">
+    <div class="field"><label for="name">Name</label><input type="text" name="name" id="name" value="{{ dept.name }}" maxlength="200" required></div>
+    <div class="field"><label for="college">College or school</label>
+      <select name="college" id="college"><option value="">None</option>{% for c in colleges %}<option value="{{ c.pk }}"{% if dept.college_id == c.pk %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="new-college-name">Or a new college or school</label><input type="text" name="new_college" id="new-college-name" maxlength="200"></div>
+    <div class="field"><label for="official">Names in the official table</label>
+      <textarea name="official_names" id="official" rows="3" aria-describedby="official-hint">{{ dept.sis_names }}</textarea>
+      <p class="hint" id="official-hint">One per line. New subjects the official table lists under any of these names come here. Renaming keeps the old name here, so new subjects still find this department.</p></div>
+    <button type="submit" class="button">Save</button>
+  </form>
+</section>
+
+<section aria-labelledby="merge-heading" class="card medium">
+  <h2 id="merge-heading">Merge or retire</h2>
+  {% if others %}
+  <form method="post" class="stack">{% csrf_token %}
+    <input type="hidden" name="action" value="merge">
+    <div class="field"><label for="into">Merge {{ dept.name }} into</label>
+      <select name="into" id="into" required aria-describedby="merge-hint"><option value="">Choose…</option>{% for d in others %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select>
+      <p class="hint" id="merge-hint">Moves its subjects, single courses, chairs, department editors and shared syllabus text to that department, then retires this one.</p></div>
+    <button type="submit" class="button secondary">Merge</button>
+  </form>
+  {% endif %}
+  <form method="post" class="stack">{% csrf_token %}
+    <input type="hidden" name="action" value="retire">
+    <p class="hint" id="retire-hint">{% if row.subjects or row.moved_in or row.kept %}To retire it, first move its subjects and single courses, or merge it.{% else %}Retired departments keep their history but own nothing.{% endif %}</p>
+    <button type="submit" class="button secondary" aria-describedby="retire-hint"{% if row.subjects or row.moved_in or row.kept %} disabled{% endif %}>Retire {{ dept.name }}</button>
+  </form>
+  <p class="hint">Chairs, department editors and shared text: <a href="{% url 'admin:syllabrary_department_change' dept.pk %}">open {{ dept.name }} in the admin</a>.</p>
+</section>
+{% endif %}
+{% endblock %}

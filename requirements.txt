@@ -1,0 +1,23 @@
+# Pinned to the Django 5.2 LTS line (supported into 2028).
+Django>=5.2,<5.3
+dj-database-url>=2.2
+PyJWT[crypto]>=2.10
+# Held below 51 so the SQL Server driver (it needs msal, which requires
+# cryptography<51) installs without replacing a locked package. Remove the
+# cap once a new msal allows 51.
+cryptography<51
+whitenoise>=6.7
+# 26+ for --no-control-socket (the Docker image and Linux service turn that
+# admin socket off: nothing uses it, and it fails on read-only file systems).
+gunicorn>=26
+psycopg[binary]>=3.2
+nh3>=0.3,<0.4
+# For importing existing syllabi (manage.py import_syllabi).
+python-docx>=1.1
+pypdf>=5
+# Campus single sign-on (SAML 2.0 and OpenID Connect). The saml extra adds
+# python3-saml, which needs xmlsec and lxml built against the same libxml2;
+# the published wheels for Linux, Windows and macOS match. See docs/single-sign-on.md.
+django-allauth[socialaccount,saml]>=65.13,<66
+# Web server for Windows (gunicorn runs only on Linux and macOS).
+waitress>=3

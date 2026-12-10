@@ -1,0 +1,26 @@
+{# Department table status. Needs "status" from syllabrary.departments.status(). #}
+<section aria-labelledby="dept-status-heading" class="sync-block">
+  <h2 id="dept-status-heading">Department table</h2>
+  {% if status.problem %}<p class="message message-warning">{{ status.problem }}</p>{% endif %}
+  {% if not status.on %}
+  <p>{% if status.name == "off" or status.name == "" or status.name == "none" or status.name == "manual" %}Not read automatically: departments are managed by hand{% else %}Nothing is read automatically{% endif %}. You can still upload a CSV{% if on_departments_page %} below{% else %} on the Departments page{% endif %}.</p>
+  {% else %}
+  {% with last=status.last %}
+  {% if last %}
+  <p class="sync-headline"><span class="pill pill-{{ last.pill }}">{{ last.status_label }}</span>
+    Last read <time datetime="{{ last.started|date:'c' }}">{{ last.started|date:"l, F j, Y, g:i a" }}</time>
+    <span class="hint">({{ last.started|timesince }} ago, from {% if last.source == "upload" %}an uploaded file{% else %}{{ status.description }}{% endif %})</span></p>
+  {% if last.error %}<p class="message message-error" role="alert"><strong>What went wrong:</strong> {{ last.error }} Departments stay as they are.</p>{% endif %}
+  {% if last.warnings %}<div class="message message-warning"><ul>{% for w in last.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+  {% else %}
+  <p>Reads {{ status.description }} after every schedule sync. Not read yet.</p>
+  {% endif %}
+  {% endwith %}
+  {% endif %}
+  <ul class="directory-counts">
+    <li><strong>{{ status.departments }}</strong> active departments</li>
+    <li>{% if status.unassigned %}<strong>{{ status.unassigned }}</strong> subject{{ status.unassigned|pluralize:" in the current schedule has,s in the current schedule have" }} no department ({{ status.unassigned_sections }} section{{ status.unassigned_sections|pluralize }}){% else %}Every subject in the current schedule has a department{% endif %}</li>
+    {% if status.differs %}<li><strong>{{ status.differs }}</strong> choice{{ status.differs|pluralize:" made here differs,s made here differ" }} from the official table</li>{% endif %}
+  </ul>
+  {% if not on_departments_page %}<p><a href="{% url 'syllabrary:departments' %}">Open the Departments page</a>{% if status.unassigned %} to place them{% endif %}.</p>{% endif %}
+</section>

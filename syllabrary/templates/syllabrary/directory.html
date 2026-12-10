@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Instructor directory{% endblock %}
+{% block hero %}
+<div class="hero hero-light"><div class="wrap">
+<p class="eyebrow">Administration</p>
+<h1 class="page-title">Instructor directory</h1>
+<p class="lede">Campus IT's table of instructors: each one's ID, email, and the ID campus sign-in sends. Syllabrary matches it to the instructors in the class schedule, so each person who signs in gets their own courses.</p>
+</div></div>
+{% endblock %}
+{% block content %}
+<div class="card sync-status">
+{% include "syllabrary/_directory_status.html" with on_directory_page=True %}
+{% if directory.on %}
+<form method="post" class="stack">{% csrf_token %}
+  <input type="hidden" name="action" value="refresh">
+  <p class="hint" id="refresh-hint">The directory is read after every schedule sync. Refresh it now to test the setup or pick up a change from IT straight away.</p>
+  <button type="submit" class="button" aria-describedby="refresh-hint">Refresh now</button>
+</form>
+{% endif %}
+</div>
+
+{% if directory.on %}
+<section aria-labelledby="waiting-heading" class="sync-block">
+  <h2 id="waiting-heading">Instructors to match ({{ review.waiting|length }})</h2>
+  {% if review.waiting %}
+  <p>These instructors teach this term or later, but no directory row could be matched to them safely. Until they are matched, campus sign-in finds them only if the schedule has the same email the sign-in service sends. Pick the right row, type their instructor ID from the directory, or mark them as not in the directory (for example a guest instructor).</p>
+  <div class="table-scroll" role="region" aria-labelledby="waiting-heading" tabindex="0">
+  <table class="data-table">
+    <thead><tr><th scope="col">Instructor in the schedule</th><th scope="col">Why there's no match</th><th scope="col">Match to</th></tr></thead>
+    <tbody>
+    {% for w in review.waiting %}{% with i=w.instructor m=w.match %}
+    <tr>
+      <th scope="row">{{ i.name }}<br><span class="hint">{% if i.email %}{{ i.email }}{% else %}No email in the schedule{% endif %}</span></th>
+      <td>{{ m.reason }}</td>
+      <td>
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="instructor" value="{{ i.pk }}">
+          {% if m.candidates %}
+          <fieldset>
+            <legend class="visually-hidden">Directory rows that could be {{ i.name }}</legend>
+            {% for p in m.candidates %}
+            <div class="choice directory-choice"><input type="radio" name="institution_id" value="{{ p.institution_id }}" id="pick-{{ i.pk }}-{{ forloop.counter }}"{% if forloop.first %} required{% endif %}> <label for="pick-{{ i.pk }}-{{ forloop.counter }}">{{ p.display_name }}, ID {{ p.institution_id }}{% if p.email %}, {{ p.email }}{% endif %}</label></div>
+            {% endfor %}
+          </fieldset>
+          {% else %}
+          <div class="field">
+            <label for="id-{{ i.pk }}">Instructor ID from the directory</label>
+            <input type="text" name="institution_id" id="id-{{ i.pk }}" autocomplete="off" required>
+          </div>
+          {% endif %}
+          <div class="directory-actions">
+            <button type="submit" name="action" value="match" class="button">Match</button>
+          </div>
+        </form>
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="instructor" value="{{ i.pk }}">
+          <button type="submit" name="action" value="not_listed" class="button-link">Not in the directory<span class="visually-hidden">: {{ i.name }}</span></button>
+        </form>
+      </td>
+    </tr>
+    {% endwith %}{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>None. Every instructor teaching this term or later is matched, or marked as not in the directory.</p>
+  {% endif %}
+</section>
+
+{% if review.by_name %}
+<section aria-labelledby="byname-heading" class="sync-block">
+  <h2 id="byname-heading">Matched by name: please check ({{ review.by_name|length }})</h2>
+  <p>The schedule gave no ID or email for these instructors, so they were matched by a name that only one person in each list has. Confirm each match, or say it is wrong. {% if not match_by_name %}(Matching by name is now off, so no new ones are made.){% endif %}</p>
+  <div class="table-scroll" role="region" aria-labelledby="byname-heading" tabindex="0">
+  <table class="data-table">
+    <thead><tr><th scope="col">Instructor in the schedule</th><th scope="col">Directory row</th><th scope="col">Check</th></tr></thead>
+    <tbody>
+    {% for i in review.by_name %}
+    <tr>
+      <th scope="row">{{ i.name }}</th>
+      <td>{{ i.directory_person.display_name }}, ID {{ i.directory_person.institution_id }}{% if i.directory_person.email %}, {{ i.directory_person.email }}{% endif %}</td>
+      <td><form method="post" class="directory-actions">{% csrf_token %}
+        <input type="hidden" name="instructor" value="{{ i.pk }}">
+        <button type="submit" name="action" value="confirm" class="button">Confirm<span class="visually-hidden"> {{ i.name }}</span></button>
+        <button type="submit" name="action" value="not_listed" class="button-link">Wrong person<span class="visually-hidden">: {{ i.name }}</span></button>
+      </form></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% if review.not_listed %}
+<section aria-labelledby="notlisted-heading" class="sync-block">
+  <h2 id="notlisted-heading">Marked as not in the directory ({{ review.not_listed|length }})</h2>
+  <ul>
+  {% for i in review.not_listed %}
+    <li><form method="post" class="directory-actions">{% csrf_token %}
+      <input type="hidden" name="instructor" value="{{ i.pk }}">
+      <span>{{ i.name }}</span>
+      <button type="submit" name="action" value="reset" class="button-link">Match automatically again<span class="visually-hidden">: {{ i.name }}</span></button>
+    </form></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section aria-labelledby="dir-history-heading" class="sync-block">
+  <h2 id="dir-history-heading">Recent refreshes</h2>
+  {% if history %}
+  <div class="table-scroll" role="region" aria-labelledby="dir-history-heading" tabindex="0">
+  <table class="data-table">
+    <thead><tr><th scope="col">Started</th><th scope="col">Result</th><th scope="col" class="num">People read</th><th scope="col" class="num">New</th><th scope="col" class="num">Changed</th><th scope="col" class="num">Left</th><th scope="col" class="num">Instructors matched</th><th scope="col" class="num">Emails updated</th></tr></thead>
+    <tbody>
+    {% for r in history %}
+    <tr><th scope="row"><time datetime="{{ r.started|date:'c' }}">{{ r.started|date:"M j, Y, g:i a" }}</time>{% if r.username %}<br><span class="hint">by {{ r.username }}</span>{% endif %}</th><td><span class="pill pill-{{ r.pill }}">{{ r.status_label }}</span>{% if r.error %}<br><span class="hint">{{ r.error|truncatechars:160 }}</span>{% endif %}</td><td class="num">{{ r.rows }}</td><td class="num">{{ r.added }}</td><td class="num">{{ r.changed }}</td><td class="num">{{ r.deactivated }}</td><td class="num">{{ r.linked }}</td><td class="num">{{ r.emails_updated }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>None yet.</p>
+  {% endif %}
+  <p class="hint">Every refresh and every match made here is in the audit trail (Admin, Audit events: <code>directory.refreshed</code>, <code>directory.matched_by_hand</code>). The rows themselves are in <a href="{% url 'admin:syllabrary_directoryperson_changelist' %}">Admin, Instructor directory</a>.</p>
+</section>
+{% endif %}
+
+<section aria-labelledby="setup-heading" class="sync-block">
+  <h2 id="setup-heading">{% if directory.on %}How it is set up{% else %}Setting it up{% endif %}</h2>
+  <ol>
+    <li>Ask campus IT for a table with one row per instructor (or per employee) and these columns: <strong>instructor ID</strong> (the ID your student information system uses), <strong>email</strong>, and <strong>sign-in ID</strong> (the value campus sign-in sends to Syllabrary). First and last name help with matching. IT can provide it as a CSV file they replace each night, a web address that returns CSV or JSON, or a read-only database view.</li>
+    <li>Set <code>INSTRUCTOR_DIRECTORY_SOURCE</code> and the settings for it in the server's <code>.env</code> file, then restart Syllabrary.</li>
+    <li>Run <code>python manage.py sync_directory --check</code> on the server to test it. After that it refreshes with every schedule sync.</li>
+  </ol>
+  <p>The full steps, with an example view for Banner, are in the instructor directory guide in the Syllabrary documentation (docs/instructor-directory.md).</p>
+</section>
+{% endblock %}

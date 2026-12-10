@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}{{ c.title }}, Connections{% endblock %}
+{% block hero %}
+<div class="hero hero-light"><div class="wrap">
+<p class="crumbs"><a href="{% url 'syllabrary:connections' %}">Connections</a> <span aria-hidden="true">›</span> {{ c.title }}</p>
+<h1 class="page-title">{{ c.title }}</h1>
+<p class="lede">{{ c.purpose }}</p>
+</div></div>
+{% endblock %}
+{% block content %}
+<section aria-labelledby="status-heading" class="card connection-status check-{{ c.status }}">
+  <div class="check-head">
+    <h2 id="status-heading" class="check-title">Status</h2>
+    <span class="pill {{ c.pill }}">{{ c.label }}</span>
+  </div>
+  <p><strong>{{ c.system }}.</strong> {{ c.summary }}</p>
+  <dl class="connection-facts">
+    <div><dt>Last run</dt><dd>{% if c.last %}{{ c.last.outcome }}, <time datetime="{{ c.last.when|date:'c' }}">{{ c.last.when|date:"M j, Y, g:i A" }}</time> ({{ c.last.when|timesince }} ago){% if c.last.by %}, by {{ c.last.by }}{% endif %}{% if c.last.detail %}. {{ c.last.detail }}{% endif %}{% else %}Not yet{% endif %}</dd></div>
+    {% if c.problem %}<div><dt>Last error</dt><dd class="connection-error">{{ c.problem }}</dd></div>{% endif %}
+  </dl>
+  {% if c.extra.urls %}
+  <h3>Addresses campus IT needs</h3>
+  <dl class="connection-facts">{% for label, url in c.extra.urls %}<div><dt>{{ label }}</dt><dd><code>{{ url }}</code></dd></div>{% endfor %}</dl>
+  {% endif %}
+  {% if c.actions %}
+  <div class="actions connection-actions">
+    {% for a in c.actions %}
+      {% if a.available %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="run"><input type="hidden" name="what" value="{{ a.key }}">
+        <button type="submit" class="button">{{ a.label }}</button>
+      </form>
+      {% if a.note %}<p class="hint">{{ a.note }}</p>{% endif %}
+      {% else %}
+      <p class="hint"><strong>{{ a.label }}</strong> isn't available here: {{ a.reason }}</p>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+  <p class="check-links">
+    {% for label, url in c.links %}<a href="{{ url }}">{{ label }}</a> · {% endfor %}
+    <a href="{% url 'syllabrary:data_map' %}?connection={{ c.key }}">Data map for this connection</a> ·
+    <a href="{{ c.doc }}">How this connection works</a>
+  </p>
+</section>
+
+{% if jobs %}
+<section aria-labelledby="jobs-heading" class="card">
+  <h2 id="jobs-heading">Jobs</h2>
+  <p class="hint">Syllabrary can't see your scheduler. It knows when each job last reported in; the times below are what it expects.</p>
+  <div class="table-scroll" role="region" aria-labelledby="jobs-heading" tabindex="0">
+  <table class="data-table">
+    <thead><tr><th scope="col">Job</th><th scope="col">What it does</th><th scope="col">Runs</th><th scope="col">Last run</th><th scope="col">Run now</th></tr></thead>
+    <tbody>
+    {% for j in jobs %}
+    <tr>
+      <th scope="row"><code>{{ j.name }}</code></th>
+      <td>{{ j.what }} <a href="{{ j.doc }}">More<span class="visually-hidden"> about {{ j.name }}</span></a></td>
+      <td>{{ j.when }}</td>
+      <td>{% if j.last %}<span class="pill {{ j.last.pill }}">{{ j.last.outcome }}</span> {{ j.last.when|timesince }} ago{% else %}Not yet{% endif %}</td>
+      <td>{% if j.action and j.action.available %}
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="run"><input type="hidden" name="what" value="{{ j.action.key }}">
+          <button type="submit" class="button secondary small">{{ j.action.label }}<span class="visually-hidden">: {{ j.name }}</span></button>
+        </form>
+        {% elif j.action %}<span class="hint">{{ j.action.reason }}</span>{% else %}<span class="hint">On the server</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% if schedule_form %}
+<section aria-labelledby="upload-heading" class="card">
+  <h2 id="upload-heading">Upload the schedule as CSV files</h2>
+  <p>Upload terms.csv and sections.csv exported from your SIS. Only the terms in terms.csv change. Start from a template: <a href="{% url 'syllabrary:import_template' 'terms.csv' %}" download>terms.csv</a>, <a href="{% url 'syllabrary:import_template' 'sections.csv' %}" download>sections.csv</a>. The <a href="{% url 'syllabrary:import_schedule' %}">Import schedule page</a> lists every column.</p>
+  <form method="post" enctype="multipart/form-data" action="{% url 'syllabrary:import_schedule' %}" class="stack">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.path }}">
+    {% for f in schedule_form %}{% if f.name != "allow_drop" %}
+    <div class="field">
+      <label for="up-{{ f.name }}">{{ f.label }}</label>
+      <input type="file" name="{{ f.html_name }}" id="up-{{ f.name }}" accept=".csv,text/csv" required>
+    </div>
+    {% endif %}{% endfor %}
+    <div class="field">
+      <div class="choice"><input type="checkbox" name="allow_drop" id="up-allow-drop" value="1" aria-describedby="up-allow-drop-hint"> <label for="up-allow-drop">{{ schedule_form.allow_drop.label }}</label></div>
+      <p class="hint" id="up-allow-drop-hint">{{ schedule_form.allow_drop.help_text }}</p>
+    </div>
+    <button type="submit" class="button secondary">Upload and import</button>
+  </form>
+</section>
+{% endif %}
+
+{% if upload_form %}
+<section aria-labelledby="upload-heading" class="card">
+  <h2 id="upload-heading">Upload the instructor directory as a CSV file</h2>
+  <p>Use this when campus IT sends you the directory as a file, or to try the setup before a nightly feed exists. The file replaces the saved directory, just like a refresh, and instructors are matched again.</p>
+  {% if upload_form.errors %}
+  <div class="error-summary" role="alert" tabindex="-1"><h3>Nothing was saved</h3>
+    <ul>{% for f in upload_form %}{% for e in f.errors %}<li><a href="#{{ f.id_for_label }}">{{ f.label }}: {{ e }}</a></li>{% endfor %}{% endfor %}</ul>
+  </div>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
+    <input type="hidden" name="action" value="upload_directory">
+    <div class="field">
+      <label for="{{ upload_form.file.id_for_label }}">{{ upload_form.file.label }}</label>
+      <p class="hint" id="{{ upload_form.file.id_for_label }}-hint">{{ upload_form.file.help_text }}</p>
+      <input type="file" name="file" id="{{ upload_form.file.id_for_label }}" accept=".csv,text/csv" aria-describedby="{{ upload_form.file.id_for_label }}-hint" required>
+    </div>
+    <div class="field">
+      <div class="choice"><input type="checkbox" name="allow_drop" id="{{ upload_form.allow_drop.id_for_label }}" value="1" aria-describedby="{{ upload_form.allow_drop.id_for_label }}-hint"> <label for="{{ upload_form.allow_drop.id_for_label }}">{{ upload_form.allow_drop.label }}</label></div>
+      <p class="hint" id="{{ upload_form.allow_drop.id_for_label }}-hint">{{ upload_form.allow_drop.help_text }}</p>
+    </div>
+    <button type="submit" class="button secondary">Upload and match</button>
+  </form>
+</section>
+{% endif %}
+
+{% if department_columns %}
+<section aria-labelledby="upload-heading" class="card">
+  <h2 id="upload-heading">Upload the department table as a CSV file</h2>
+  <p>Use this when campus IT sends the table as a file. Like the table, an upload only fills gaps: subjects and courses that already have a department stay where they are. To move one, use the <a href="{% url 'syllabrary:departments' %}">Departments page</a>.</p>
+  <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
+    <input type="hidden" name="action" value="upload_departments">
+    <div class="field">
+      <label for="dept-file">CSV file (5 MB at most)</label>
+      <p class="hint" id="dept-file-hint">Columns: {% for col in department_columns %}<code>{{ col.column }}</code>{% if col.required %} (required){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}. Change the column names in the settings below.</p>
+      <input type="file" name="file" id="dept-file" accept=".csv,text/csv" aria-describedby="dept-file-hint" required>
+    </div>
+    <button type="submit" class="button secondary">Upload and fill gaps</button>
+  </form>
+</section>
+{% endif %}
+
+{% if platforms is not None and c.key == "lms" %}
+<section aria-labelledby="platforms-heading" class="card">
+  <h2 id="platforms-heading">LTI connections</h2>
+  {% if not platforms %}
+  <p>None yet. Plain links work in any LMS without one. To add an LTI 1.3 connection, follow the <a href="{% url 'lti:setup' %}">LMS setup page</a>, then <a href="{% url 'admin:integrations_ltiplatform_add' %}">add it in the admin</a>.</p>
+  {% endif %}
+  {% for p, pform in platforms %}
+  <div class="platform-block" id="platform-{{ p.pk }}">
+    <h3>{{ p.name }} <span class="pill {% if p.active %}pill-published{% else %}pill-draft{% endif %}">{% if p.active %}On{% else %}Off{% endif %}</span></h3>
+    <p class="hint">Issuer {{ p.issuer }}. Last launch: {% if p.last_launch_at %}{{ p.last_launch_at|timesince }} ago{% if p.last_launch %} (course values: {% for k, v in p.last_launch.items %}{{ k }} = {{ v }}{% if not forloop.last %}; {% endif %}{% endfor %}){% endif %}{% else %}none yet{% endif %}. Keys, addresses and account linking: <a href="{% url 'admin:integrations_ltiplatform_change' p.pk %}">full registration in the admin</a>.</p>
+    {% if pform.errors %}<div class="error-summary" role="alert" tabindex="-1"><h4>Not saved</h4><ul>{% for e in pform.non_field_errors %}<li>{{ e }}</li>{% endfor %}{% for f in pform %}{% for e in f.errors %}<li><a href="#{{ f.id_for_label }}">{{ f.label }}: {{ e }}</a></li>{% endfor %}{% endfor %}</ul></div>{% endif %}
+    <form method="post" class="stack">{% csrf_token %}
+      <input type="hidden" name="action" value="platform"><input type="hidden" name="platform" value="{{ p.pk }}">
+      {% for f in pform %}
+      <div class="field">
+        {% if f.field.widget.input_type == "checkbox" %}
+        <div class="choice">{{ f }} <label for="{{ f.id_for_label }}">{{ f.label }}</label></div>
+        {% else %}
+        <label for="{{ f.id_for_label }}">{{ f.label|capfirst }}</label>
+        {% if f.help_text %}<p class="hint" id="{{ f.id_for_label }}-hint">{{ f.help_text }}</p>{% endif %}
+        {{ f }}
+        {% endif %}
+        {% for e in f.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="button secondary">Save {{ p.name }}</button>
+    </form>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if form.fields or read_only %}
+<section aria-labelledby="settings-heading" class="card" id="settings">
+  <h2 id="settings-heading">Settings</h2>
+  <p class="hint">A setting you change here wins over the server setting of the same name, until you go back to the server setting. Every change is recorded in the audit trail.</p>
+  {% if form.errors %}
+  <div class="error-summary" role="alert" tabindex="-1"><h3>Not saved</h3>
+    <ul>{% for f in form %}{% for e in f.errors %}<li><a href="#{{ f.id_for_label }}">{{ f.label }}: {{ e }}</a></li>{% endfor %}{% endfor %}</ul>
+  </div>
+  {% endif %}
+  {% if form.fields %}
+  <form method="post" class="stack connection-settings" novalidate>{% csrf_token %}
+    <input type="hidden" name="action" value="save">
+    {% for f, o in setting_rows %}
+    <div class="field" id="setting-{{ f.name }}">
+      {% if f.field.widget.input_type == "checkbox" %}
+      <div class="choice"><input type="checkbox" name="{{ f.html_name }}" id="{{ f.id_for_label }}" value="1" aria-describedby="{{ f.id_for_label }}-hint"{% if f.value %} checked{% endif %}> <label for="{{ f.id_for_label }}">{{ f.label }}</label></div>
+      <p class="hint" id="{{ f.id_for_label }}-hint">{{ f.help_text }} <code>{{ f.name }}</code></p>
+      {% else %}
+      <label for="{{ f.id_for_label }}">{{ f.label }}</label>
+      <p class="hint" id="{{ f.id_for_label }}-hint">{{ f.help_text }} <code>{{ f.name }}</code></p>
+      {% if f.errors %}{% for e in f.errors %}<p class="field-error" id="{{ f.id_for_label }}-error">{{ e }}</p>{% endfor %}{% endif %}
+      {{ f.as_widget }}
+      {% endif %}
+      {% if o %}
+      <p class="setting-source">Changed here by {{ o.changed_by|default:"an administrator" }} on {{ o.changed_at|date:"M j, Y" }}. Server setting: {{ o.server_shown }}.
+        <button type="submit" form="reset-{{ f.name }}" class="button-link">Go back to the server setting<span class="visually-hidden"> for {{ f.label }}</span></button></p>
+      {% endif %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="button">Save settings</button>
+  </form>
+  {% for name in reset_names %}
+  <form method="post" id="reset-{{ name }}" hidden>{% csrf_token %}<input type="hidden" name="action" value="reset"><input type="hidden" name="name" value="{{ name }}"></form>
+  {% endfor %}
+  {% endif %}
+  {% if read_only %}
+  <h3>Only a superuser can change these</h3>
+  <p class="hint">They decide who can sign in, or which account a sign-in gets.</p>
+  <dl class="connection-facts">
+    {% for x in read_only %}<div id="setting-{{ x.setting.name }}"><dt>{{ x.setting.label }} <code>{{ x.setting.name }}</code></dt><dd>{{ x.shown }}{% if x.overridden %} (changed here by {{ x.changed_by }}){% endif %}</dd></div>{% endfor %}
+  </dl>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if server_only %}
+<section aria-labelledby="server-heading" class="card">
+  <h2 id="server-heading">Server settings (read-only here)</h2>
+  <p class="hint">These can only be changed in the server settings (the .env file, or your platform's settings and secret store), then restarting Syllabrary. <a href="{{ docs_url }}connections/#read-only-settings">Why these stay on the server</a>.</p>
+  <div class="table-scroll" role="region" aria-labelledby="server-heading" tabindex="0">
+  <table class="data-table">
+    <thead><tr><th scope="col">Setting</th><th scope="col">Now</th><th scope="col">Why it's server-only</th></tr></thead>
+    <tbody>
+    {% for s in server_only %}
+    <tr><th scope="row">{{ s.label }}<br><code>{{ s.name }}</code></th><td>{% if s.secret %}<span class="pill {% if s.is_set %}pill-published{% else %}pill-draft{% endif %}">{{ s.shown }}</span>{% else %}<span class="setting-value">{{ s.shown }}</span>{% endif %}</td><td>{{ s.why }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% if changes %}
+<section aria-labelledby="changes-heading" class="card">
+  <h2 id="changes-heading">Recent changes here</h2>
+  <ul class="plain-list">
+    {% for e in changes %}
+    <li><time datetime="{{ e.time|date:'c' }}">{{ e.time|date:"M j, Y, g:i A" }}</time>: {{ e.username|default:"the server" }}
+      {% if e.event == "connection.setting_changed" %}changed {{ e.details.setting }} from {{ e.details.old }} to {{ e.details.new }}
+      {% elif e.event == "connection.setting_reset" %}put {{ e.details.setting }} back to the server setting ({{ e.details.new }})
+      {% elif e.event == "connection.upload" %}uploaded {{ e.details.file }} ({{ e.details.rows }} rows)
+      {% else %}ran {{ e.details.action }} ({{ e.details.outcome }}){% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

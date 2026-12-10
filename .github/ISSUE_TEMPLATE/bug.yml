@@ -1,0 +1,73 @@
+name: Bug report
+description: Something in Syllabrary doesn't work as the documentation says.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. **Security problems go to [SECURITY.md](https://github.com/mrothlis/syllabrary/blob/main/SECURITY.md), not here.**
+        Never paste real student or employee data, passwords, secret keys or your `.env` file.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: "I published a syllabus, then opened its link from the LMS and saw..."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps someone else can follow, ideally with the fictional sample data (`setup_demo`).
+      placeholder: |
+        1. Sign in as a faculty member
+        2. Open My syllabi
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who sees the problem?
+      multiple: true
+      options:
+        - Students or the public
+        - Faculty
+        - Department chairs or editors
+        - Administrators
+        - Server or install (IT)
+  - type: input
+    id: version
+    attributes:
+      label: Syllabrary version
+      description: The release tag or commit (run `git describe --tags --always` in the Syllabrary folder).
+      placeholder: v0.9.0-alpha
+  - type: dropdown
+    id: setup
+    attributes:
+      label: How is it installed?
+      options:
+        - Linux server with Docker (syllabrary.sh)
+        - Linux server without Docker
+        - Windows Server with IIS
+        - Azure
+        - AWS
+        - Google Cloud
+        - Other container platform
+        - On my own computer (trial)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or log lines
+      description: Copy any error text here. Remove names, emails, passwords and keys first. It is shown as code.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and the troubleshooting guide.
+          required: true
+        - label: This report contains no real student or employee data and no secrets.
+          required: true

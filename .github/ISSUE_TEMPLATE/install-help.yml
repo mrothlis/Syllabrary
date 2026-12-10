@@ -1,0 +1,53 @@
+name: Install help
+description: Stuck installing, upgrading or configuring Syllabrary.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Sorry it isn't working. The answer is often in the **troubleshooting** part of your install guide, and `sudo ./syllabrary.sh check` says what is wrong on a Docker install.
+        **Before you paste anything, remove passwords, secret keys, and real names or emails.** Never paste your whole `.env` file.
+  - type: dropdown
+    id: guide
+    attributes:
+      label: Which guide are you following?
+      options:
+        - Linux server with Docker
+        - Linux server without Docker
+        - Windows Server with IIS
+        - Azure
+        - AWS
+        - Google Cloud
+        - Try it on my own Windows or Mac computer
+        - Set up Syllabrary for your campus (after install)
+        - Single sign-on
+        - LMS / LTI
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: step
+    attributes:
+      label: Which part or step?
+      placeholder: "Part 6, Start Syllabrary"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you type, and what did you see?
+      description: Copy the command and its output. It is shown as code.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: Output of the check command (Docker installs)
+      description: "Run `sudo ./syllabrary.sh check` in the Syllabrary folder and paste what it prints."
+      render: text
+  - type: input
+    id: os
+    attributes:
+      label: Server operating system and version
+      placeholder: Ubuntu 24.04

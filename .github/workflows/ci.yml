@@ -1,0 +1,199 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Weekly, so a newly published vulnerability in a dependency shows up even
+  # when nobody is changing the code.
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+# Actions are pinned to exact commits (with the version in a comment);
+# Dependabot proposes updates.
+jobs:
+  lint:
+    name: Lint and format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install "ruff==0.17.6"
+      - run: ruff check --output-format github .
+      - run: ruff format --check .
+      - name: Shell scripts parse
+        run: for f in syllabrary.sh deploy/linux/*.sh docker-entrypoint.sh tests/container/*.sh; do bash -n "$f"; done
+
+  test-py310:
+    # The Linux service install runs on Ubuntu 22.04's Python 3.10.
+    name: Tests (Python 3.10, SQLite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+      - run: pip install --require-hashes -r requirements-lock.txt
+      - run: pip install "pytest>=8" "pytest-django>=4.9"
+      - run: python -m pytest -q
+
+  test:
+    name: Tests (PostgreSQL) with coverage
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: syllabrary
+          POSTGRES_PASSWORD: syllabrary
+          POSTGRES_DB: syllabrary
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U syllabrary"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://syllabrary:syllabrary@localhost:5432/syllabrary
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # The exact versions the Docker image uses, then the test tools.
+      - run: pip install --require-hashes -r requirements-lock.txt
+      - run: pip install "pytest>=8" "pytest-django>=4.9" "pytest-cov>=6"
+      - run: python -m pytest -q --cov --cov-report=term --cov-report=xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage.xml
+      - name: Check for missing migrations
+        run: DJANGO_DEBUG=true python manage.py makemigrations --check --dry-run
+      - name: Django production checks
+        env:
+          DJANGO_SECRET_KEY: ci-only-Vq3kZ8pW1xR7mN4bT6yH2cJ9dF5gL0sA-ci-only-key-0123456789
+          DJANGO_ALLOWED_HOSTS: syllabus.example.edu
+          DJANGO_HSTS_INCLUDE_SUBDOMAINS: "true"
+          DJANGO_HSTS_PRELOAD: "true"
+          DJANGO_BEHIND_HTTPS_PROXY: "true"
+          DJANGO_SSL_REDIRECT: "true"
+          DJANGO_HSTS_SECONDS: "3600"
+          DATABASE_URL: postgres://syllabrary:a-strong-password@localhost:5432/syllabrary
+        run: python manage.py check --deploy --fail-level WARNING
+
+  audit:
+    name: Dependency vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install "pip-audit>=2.7"
+      # Every package the app runs with, at the exact locked version.
+      - run: pip-audit --require-hashes --disable-pip -r requirements-lock.txt
+      - name: Lock file matches requirements.txt
+        run: |
+          pip install "uv>=0.5"
+          cp requirements-lock.txt /tmp/lock.txt
+          uv pip compile --universal --python-version 3.10 --generate-hashes --quiet \
+            --custom-compile-command "uv pip compile --universal --python-version 3.10 --generate-hashes requirements.txt -o requirements-lock.txt" \
+            requirements.txt -o /tmp/lock.txt
+          diff requirements-lock.txt /tmp/lock.txt \
+            || { echo "requirements-lock.txt is out of date: see CONTRIBUTING.md, Updating dependencies"; exit 1; }
+
+  sbom:
+    name: Software bill of materials (SBOM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install "cyclonedx-bom==7.2.1"
+      # Every package the app runs with, at the exact locked version, in
+      # CycloneDX JSON. Attach it to each release (CONTRIBUTING.md, Releases).
+      - name: Build the SBOM from requirements-lock.txt
+        run: |
+          cyclonedx-py requirements --pyproject pyproject.toml --of JSON \
+            -o syllabrary-sbom.cdx.json requirements-lock.txt
+          python -c "import json; d = json.load(open('syllabrary-sbom.cdx.json')); assert d['components'], 'empty SBOM'; print(len(d['components']), 'packages')"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: syllabrary-sbom.cdx.json
+
+  browser:
+    name: Browser checks (accessibility and security policy)
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SECRET_KEY: ci-only-Vq3kZ8pW1xR7mN4bT6yH2cJ9dF5gL0sA-ci-only-key-0123456789
+      DATABASE_URL: sqlite:////tmp/browser.sqlite3
+      FACULTY_USER: alex.example
+      FACULTY_PASSWORD: ci-Faculty-pass-0123
+      ADMIN_USER: admin
+      ADMIN_PASSWORD: ci-Admin-pass-0123
+      # A made-up instructor directory, so the directory page shows its review list.
+      INSTRUCTOR_DIRECTORY_SOURCE: csv
+      INSTRUCTOR_DIRECTORY_LOCATION: /tmp/instructor_directory.csv
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements-lock.txt
+      - name: Demo site with production settings (debug off)
+        run: |
+          python manage.py migrate --noinput
+          python manage.py setup_demo --csv-dir sample_data > /dev/null
+          printf '%s\n' instructor_id,email,sso_id,first_name,last_name \
+            900000001,alex.example@example.edu,alex.example,Alex,Example \
+            800000002,sam.sample@example.edu,sam.sample,Sam,Sample \
+            800000003,jordan.d@example.edu,jordan.d,Jordan,Demo \
+            800000004,jordan.demo2@example.edu,jordan.demo2,Jordan,Demo > /tmp/instructor_directory.csv
+          SIS_CSV_DIR=sample_data python manage.py sync_sis > /dev/null  # turns on the Schedule sync page
+          python manage.py shell -c "
+          import os
+          from django.contrib.auth import get_user_model
+          from syllabrary.models import SiteSettings
+          U = get_user_model()
+          for name, pw in [(os.environ['FACULTY_USER'], os.environ['FACULTY_PASSWORD']), (os.environ['ADMIN_USER'], os.environ['ADMIN_PASSWORD'])]:
+              u = U.objects.get(username=name); u.set_password(pw); u.save()
+          s = SiteSettings.load(); s.faculty_cvs = True; s.save()
+          "
+          python manage.py collectstatic --noinput -v0
+          gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 2 --daemon
+      - name: Install the browser
+        working-directory: tests/browser
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Check every main page
+        working-directory: tests/browser
+        run: SYLLABRARY_URL=http://127.0.0.1:8000 node check_pages.js
+
+  docker:
+    name: Docker image builds and starts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t syllabrary:ci .
+      - name: Start it the hardened way and wait for the health check
+        run: |
+          docker run -d --name app -p 8000:8000 --cap-drop ALL --security-opt no-new-privileges:true \
+            -e DJANGO_SECRET_KEY=ci-only-secret-key-that-is-long-enough-0123456789 \
+            -e DATABASE_URL=sqlite:////tmp/db.sqlite3 syllabrary:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/healthz; then echo; break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/healthz
+          test "$(docker exec app id -u)" != "0"
+          curl -fsSI -H "Host: localhost" http://127.0.0.1:8000/ | grep -i "content-security-policy"
+      - name: Run it the way Cloud Run, Azure Container Apps and AWS ECS do
+        run: tests/container/smoke.sh syllabrary:ci
+      - if: failure()
+        run: docker logs app

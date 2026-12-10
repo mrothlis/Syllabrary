@@ -1,0 +1,12 @@
+{"success": true, "totalCount": 3, "data": [
+ {"courseReferenceNumber": "40010", "subject": "MUSC", "courseNumber": "4900", "sequenceNumber": "01",
+  "courseTitle": "Special Topics", "creditHourLow": 1, "creditHourHigh": 4, "creditHours": null,
+  "campusDescription": "Main Campus", "instructionalMethodDescription": "Hybrid",
+  "faculty": [{"displayName": "Sample, Sam", "emailAddress": "sam.sample@example.edu", "bannerId": "900000002", "primaryIndicator": true}],
+  "meetingsFaculty": [
+   {"meetingTime": {"beginTime": "1300", "endTime": "1350", "monday": true, "tuesday": false, "wednesday": true,
+     "thursday": false, "friday": true, "saturday": false, "sunday": false,
+     "buildingDescription": "Example Arts Center", "room": "110", "startDate": "08/16/2027", "endDate": "10/08/2027"}},
+   {"meetingTime": {"beginTime": "1300", "endTime": "1350", "monday": true, "tuesday": false, "wednesday": true,
+     "thursday": false, "friday": true, "saturday": false, "sunday": false,
+     "buildingDescription": "Example Arts Center", "room": "110", "startDate": "10/11/2027", "endDate": "12/10/2027"}}]}]}

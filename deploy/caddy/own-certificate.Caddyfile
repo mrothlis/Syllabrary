@@ -1,0 +1,20 @@
+# HTTPS with a certificate your institution gives you. Put two files in
+# data/certs/ on the server:
+#   data/certs/certificate.pem   the certificate, followed by any intermediate certificates
+#   data/certs/private-key.pem   the private key (not password-protected)
+{$SITE_ADDRESS} {
+	tls /certs/certificate.pem /certs/private-key.pem
+	# Refuse request bodies over 25 MB before they reach the app (uploads are far smaller).
+	request_body {
+		max_size 25MB
+	}
+	encode gzip
+	reverse_proxy app:8000 {
+		header_up X-Forwarded-Proto https
+	}
+}
+
+# Send anyone who types http:// to the https:// address.
+http://{$SITE_ADDRESS} {
+	redir https://{host}{uri} permanent
+}

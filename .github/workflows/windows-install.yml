@@ -1,0 +1,244 @@
+name: Windows IIS install
+
+# Follows docs/install/windows-iis.md on a fresh Windows Server runner, the
+# way an administrator would: turn on IIS, install HttpPlatformHandler and
+# Python from their official installers, run deploy\windows\install.ps1,
+# then check the site through IIS. Runs when the Windows install files
+# change, on main, weekly, and on demand.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "deploy/windows/**"
+      - "docs/install/windows-iis.md"
+      - "requirements*.txt"
+      - "requirements-lock.txt"
+      - "config/**"
+      - ".github/workflows/windows-install.yml"
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iis:
+    name: Windows Server + IIS install (${{ matrix.os }}, Python ${{ matrix.python }}, ${{ matrix.database }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The guide's Python (3.14) with SQL Server, the usual Windows
+          # database; the newest Python with SQLite.
+          - os: windows-2022
+            database: sqlserver
+            python: "3.14"
+          - os: windows-2025
+            database: sqlite
+            python: "3.15"
+    defaults:
+      run:
+        # Windows PowerShell 5.1, the one the guide uses.
+        shell: powershell
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+
+      - name: "Guide step 3: put the files in C:\\Syllabrary"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Copy-Item -Recurse -Force "$env:GITHUB_WORKSPACE\src" C:\Syllabrary
+          Test-Path C:\Syllabrary\manage.py
+
+      - name: "Guide step 2.1: turn on IIS"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $r = Install-WindowsFeature -Name Web-Server -IncludeManagementTools
+          $r | Format-List Success, RestartNeeded, ExitCode
+          if (-not $r.Success) { throw 'IIS did not install' }
+
+      - name: "Guide step 2.2: install HttpPlatformHandler v1.2"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Microsoft's permanent link to httpPlatformHandler_amd64.msi.
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://go.microsoft.com/fwlink/?LinkId=690721' -OutFile "$env:RUNNER_TEMP\hph.msi"
+          $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/i', "$env:RUNNER_TEMP\hph.msi", '/quiet', '/norestart', '/l*v', "$env:RUNNER_TEMP\hph.log"
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\hph.log" -Tail 40; throw "msiexec exit $($p.ExitCode)" }
+          Import-Module WebAdministration
+          $m = Get-WebGlobalModule | Where-Object Name -eq 'httpPlatformHandler'
+          $m
+          if (-not $m) { throw 'httpPlatformHandler module not registered' }
+
+      - name: "Guide step 2.3: install Python ${{ matrix.python }} from python.org (all users)"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The newest release of this Python that has a Windows installer.
+          $minor = '${{ matrix.python }}'
+          $index = (Invoke-WebRequest -UseBasicParsing 'https://www.python.org/ftp/python/').Content
+          $versions = [regex]::Matches($index, "href=`"($([regex]::Escape($minor))\.\d+)/`"") | ForEach-Object { [version]$_.Groups[1].Value } | Sort-Object -Descending
+          $exe = $null
+          foreach ($v in $versions) {
+            $url = "https://www.python.org/ftp/python/$v/python-$v-amd64.exe"
+            try { Invoke-WebRequest -UseBasicParsing -Method Head -Uri $url | Out-Null; $exe = $url; break } catch { }
+          }
+          if (-not $exe) { throw "No Python $minor Windows installer found" }
+          Write-Host "Installing $exe"
+          Invoke-WebRequest -UseBasicParsing -Uri $exe -OutFile "$env:RUNNER_TEMP\python.exe"
+          # The same choices as the guide: for all users, on PATH, with the py launcher.
+          $p = Start-Process "$env:RUNNER_TEMP\python.exe" -Wait -PassThru -ArgumentList '/quiet', 'InstallAllUsers=1', 'PrependPath=1', 'Include_launcher=1', 'Include_test=0'
+          if ($p.ExitCode -ne 0) { throw "Python installer exit $($p.ExitCode)" }
+          # The runner already has other Pythons; make "py -3" pick this one,
+          # as it would on a fresh server.
+          $dir = Get-ChildItem 'C:\Program Files' -Directory -Filter "Python$($minor.Replace('.', ''))" | Select-Object -First 1
+          "PY_PYTHON3=$minor" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "$($dir.FullName)" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          & "$($dir.FullName)\python.exe" --version
+
+      - name: Install SQL Server Express (SQL Server leg)
+        if: matrix.database == 'sqlserver'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # SQL Server setup now and then fails on a fresh runner for reasons
+          # of its own; try twice before giving up.
+          for ($try = 1; $try -le 2; $try++) {
+            choco install sql-server-express -y --no-progress --force
+            if ($LASTEXITCODE -eq 0) { break }
+            Write-Host "SQL Server Express setup failed (attempt $try)."
+            Get-ChildItem 'C:\Program Files\Microsoft SQL Server\*\Setup Bootstrap\Log\Summary.txt' -ErrorAction SilentlyContinue | Get-Content -Tail 30
+            if ($try -eq 2) { throw 'SQL Server Express did not install' }
+            Start-Sleep -Seconds 30
+          }
+          # Turn on TCP port 1433 and SQL logins (mixed mode), as a database
+          # team would for an application server.
+          $inst = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\Instance Names\SQL').SQLEXPRESS
+          $base = "HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\$inst\MSSQLServer"
+          Set-ItemProperty "$base" -Name LoginMode -Value 2
+          Set-ItemProperty "$base\SuperSocketNetLib\Tcp" -Name Enabled -Value 1
+          Set-ItemProperty "$base\SuperSocketNetLib\Tcp\IPAll" -Name TcpPort -Value '1433'
+          Set-ItemProperty "$base\SuperSocketNetLib\Tcp\IPAll" -Name TcpDynamicPorts -Value ''
+          Restart-Service 'MSSQL$SQLEXPRESS' -Force
+          $sql = @"
+          CREATE LOGIN syllabrary WITH PASSWORD = 'Ci-Only-Passw0rd-123', CHECK_POLICY = OFF;
+          CREATE DATABASE syllabrary;
+          ALTER AUTHORIZATION ON DATABASE::syllabrary TO syllabrary;
+          "@
+          if (Get-Command sqlcmd -ErrorAction SilentlyContinue) {
+            sqlcmd -S 'localhost\SQLEXPRESS' -E -b -Q $sql
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the database' }
+          } else {
+            Invoke-Sqlcmd -ServerInstance 'localhost\SQLEXPRESS' -TrustServerCertificate -Query $sql
+          }
+
+      - name: "Guide step 4: run the installer"
+        run: |
+          $db = 'sqlite:///C:/Syllabrary/data/syllabrary.sqlite3'
+          if ('${{ matrix.database }}' -eq 'sqlserver') { $db = 'mssql://syllabrary:Ci-Only-Passw0rd-123@localhost:1433/syllabrary?extra_params=TrustServerCertificate%3Dyes' }
+          cd C:\Syllabrary
+          powershell -ExecutionPolicy Bypass -File .\deploy\windows\install.ps1 -HostName syllabus.example.edu -DatabaseUrl $db -TimeZone America/New_York
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Check the site through IIS
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $failed = $false
+          function Expect($what, $ok) { if ($ok) { Write-Host "OK   $what" } else { Write-Host "FAIL $what"; $script:failed = $true } }
+          # curl.exe ships with Windows Server 2019 and later.
+          function Get-Page($path, $hostHeader = 'syllabus.example.edu') {
+            $h = "$env:RUNNER_TEMP\headers.txt"; $b = "$env:RUNNER_TEMP\body.txt"
+            $code = curl.exe -s -m 60 -D $h -o $b -w '%{http_code}' -H "Host: $hostHeader" "http://127.0.0.1$path"
+            return @{ Code = [int]$code; Headers = (Get-Content $h -Raw); Body = (Get-Content $b -Raw -Encoding UTF8) }
+          }
+
+          $r = Get-Page '/healthz'
+          Expect "/healthz answers 200 (got $($r.Code)): $($r.Body)" ($r.Code -eq 200)
+          $page = Get-Page '/'
+          Expect "home page answers 200 (got $($page.Code))" ($page.Code -eq 200)
+          Expect 'home page is Syllabrary' ($page.Body -match 'Syllabrary')
+          Expect 'Content-Security-Policy header sent' ($page.Headers -match '(?im)^Content-Security-Policy:')
+          Expect 'no Server header (IIS version hidden)' (-not ($page.Headers -match '(?im)^Server:'))
+          Expect 'no X-Powered-By header' (-not ($page.Headers -match '(?im)^X-Powered-By:'))
+          $css = [regex]::Match($page.Body, 'href="(/static/[^"]+\.css)"').Groups[1].Value
+          Expect "page links a stylesheet ($css)" ([bool]$css)
+          if ($css) { $s = Get-Page $css; Expect "stylesheet served (got $($s.Code))" ($s.Code -eq 200) }
+          $login = Get-Page '/accounts/login/'
+          Expect "sign-in page answers 200 (got $($login.Code))" ($login.Code -eq 200)
+          foreach ($secret in '/.env', '/venv/pyvenv.cfg', '/web.config', '/.git/config') {
+            $x = Get-Page $secret
+            Expect "$secret is not served (got $($x.Code))" ($x.Code -ne 200)
+          }
+          $bad = Get-Page '/' 'not-our-site.example.com'
+          Expect "unknown web address refused (got $($bad.Code))" ($bad.Code -eq 400)
+
+          # The site runs as its own low-privilege identity, not an administrator.
+          $owners = Get-CimInstance Win32_Process -Filter "Name='python.exe'" | ForEach-Object { (Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User }
+          Expect "Python runs as the Syllabrary pool identity ($($owners -join ', '))" ($owners -contains 'Syllabrary')
+          $acl = (Get-Acl C:\Syllabrary\.env).Access | ForEach-Object { "$($_.IdentityReference)" }
+          Write-Host ".env access: $($acl -join ', ')"
+          Expect '.env readable only by Administrators, SYSTEM and the site' (-not ($acl | Where-Object { $_ -match 'Users|Everyone' }))
+          if ($failed) { exit 1 }
+
+      - name: "Guide step 6: manage.cmd works"
+        run: |
+          C:\Syllabrary\deploy\windows\manage.cmd check --deploy
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          C:\Syllabrary\deploy\windows\manage.cmd showmigrations syllabrary | Select-Object -Last 3
+
+      - name: "Guide step 7: the hourly health check runs as a scheduled task"
+        run: |
+          $action  = New-ScheduledTaskAction -Execute 'C:\Syllabrary\deploy\windows\manage.cmd' -Argument 'check_health' -WorkingDirectory 'C:\Syllabrary'
+          $trigger = New-ScheduledTaskTrigger -Once -At 12:05am -RepetitionInterval (New-TimeSpan -Hours 1)
+          Register-ScheduledTask -TaskName 'Syllabrary health check' -Action $action -Trigger $trigger -User 'SYSTEM' -RunLevel Highest
+          Start-ScheduledTask -TaskName 'Syllabrary health check'
+          for ($i = 0; $i -lt 90; $i++) {
+            Start-Sleep -Seconds 2
+            if ((Get-ScheduledTask -TaskName 'Syllabrary health check').State -ne 'Running') { break }
+          }
+          $info = Get-ScheduledTaskInfo -TaskName 'Syllabrary health check'
+          "Last run: $($info.LastRunTime), result: $($info.LastTaskResult)"
+          if ($info.LastTaskResult -ne 0) { exit 1 }
+          C:\Syllabrary\deploy\windows\manage.cmd check_health --no-email
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: "Guide step 9: run the installer again while the site runs (an update)"
+        run: |
+          # pip writes notes to stderr; keep them as text, not as errors.
+          $ErrorActionPreference = 'Continue'
+          cd C:\Syllabrary
+          powershell -ExecutionPolicy Bypass -File .\deploy\windows\install.ps1 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath "$env:RUNNER_TEMP\update.log"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Windows refuses to replace files the running site has open; the
+          # installer must stop the site first so no package is left half-updated.
+          if (Select-String -Path "$env:RUNNER_TEMP\update.log" -Pattern 'Failed to remove|Access is denied|WinError 5' -Quiet) { throw 'Packages could not be replaced while the site was running' }
+          # The database driver must fit the locked packages, not replace one.
+          if (Select-String -Path "$env:RUNNER_TEMP\update.log" -Pattern 'dependency conflicts|Successfully uninstalled' -Quiet) { throw 'An update replaced a locked package (see the log above)' }
+          $code = curl.exe -s -o NUL -w '%{http_code}' -H 'Host: syllabus.example.edu' http://127.0.0.1/
+          Write-Host "Home page after the update: $code"
+          if ($code -ne '200') { exit 1 }
+
+      - name: "Guide step 11: remove it"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module WebAdministration
+          Stop-Website -Name Syllabrary
+          Stop-WebAppPool -Name Syllabrary
+          Start-Sleep -Seconds 5
+          Remove-Website -Name Syllabrary
+          Remove-WebAppPool -Name Syllabrary
+          Unregister-ScheduledTask -TaskName 'Syllabrary schedule sync' -Confirm:$false -ErrorAction SilentlyContinue
+          Unregister-ScheduledTask -TaskName 'Syllabrary audit clean-up' -Confirm:$false -ErrorAction SilentlyContinue
+          Unregister-ScheduledTask -TaskName 'Syllabrary health check' -Confirm:$false -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force C:\Syllabrary
+          if (Test-Path C:\Syllabrary) { throw 'C:\Syllabrary is still there' }
+
+      - name: Logs
+        if: failure()
+        run: |
+          Get-ChildItem C:\Syllabrary\logs -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "== $($_.FullName)"; Get-Content $_.FullName -Tail 80 }
+          Get-Content C:\Syllabrary\web.config -ErrorAction SilentlyContinue
+          Get-WinEvent -LogName Application -MaxEvents 30 -ErrorAction SilentlyContinue | Where-Object { $_.ProviderName -match 'IIS|HttpPlatform|W3SVC|WAS' } | Format-List TimeCreated, ProviderName, Message

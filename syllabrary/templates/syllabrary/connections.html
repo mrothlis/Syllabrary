@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Connections{% endblock %}
+{% block hero %}
+<div class="hero hero-light"><div class="wrap">
+<p class="eyebrow">Administration</p>
+<h1 class="page-title">Connections</h1>
+<p class="lede">Every system Syllabrary exchanges data with: whether it is working, when it last ran, and what you can do about it. Open one to run it now, upload a CSV file, or change its settings.</p>
+</div></div>
+{% endblock %}
+{% block content %}
+<section aria-labelledby="summary-heading" class="card connections-summary">
+  <h2 id="summary-heading">Summary</h2>
+  <p class="check-counts">
+    <span class="pill pill-published">{{ counts.ok }} working</span>
+    <span class="pill pill-submitted">{{ counts.warn }} to check</span>
+    <span class="pill pill-none">{{ counts.fail }} to fix</span>
+  </p>
+  <p><a class="button secondary" href="{% url 'syllabrary:data_map' %}">Open the data map</a> <span class="hint">Every field each system sends, and where it goes in Syllabrary.</span></p>
+  <p class="hint">Passwords, keys and other secrets are never shown or changed here: they stay in the server settings. Changes you make here are kept in the database, win over the server settings, and are recorded in the audit trail.{% if not is_superuser %} Settings that decide who can sign in can be changed only by a superuser.{% endif %}</p>
+</section>
+
+<ul class="connection-list">
+  {% for c in connections %}
+  <li class="connection-card check-{{ c.status }}" id="connection-{{ c.key }}">
+    <div class="check-head">
+      <h2 class="check-title"><a href="{{ c.url }}">{{ c.title }}</a></h2>
+      <span class="pill {{ c.pill }}">{{ c.label }}</span>
+    </div>
+    <p class="connection-system">{{ c.system }}</p>
+    <p>{{ c.summary }}</p>
+    <dl class="connection-facts">
+      <div><dt>Last run</dt><dd>{% if c.last %}{{ c.last.outcome }}, <time datetime="{{ c.last.when|date:'c' }}">{{ c.last.when|timesince }} ago</time>{% if c.last.by %} (by {{ c.last.by }}){% endif %}{% else %}Not yet{% endif %}</dd></div>
+      {% if c.problem %}<div><dt>Last error</dt><dd class="connection-error">{{ c.problem|truncatechars:240 }}</dd></div>{% endif %}
+    </dl>
+    <p class="check-links">
+      <a href="{{ c.url }}">Manage<span class="visually-hidden"> {{ c.title }}</span></a>
+      {% for label, url in c.links|slice:":2" %} · <a href="{{ url }}">{{ label }}</a>{% endfor %}
+      · <a href="{% url 'syllabrary:data_map' %}?connection={{ c.key }}">Data map<span class="visually-hidden"> for {{ c.title }}</span></a>
+    </p>
+    {% for a in c.actions %}{% if a.available %}
+    <form method="post" action="{{ c.url }}" class="check-form">{% csrf_token %}
+      <input type="hidden" name="action" value="run"><input type="hidden" name="what" value="{{ a.key }}">
+      <button type="submit" class="button secondary small">{{ a.label }}<span class="visually-hidden">: {{ c.title }}</span></button>
+    </form>
+    {% endif %}{% endfor %}
+  </li>
+  {% endfor %}
+</ul>
+<p class="hint">Also see the <a href="{% url 'syllabrary:site_check' %}">Site check</a> for the server's own settings (HTTPS, backups, the database), and <a href="{% url 'admin:syllabrary_auditevent_changelist' %}?event__startswith=connection.">the audit trail of changes made here</a>.</p>
+{% endblock %}

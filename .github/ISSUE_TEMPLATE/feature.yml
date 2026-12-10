@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest a new feature or an improvement.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Describing the **problem** first helps most: there may be a way to solve it that fits every campus.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Who runs into it (students, faculty, chairs, administrators, IT) and what do they do today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ways you've considered
+      description: Settings, workarounds, or how another tool does it.
+  - type: dropdown
+    id: help
+    attributes:
+      label: Could you help?
+      options:
+        - Not right now
+        - I can test it on our systems
+        - I can help write or review the code
+        - I can help with the documentation

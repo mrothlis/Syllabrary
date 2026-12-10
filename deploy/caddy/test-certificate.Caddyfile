@@ -1,0 +1,14 @@
+# HTTPS with a certificate Caddy makes for itself. Browsers show a warning
+# ("Your connection is not private") that you click through. For a test
+# server only, such as one that has an IP address but no hostname yet.
+{$SITE_ADDRESS} {
+	tls internal
+	# Refuse request bodies over 25 MB before they reach the app (uploads are far smaller).
+	request_body {
+		max_size 25MB
+	}
+	encode gzip
+	reverse_proxy app:8000 {
+		header_up X-Forwarded-Proto https
+	}
+}

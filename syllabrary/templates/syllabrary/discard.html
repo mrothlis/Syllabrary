@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{% if published %}Discard changes{% else %}Delete draft{% endif %}: {{ syllabus.course.subject }} {{ syllabus.course.number }}{% endblock %}
+{% block content %}
+{% include "syllabrary/_help_panel.html" with topics="delete versions" %}
+<div class="card stack narrow">
+  <p class="eyebrow">{{ syllabus.course.subject }} {{ syllabus.course.number }} · {{ syllabus.term.name }}</p>
+  {% if published %}
+  <h1>Discard your unpublished changes?</h1>
+  <p>Your syllabus goes back to version {{ current.number }}, the one that is public now{% if syllabus.revision_submitted_at %}, and the changes you submitted for review are withdrawn{% endif %}. Published versions and the version history are not affected.</p>
+  {% else %}
+  <h1>Delete this draft?</h1>
+  <p>This deletes the {% if syllabus.status == "submitted" %}submitted {% endif %}draft and everything typed in it. It has never been public, so there is no archived version. This cannot be undone.</p>
+  <p>Afterwards you can start a syllabus for {% if syllabus.sections.count > 1 %}these sections{% else %}this section{% endif %} again from <a href="{% url 'syllabrary:my_syllabi' %}">My syllabi</a>, from the template or as a copy of an earlier syllabus.</p>
+  {% endif %}
+  <form method="post" class="stack">{% csrf_token %}
+    <div class="choice"><input type="checkbox" name="confirm" id="id_confirm" value="1" required> <label for="id_confirm">{% if published %}Yes, discard my unpublished changes{% else %}Yes, delete this draft{% endif %}</label></div>
+    <div class="action-bar">
+      <span class="spacer"></span>
+      <a class="button secondary" href="{% url 'syllabrary:my_syllabi' %}">Cancel</a>
+      <button type="submit" class="button secondary danger">{% if published %}Discard changes{% else %}Delete draft{% endif %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

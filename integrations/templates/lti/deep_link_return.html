@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Returning to your course{% endblock %}
+{% block content %}
+<div class="card">
+  <form method="post" action="{{ return_url }}" target="_self" id="dl-return" data-auto-submit>
+    <input type="hidden" name="JWT" value="{{ jwt }}">
+    <p role="status">Adding “{{ title }}” to your course…</p>
+    <noscript><button type="submit" class="button">Continue</button></noscript>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'syllabrary/auto-submit.js' %}"></script>{% endblock %}

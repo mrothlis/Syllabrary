@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Browse syllabi{% endblock %}
+{% block hero %}
+<div class="hero">
+  <div class="wrap">
+    <h1>Find a course syllabus</h1>
+    <p class="lede">Read the syllabus for any course section before you register: outcomes, required materials, grading and policies.</p>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<form method="get" class="search-panel" role="search" aria-label="Find a syllabus">
+  <div class="search-grid">
+    <div class="field q">
+      <label for="f-q">Course, {{ branding.section_id_label }} or instructor</label>
+      <input id="f-q" type="search" name="q" value="{{ filters.q }}" placeholder="e.g. Composition, 20001, Example"{% if branding.section_id_help %} aria-describedby="f-q-help"{% endif %}>
+      {% if branding.section_id_help %}<p class="hint" id="f-q-help">{{ branding.section_id_label }}: {{ branding.section_id_help }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="f-term">Term</label>
+      <select id="f-term" name="term">
+        <option value="all"{% if filters.term == "all" %} selected{% endif %}>All terms</option>
+        {% for t in terms %}<option value="{{ t.code }}"{% if t.code == filters.term %} selected{% endif %}>{{ t.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-subject">Subject</label>
+      <select id="f-subject" name="subject">
+        <option value="">All subjects</option>
+        {% for s in subjects %}<option value="{{ s }}"{% if s == filters.subject %} selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="button">Search</button>
+  </div>
+</form>
+
+<div class="section-head">
+  <h2>{% if filters.q or filters.subject %}Results{% elif filters.term and filters.term != "all" %}{% for t in terms %}{% if t.code == filters.term %}{{ t.name }} syllabi{% endif %}{% endfor %}{% else %}All published syllabi{% endif %}</h2>
+  <p class="count" role="status">{{ page.paginator.count }} {% if page.paginator.count == 1 %}syllabus{% else %}syllabi{% endif %} found.</p>
+</div>
+
+{% if page.object_list %}
+<ul class="card-grid">
+  {% for s in page.object_list %}
+  <li>
+    <article class="card course-card">
+      <span class="code-badge">{{ s.course.subject }} {{ s.course.number }}</span>
+      <h3><a href="{{ s.get_absolute_url }}">{{ s.course.title }}</a></h3>
+      <div class="meta">
+        <span class="icon-row"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg><span><span class="visually-hidden">Term: </span>{{ s.term.name }}</span></span>
+        <span class="icon-row"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span><span class="visually-hidden">Instructor: </span>{% for i in s.instructors %}{{ i.name }}{% if not forloop.last %}, {% endif %}{% empty %}Staff{% endfor %}</span></span>
+        <span class="icon-row"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 5h16M4 12h16M4 19h10"/></svg><span>Section{{ s.sections.all|length|pluralize }} {% for sec in s.sections.all %}{{ sec.section_number }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></span>
+      </div>
+    </article>
+  </li>
+  {% endfor %}
+</ul>
+{% if page.has_other_pages %}
+<nav aria-label="Pagination" class="pager">
+  {% if page.has_previous %}<a class="button secondary" href="?{% if filters.term %}term={{ filters.term }}&amp;{% endif %}{% if filters.subject %}subject={{ filters.subject }}&amp;{% endif %}{% if filters.q %}q={{ filters.q|urlencode }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous page</a>{% endif %}
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="button secondary" href="?{% if filters.term %}term={{ filters.term }}&amp;{% endif %}{% if filters.subject %}subject={{ filters.subject }}&amp;{% endif %}{% if filters.q %}q={{ filters.q|urlencode }}&amp;{% endif %}page={{ page.next_page_number }}">Next page</a>{% endif %}
+</nav>
+{% endif %}
+{% elif nothing_published %}
+<div class="card empty">
+  <h3>No syllabi have been published yet</h3>
+  <p>Check back closer to the start of term.</p>
+  {% if user.is_staff %}<p><a href="{% url 'syllabrary:get_started' %}">Get started: set up this site</a></p>{% elif user.is_authenticated %}<p><a href="{% url 'syllabrary:my_syllabi' %}">Go to My syllabi</a> to write and publish yours.</p>{% endif %}
+</div>
+{% else %}
+<div class="card empty">
+  <h3>No syllabi match</h3>
+  <p>Try fewer words, or clear the term and subject filters.</p>
+  <p><a href="{% url 'syllabrary:browse' %}?term=all">Show all syllabi</a></p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Review: {{ syllabus.course.subject }} {{ syllabus.course.number }}{% endblock %}
+{% block content %}
+{% include "syllabrary/_help_panel.html" with topics="publish revise lms versions" %}
+<div class="editor">
+  {% with step="review" %}{% include "syllabrary/_progress.html" %}{% endwith %}
+  <div class="card editor-main">
+    <p class="eyebrow">Last step</p>
+    {% if not may_publish %}<p class="notice">You can edit this syllabus, but publishing it is up to {{ syllabus.owner.get_full_name|default:syllabus.owner.username }}{% if require_review %} or a reviewer{% endif %}. Your changes are saved as you go; let them know when it is ready.</p>{% elif approving %}<p class="notice">You can approve syllabi for this department, so this publishes directly without waiting for review.</p>{% endif %}
+    <h1>Review and {% if require_review %}submit{% else %}publish{% endif %}{% if revising %} your changes{% endif %}</h1>
+    {% if revising %}
+      {% if syllabus.revision_submitted_at %}<p class="notice">Your changes were submitted for review on {{ syllabus.revision_submitted_at|date:"F j, Y" }}. Version {{ current.number }} stays public until they are approved. If you change anything else, the reviewer sees the latest text.</p>{% endif %}
+      {% if has_changes %}
+      <section aria-labelledby="changes-heading" class="review-block">
+        <h2 id="changes-heading">Changes from the published version ({{ current.number }})</h2>
+        {% if changes %}{% include "syllabrary/_changes.html" %}{% else %}<p class="hint">Only sections hidden from the public page changed.</p>{% endif %}
+      </section>
+      {% else %}
+      <p class="lede">Nothing has changed since version {{ current.number }} was published.</p>
+      {% endif %}
+    {% endif %}
+    {% if missing %}
+    <div class="error-summary" role="alert" tabindex="-1">
+      <h2>Fill in {{ missing|length }} required section{{ missing|length|pluralize }} first</h2>
+      <ul>{% for s in missing %}{% for k, n in step_numbers.items %}{% if k == s.pk %}<li><a href="{% url 'syllabrary:edit_step' syllabus.uuid n %}">{{ s.title }}</a></li>{% endif %}{% endfor %}{% endfor %}</ul>
+    </div>
+    {% elif may_publish and not revising or may_publish and has_changes %}
+    <div class="ready-bar">
+      <p><strong>Everything required is filled in.</strong> Check it over below, then {% if require_review %}submit it for review{% else %}publish it{% endif %}.</p>
+      {% if revising %}<a class="button" href="#publish-form">{% if require_review %}Submit changes for review{% else %}Publish as version {{ current.number|add:1 }}{% endif %}<span class="visually-hidden">: go to the form at the end of the page</span></a>
+      {% else %}<form method="post">{% csrf_token %}<button type="submit" class="button">{% if require_review %}Submit for review{% else %}Publish{% endif %}</button></form>{% endif %}
+    </div>
+    {% else %}
+    <p class="lede">Everything required is filled in.</p>
+    {% endif %}
+    {% for block, parts in blocks %}
+      <section aria-labelledby="rv-{{ block.key }}" class="review-block">
+        <h2 id="rv-{{ block.key }}"><span>{{ block.title }}</span>{% if not block.locked %}{% for k, n in step_numbers.items %}{% if k == block.pk %}<a href="{% url 'syllabrary:edit_step' syllabus.uuid n %}">Edit<span class="visually-hidden"> {{ block.title }}</span></a>{% endif %}{% endfor %}{% endif %}</h2>
+        {% if block.locked %}<p class="locked-note"><img src="{% static 'syllabrary/lock.svg' %}" alt="" width="14" height="14"> Added by your institution</p>{% endif %}
+        {% if parts %}{% include "syllabrary/_answer.html" %}{% elif block.locked %}<p class="hint">Not provided yet: ask your administrator.</p>{% elif block.required %}<p class="missing">Required: not filled in yet.</p>{% else %}<p class="hint">Optional: left blank.</p>{% endif %}
+      </section>
+    {% endfor %}
+    <section class="review-block">
+      {% include "syllabrary/_lms_links.html" with s=syllabus heading_level=2 %}
+    </section>
+    <form method="post" class="stack" id="publish-form" tabindex="-1">{% csrf_token %}
+      {% if revising and has_changes %}
+      <div class="field">
+        <label for="id_change_note">What changed and why <span class="req">Optional</span></label>
+        <p class="hint" id="change-note-hint">Shown with the new version in the public version history, for example “Moved the midterm to March 12 after the snow closure.”</p>
+        <textarea name="change_note" id="id_change_note" rows="3" maxlength="500" aria-describedby="change-note-hint">{{ syllabus.change_note }}</textarea>
+      </div>
+      {% endif %}
+      <div class="action-bar">
+        <span class="spacer"></span>
+        <a class="button secondary" href="{{ syllabus.get_absolute_url }}">{% if revising %}View the public version{% else %}Preview public page{% endif %}</a>
+        {% if may_publish and not revising or may_publish and has_changes %}
+        <button type="submit" class="button"{% if missing %} aria-disabled="true"{% endif %}>{% if require_review %}Submit {% if revising %}changes {% endif %}for review{% elif revising %}Publish as version {{ current.number|add:1 }}{% else %}Publish{% endif %}</button>
+        {% endif %}
+      </div>
+    </form>
+    {% include "syllabrary/_lms_howto.html" %}
+    <p class="visually-hidden" role="status" aria-live="polite" id="copy-status"></p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'syllabrary/copy-links.js' %}"></script>
+{% endblock %}

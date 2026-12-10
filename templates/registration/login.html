@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+{% load static %}
+<div class="card auth">
+<p class="auth-brand"><img src="{% static syllabrary_brand.mark %}" alt="" width="20" height="20"> {{ branding.site_title }}, powered by Syllabrary</p>
+<h1>Sign in</h1>
+<p class="hint">For faculty, staff and administrators. Students don't need to sign in to read syllabi.</p>
+{% if sso.enabled %}
+  {% if sso.protocol == "saml" %}{% url 'saml_login' organization_slug=sso.slug as sso_url %}{% else %}{% url 'openid_connect_login' provider_id=sso.slug as sso_url %}{% endif %}
+  <form method="post" action="{{ sso_url }}" class="stack">{% csrf_token %}
+    <input type="hidden" name="process" value="login">
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit" class="button full-width">{{ sso.label }}</button>
+  </form>
+  {% if sso.local_login == "admins-only" %}
+    <p class="hint">Faculty and staff: use the button above. Username and password sign-in below is only for site administrators.</p>
+  {% endif %}
+{% endif %}
+{% if form.errors %}
+  <div class="error-summary" role="alert" tabindex="-1">
+    <h2>Sign in failed</h2>
+    {% if form.locked %}<p>{{ form.non_field_errors.0 }}</p>{% else %}<p>Check your username and password and try again.</p>{% endif %}
+  </div>
+{% endif %}
+{% if sso.enabled %}
+<details class="local-login"{% if form.errors %} open{% endif %}>
+  <summary>{% if sso.local_login == "admins-only" %}Administrator sign in{% else %}Sign in with a username and password{% endif %}</summary>
+{% else %}
+<p class="hint">Use the username and password your administrator gave you.</p>
+{% endif %}
+<form method="post" class="stack">{% csrf_token %}
+  <div class="field">
+    <label for="id_username">Username</label>
+    <input type="text" name="username" id="id_username" autocomplete="username" required value="{{ form.username.value|default:'' }}">
+  </div>
+  <div class="field">
+    <label for="id_password">Password</label>
+    <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+  </div>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit" class="button full-width{% if sso.enabled %} secondary{% endif %}">Sign in</button>
+</form>
+{% if sso.enabled %}</details>{% endif %}
+<p class="auth-help"><strong>Forgot your password?</strong> {% if branding.help_contact %}Contact {% if branding.help_contact_link %}<a href="{{ branding.help_contact_link }}">{{ branding.help_contact }}</a>{% else %}{{ branding.help_contact }}{% endif %}.{% else %}Contact your system administrator.{% endif %}</p>
+</div>
+{% endblock %}

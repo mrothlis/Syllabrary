@@ -1,0 +1,84 @@
+{
+ "success": true,
+ "totalCount": 3,
+ "data": [
+  {
+   "courseReferenceNumber": "40001",
+   "subject": "hist",
+   "courseNumber": "2111",
+   "sequenceNumber": "01",
+   "courseTitle": "United States History I &amp; Survey",
+   "creditHourLow": 3,
+   "creditHourHigh": null,
+   "creditHours": 3,
+   "campusDescription": "Main Campus",
+   "instructionalMethodDescription": null,
+   "faculty": [
+    {
+     "displayName": "Doe, Riley",
+     "emailAddress": "riley.doe@example.edu",
+     "bannerId": "900000111",
+     "primaryIndicator": false
+    },
+    {
+     "displayName": "Example, Alex",
+     "emailAddress": "alex.example@example.edu",
+     "bannerId": "900000001",
+     "primaryIndicator": true
+    }
+   ],
+   "meetingsFaculty": [
+    {
+     "meetingTime": {
+      "beginTime": "0930",
+      "endTime": "1045",
+      "monday": false,
+      "tuesday": true,
+      "wednesday": false,
+      "thursday": true,
+      "friday": false,
+      "saturday": false,
+      "sunday": false,
+      "buildingDescription": "Sample Hall",
+      "room": "204",
+      "startDate": "08/16/2027",
+      "endDate": "12/10/2027"
+     }
+    }
+   ],
+   "scheduleTypeDescription": "Lecture"
+  },
+  {
+   "courseReferenceNumber": "40002",
+   "subject": "HIST",
+   "courseNumber": "2111",
+   "sequenceNumber": "W1",
+   "courseTitle": "United States History I",
+   "creditHourLow": 3,
+   "creditHourHigh": null,
+   "creditHours": null,
+   "campusDescription": "Online",
+   "instructionalMethodDescription": "Fully Online",
+   "faculty": [],
+   "meetingsFaculty": [
+    {
+     "meetingTime": {
+      "beginTime": null,
+      "endTime": null,
+      "monday": false,
+      "tuesday": false,
+      "wednesday": false,
+      "thursday": false,
+      "friday": false,
+      "saturday": false,
+      "sunday": false,
+      "buildingDescription": "Online",
+      "room": "N/A",
+      "startDate": "08/16/2027",
+      "endDate": "12/10/2027"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,85 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "syllabrary"
+version = "0.9.0a0"
+description = "Open-source syllabus authoring and public posting for colleges and universities."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+  "Django>=5.2,<5.3",
+  "dj-database-url>=2.2",
+  "PyJWT[crypto]>=2.10",
+  "whitenoise>=6.7",
+  "gunicorn>=23",
+  "psycopg[binary]>=3.2",
+  "django-allauth[socialaccount,saml]>=65.13,<66",
+]
+
+[project.urls]
+Homepage = "https://github.com/mrothlis/syllabrary"
+Documentation = "https://github.com/mrothlis/syllabrary/blob/main/docs/README.md"
+Changelog = "https://github.com/mrothlis/syllabrary/blob/main/CHANGELOG.md"
+Issues = "https://github.com/mrothlis/syllabrary/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-django>=4.9"]
+import = ["python-docx>=1.1", "pypdf>=5"]
+
+# Third-party SIS adapters register here, e.g. a "syllabrary-sis-peoplesoft" package:
+# [project.entry-points."syllabrary.sis_adapters"]
+# peoplesoft = "syllabrary_sis_peoplesoft:PeopleSoftAdapter"
+[project.entry-points."syllabrary.sis_adapters"]
+csv = "integrations.sis.csv_adapter:CSVAdapter"
+banner_ssb = "integrations.sis.banner_ssb:BannerSSBAdapter"
+
+[tool.setuptools.packages.find]
+include = ["config*", "syllabrary*", "integrations*"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.test_settings"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+# pyflakes, pycodestyle, import order, bugbear, pyupgrade, Django-specific
+# checks, and a security subset (bandit rules) that is useful for a web app.
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "SIM", "C4"]
+ignore = [
+  "S101",  # assert is fine in tests
+  "S105",  # "password" in a constant name is not a password
+  "S106",
+  "S308",  # mark_safe: every use is reviewed (richtext.py sanitizes first)
+  "S603",  # subprocess with a fixed argument list
+  "S607",
+  "DJ001", # CharField null=True is used on purpose for optional unique values
+  "SIM108",
+  "SIM102",  # nested ifs are sometimes clearer
+  "SIM103",
+  "E501",    # the formatter wraps code; long strings and URLs stay readable
+  "DJ008",   # internal bookkeeping models need no __str__
+  "DJ012",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B011"]
+"docs/*" = ["S"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "syllabrary", "integrations"]
+
+[tool.coverage.run]
+source = ["syllabrary", "integrations", "config"]
+omit = ["*/migrations/*", "*/tests/*"]
+
+[tool.coverage.report]
+fail_under = 85
+skip_covered = true
+show_missing = true

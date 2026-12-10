@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Add a syllabus link{% endblock %}
+{% block content %}
+<div class="card">
+  <h1 class="page-title">Add a syllabus link{% if course_title %} to {{ course_title }}{% endif %}</h1>
+  {% if matched_user and choices %}
+    {% url 'lti:deep_link' as action %}
+    {% include "lti/_section_picker.html" with picker_id="dl" legend="Which sections should the link show?" hint="The link always opens the latest published syllabus for these sections, so you never need to update it." submit="Add link" %}
+  {% elif matched_user %}
+    <p>No sections in the schedule are listed under your name yet. Ask your Syllabrary administrator to check that the schedule is up to date.</p>
+  {% elif link_account_url %}
+    <p>Your LMS account is not connected to Syllabrary yet. Sign in to Syllabrary once, in a new tab, to connect it. Then close this window and add the link again.</p>
+    <p><a class="button" href="{{ link_account_url }}" target="_blank" rel="noopener">Sign in to connect your account<span class="visually-hidden"> (opens in a new tab)</span></a></p>
+  {% else %}
+    <p>Syllabrary could not match your LMS account to an instructor in the course schedule. Ask your Syllabrary administrator to link your LMS account.</p>
+  {% endif %}
+</div>
+{% endblock %}

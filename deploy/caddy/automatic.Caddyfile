@@ -1,0 +1,13 @@
+# HTTPS with a free, automatically renewed certificate from Let's Encrypt.
+# Needs: SITE_ADDRESS is a real hostname, its DNS points at this server, and
+# ports 80 and 443 on this server can be reached from the internet.
+{$SITE_ADDRESS} {
+	# Refuse request bodies over 25 MB before they reach the app (uploads are far smaller).
+	request_body {
+		max_size 25MB
+	}
+	encode gzip
+	reverse_proxy app:8000 {
+		header_up X-Forwarded-Proto https
+	}
+}

@@ -1,0 +1,11 @@
+/* Small touches for the Django admin (templates/admin/base_site.html). */
+.admin-brand { display: inline-flex; align-items: center; gap: .6rem; }
+.admin-brand img { border-radius: 6px; }
+#header { color: #fff; }
+/* Site settings colour picker and its contrast hint (admin-color.js). */
+input[type="color"] { width: 4.5rem; height: 2.5rem; padding: 2px; vertical-align: middle; cursor: pointer; }
+.contrast-hint { margin: .5rem 0 .25rem; font-weight: 600; }
+.contrast-hint[data-ok="no"] { color: #b3261e; }
+.contrast-sample { display: inline-block; color: #fff; padding: .35rem .75rem; border-radius: 6px; font-weight: 600; }
+#site-name a, #site-name a:link, #site-name a:visited { color: #fff; }
+#header { background: var(--syllabrary-brand, var(--header-bg)); }

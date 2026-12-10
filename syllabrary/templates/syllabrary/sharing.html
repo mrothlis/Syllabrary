@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Sharing: {{ syllabus.course.subject }} {{ syllabus.course.number }}, {{ syllabus.term.name }}{% endblock %}
+{% block content %}
+{% include "syllabrary/_help_panel.html" with topics="share" %}
+<div class="card stack medium">
+  <p class="eyebrow">{{ syllabus.course.subject }} {{ syllabus.course.number }} · {{ syllabus.term.name }}</p>
+  <h1>Who can work on this syllabus</h1>
+
+  <section aria-labelledby="automatic-heading" class="stack">
+    <h2 id="automatic-heading">Automatically</h2>
+    <ul>
+      <li><strong>{{ syllabus.owner.get_full_name|default:syllabus.owner.username }}</strong>, the owner: edit and publish.</li>
+      {% for t in teachers %}{% if t.user_id != syllabus.owner_id %}
+      <li><strong>{{ t.name }}</strong>, instructor of record: {% if t.user_id %}edit and publish{% else %}edit and publish once they can sign in{% endif %}.</li>
+      {% endif %}{% endfor %}
+      <li>Syllabrary administrators.</li>
+    </ul>
+    <p class="hint">Instructors of record come from the class schedule. When the schedule changes, so does who can edit.</p>
+  </section>
+
+  {% if area_grants %}
+  <section aria-labelledby="area-heading" class="stack">
+    <h2 id="area-heading">Through department access</h2>
+    <p class="hint">Given by an administrator for a whole department, college or school.</p>
+    <ul>
+      {% for g in area_grants %}
+      <li><strong>{{ g.user.get_full_name|default:g.user.username }}</strong>: {{ g.get_level_display|lower }}, {{ g.scope }}{% if g.expires %}, until {{ g.expires|date:"F j, Y" }}{% endif %}.</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section aria-labelledby="shared-heading" class="stack">
+    <h2 id="shared-heading">Shared with</h2>
+    {% if grants %}
+    <div class="table-scroll" role="region" aria-labelledby="shared-heading" tabindex="0">
+    <table class="data-table">
+      <thead><tr><th scope="col">Person</th><th scope="col">Can</th><th scope="col">Until</th><th scope="col">Note</th>{% if may_share %}<th scope="col"><span class="visually-hidden">Remove</span></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for g in grants %}
+        <tr>
+          <th scope="row">{{ g.user.get_full_name|default:g.user.username }}{% if not g.active %} <span class="pill pill-none">Ended</span>{% endif %}</th>
+          <td>{{ g.get_level_display }}</td>
+          <td>{% if g.expires %}{{ g.expires|date:"M j, Y" }}{% else %}Until removed{% endif %}</td>
+          <td>{{ g.note }}{% if g.granted_by %}{% if g.note %}<br>{% endif %}<span class="hint">Shared by {{ g.granted_by.get_full_name|default:g.granted_by.username }}</span>{% endif %}</td>
+          {% if may_share %}<td>
+            <form method="post">{% csrf_token %}
+              <input type="hidden" name="action" value="remove"><input type="hidden" name="grant" value="{{ g.pk }}">
+              <button type="submit" class="button secondary danger small">Remove<span class="visually-hidden"> {{ g.user.get_full_name|default:g.user.username }}</span></button>
+            </form>
+          </td>{% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p>No one else yet.</p>
+    {% endif %}
+  </section>
+
+  {% if may_share %}
+  <section aria-labelledby="add-heading" class="stack">
+    <h2 id="add-heading">Share with someone</h2>
+    <p>For a TA, a co-author or anyone helping with this syllabus. They see it in their My syllabi. Every change here is recorded.</p>
+    <form method="post" class="stack" novalidate>{% csrf_token %}
+      <input type="hidden" name="action" value="add">
+      {% if form.errors %}
+      <div class="error-summary" role="alert" tabindex="-1">
+        <h3>There is a problem</h3>
+        <ul>{% for f in form %}{% for e in f.errors %}<li><a href="#{% if f.name == 'level' %}id_level_0{% else %}{{ f.id_for_label }}{% endif %}">{{ e }}</a></li>{% endfor %}{% endfor %}</ul>
+      </div>
+      {% endif %}
+      {% include "syllabrary/_cv_field.html" with field=form.person %}
+      <fieldset class="field" aria-describedby="level-hint">
+        <legend>{{ form.level.label }}</legend>
+        <p class="hint" id="level-hint">{{ form.level.help_text }}</p>
+        <div class="choice-list">
+        {% for r in form.level %}<div class="choice">{{ r.tag }} <label for="{{ r.id_for_label }}">{{ r.choice_label }}</label></div>{% endfor %}
+        </div>
+      </fieldset>
+      {% include "syllabrary/_cv_field.html" with field=form.expires %}
+      {% include "syllabrary/_cv_field.html" with field=form.note %}
+      <div class="action-bar">
+        <span class="spacer"></span>
+        <a class="button secondary" href="{% url 'syllabrary:my_syllabi' %}">Back to My syllabi</a>
+        <button type="submit" class="button">Share</button>
+      </div>
+    </form>
+  </section>
+  {% else %}
+  <p class="hint">Only the instructor of record or an administrator can change who this is shared with.</p>
+  <p><a href="{% url 'syllabrary:my_syllabi' %}">Back to My syllabi</a></p>
+  {% endif %}
+</div>
+{% endblock %}

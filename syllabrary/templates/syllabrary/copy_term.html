@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{% if results %}Copies made{% elif plan %}Check what will be copied{% else %}Copy a whole term{% endif %}{% endblock %}
+{% block hero %}
+<div class="hero hero-light">
+  <div class="wrap">
+    <p class="crumbs"><a href="{% url 'syllabrary:my_syllabi' %}">My syllabi</a> <span aria-hidden="true">›</span> Copy a whole term</p>
+    <h1 class="page-title">Copy a whole term</h1>
+    <p class="lede">Copy all your syllabi from an earlier term into the sections you teach in a new term, in one step. Each copy is a draft you check and publish.</p>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% include "syllabrary/_help_panel.html" with topics="copy-term copy publish" %}
+
+{% if results %}
+<section class="card success-card" aria-labelledby="results-heading" tabindex="-1" id="results">
+  <h2 id="results-heading">{{ results|length }} draft{{ results|length|pluralize }} made for {{ plan.target_term.name }}</h2>
+  <p>Nothing is public yet. Open each draft, check every step (especially dates and the schedule), then publish it.</p>
+  <ul class="result-list">
+    {% for item, s in results %}
+    <li><a href="{% url 'syllabrary:edit_step' s.uuid 1 %}">Edit {{ s.course.subject }} {{ s.course.number }}, section{{ item.sections|length|pluralize }} {% for sec in item.sections %}{{ sec.section_number }}{% if not forloop.last %}, {% endif %}{% endfor %}</a> <span class="sub">copied from the {{ item.source.term.name }} syllabus{% if item.source.course_id != s.course_id %} for {{ item.source.course.subject }} {{ item.source.course.number }}{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+  <p><a class="button" href="{% url 'syllabrary:my_syllabi' %}">Go to My syllabi</a></p>
+</section>
+{% endif %}
+
+{% if not sources or not targets %}
+<div class="card">
+  <h2>Nothing to copy yet</h2>
+  {% if not sources %}<p>You have no syllabi to copy from. Start your first one from <a href="{% url 'syllabrary:my_syllabi' %}">My syllabi</a>.</p>
+  {% else %}<p>No sections are waiting for a syllabus. When the schedule for a new term lists you as an instructor, its sections appear here.</p>{% endif %}
+</div>
+{% else %}
+
+<div class="card">
+<form method="get" class="stack" aria-labelledby="pick-heading">
+  <h2 id="pick-heading">1. Pick the terms</h2>
+  {% if error and not plan %}<div class="error-summary" role="alert"><h3>There is a problem</h3><p>{{ error }}</p></div>{% endif %}
+  <div class="term-pair">
+    <div class="field">
+      <label for="id_from">Copy my syllabi from</label>
+      <select id="id_from" name="from">
+        {% for t in sources %}<option value="{{ t.code }}"{% if t == chosen_from %} selected{% endif %}>{{ t.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="id_to">into my sections in</label>
+      <select id="id_to" name="to">
+        {% for t in targets %}<option value="{{ t.code }}"{% if t == chosen_to %} selected{% endif %}>{{ t.name }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="choice"><input type="checkbox" id="id_separate" name="separate" value="1"{% if separate %} checked{% endif %} aria-describedby="separate-hint"> <label for="id_separate">Make a separate syllabus for each section</label></div>
+  <p class="hint" id="separate-hint">Leave this off to give sections of the same course one shared syllabus, as they had before.</p>
+  <div><button type="submit" class="button secondary">Show what will be copied</button></div>
+</form>
+</div>
+
+{% if plan and not results %}
+<div class="card">
+  <h2 id="preview-heading">2. Check and copy</h2>
+  {% if plan.copies %}
+  <form method="post" class="stack" aria-labelledby="preview-heading">{% csrf_token %}
+    <input type="hidden" name="from" value="{{ plan.source_term.code }}">
+    <input type="hidden" name="to" value="{{ plan.target_term.code }}">
+    {% if plan.separate %}<input type="hidden" name="separate" value="1">{% endif %}
+    {% if error %}<div class="error-summary" role="alert" tabindex="-1"><h3>There is a problem</h3><ul><li><a href="#copy-0">{{ error }}</a></li></ul></div>{% endif %}
+    <fieldset>
+      <legend>New drafts for {{ plan.target_term.name }}</legend>
+      <p class="hint">Untick any you'd rather start another way.</p>
+      <div class="choice-list">
+      {% for item in plan.copies %}
+        <div class="choice"><input type="checkbox" name="copy" value="{{ item.key }}" id="copy-{{ forloop.counter0 }}" checked> <label for="copy-{{ forloop.counter0 }}"><strong>{{ item.course.subject }} {{ item.course.number }}</strong>, section{{ item.sections|length|pluralize }} {% for sec in item.sections %}{{ sec.section_number }} ({{ branding.section_id_label }} {{ sec.crn }}){% if not forloop.last %}, {% endif %}{% endfor %}, from the {{ item.source.term.name }} syllabus{% if item.source.course_id != item.course.pk %} for {{ item.source.course.subject }} {{ item.source.course.number }}{% endif %} (section{{ item.source.sections.all|length|pluralize }} {% for sec in item.source.sections.all %}{{ sec.section_number }}{% if not forloop.last %}, {% endif %}{% endfor %})</label></div>
+      {% endfor %}
+      </div>
+    </fieldset>
+    <div class="action-bar">
+      <a class="button secondary" href="{% url 'syllabrary:my_syllabi' %}">Cancel</a>
+      <span class="spacer"></span>
+      <button type="submit" class="button">Copy {{ plan.copies|length }} syllabus{{ plan.copies|length|pluralize:"es" }}</button>
+    </div>
+  </form>
+  {% else %}
+  <p>There is nothing to copy from {{ plan.source_term.name }} into {{ plan.target_term.name }}.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if plan and plan.no_source %}
+<div class="card">
+  <h2>No {{ plan.source_term.name }} syllabus to copy</h2>
+  <p>You had no syllabus for these courses in {{ plan.source_term.name }}. Start them on <a href="{% url 'syllabrary:my_syllabi' %}#start-heading">My syllabi</a>, from the template or from another of your syllabi.</p>
+  <ul>{% for sec in plan.no_source %}<li>{{ sec.course.subject }} {{ sec.course.number }}-{{ sec.section_number }} ({{ branding.section_id_label }} {{ sec.crn }})</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% if plan and plan.covered and not results %}
+<div class="card">
+  <h2>Already have a syllabus</h2>
+  <p>These {{ plan.target_term.name }} sections are skipped because they already have one.</p>
+  <ul>{% for sec in plan.covered %}<li>{{ sec.course.subject }} {{ sec.course.number }}-{{ sec.section_number }} ({{ branding.section_id_label }} {{ sec.crn }})</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

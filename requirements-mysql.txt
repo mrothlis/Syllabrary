@@ -1,0 +1,3 @@
+# For MySQL 8.0.11+ or MariaDB 10.6+ (DATABASE_URL=mysql://...).
+# Building it on Linux needs: sudo apt install default-libmysqlclient-dev build-essential pkg-config
+mysqlclient>=2.3.2

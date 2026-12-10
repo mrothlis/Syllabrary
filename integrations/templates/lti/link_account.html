@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card auth">
+  <h1 class="page-title">{{ title }}</h1>
+  {% if confirm %}
+    <p>This connects your account in <strong>{{ platform.name }}</strong>{% if lms_name or lms_email %} ({{ lms_name }}{% if lms_name and lms_email %}, {% endif %}{{ lms_email }}){% endif %} to your Syllabrary account, <strong>{{ person.get_full_name|default:person.username }}</strong>{% if person.email %} ({{ person.email }}){% endif %}.</p>
+    <p>After this, opening Syllabrary from a course in the LMS signs you in to this Syllabrary account. You only need to do this once.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" class="button">Connect my accounts</button>
+    </form>
+    <p class="hint">Only continue if you opened this page yourself, from your own course. If someone sent you this link, close this tab.</p>
+  {% else %}
+    <p>{{ message }}</p>
+  {% endif %}
+</div>
+{% endblock %}

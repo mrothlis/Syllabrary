@@ -1,0 +1,7 @@
+{# Administrators' "Get started" checklist, shown on My syllabi until every step is done. Needs: setup. #}
+<section class="card setup-card" aria-labelledby="setup-heading">
+  <h2 id="setup-heading">Get started: {{ setup.done }} of {{ setup.total }} setup steps done</h2>
+  <p class="hint">Finish these so faculty can write and publish syllabi. This card goes away when every step is done.</p>
+  {% include "syllabrary/_setup_steps.html" with steps=setup.steps compact=True %}
+  <p><a class="button secondary" href="{% url 'syllabrary:get_started' %}">Open the full checklist</a></p>
+</section>

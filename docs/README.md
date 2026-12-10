@@ -1,0 +1,98 @@
+# Syllabrary documentation
+
+Syllabrary is free, open-source software for writing syllabi and publishing
+them in a searchable public library, with one permanent link per class
+section for the LMS. These guides are written for people with little
+systems experience: plain words, every step spelled out. Technical words are
+explained in the [glossary](glossary.md).
+
+## Where to start
+
+Read in this order, stopping when you have what you need.
+
+| If you are… | Read first | Then |
+|---|---|---|
+| **1. Deciding whether to adopt it** (provost, registrar, dean, CIO) | [For decision makers](adopting.md): what it does and stores, hosting, staff time, support, a pilot plan and the offices to involve | The [feature tour](feature-guide.md), [security and privacy](security.md) and the [accessibility report (draft)](accessibility.md) |
+| **2. Installing it** (campus IT, or whoever runs the server) | [Install Syllabrary: choose your setup](INSTALL.md), then one install guide from top to bottom | [Set up Syllabrary for your campus](install/set-up.md) |
+| **3. Running it** (the Syllabrary administrator) | [Set up Syllabrary for your campus](install/set-up.md) | [Administration and configuration reference](admin-reference.md), with [every setting](admin-reference.md#4-settings-reference) |
+| **4. Teaching with it** (faculty, chairs, department staff) | The [feature tour](feature-guide.md): every screen, with screenshots | [Who can work on a syllabus](access.md), [versions](versions.md) |
+| **5. Changing the code** (developers) | [Architecture](architecture.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) | [Course schedule adapters](sis-adapters.md#writing-your-own-adapter) |
+
+Just want to look? [Try it on your own Windows or Mac computer](install/linux-docker.md#appendix-a-try-it-on-your-own-windows-or-mac-computer)
+with fictional data, in about 20 minutes.
+
+## Deciding
+
+| Guide | What it covers |
+|---|---|
+| [For decision makers](adopting.md) | A one-page brief: what it does, what it stores, where it runs, staff time, security and accessibility status, licence and cost, support, a suggested pilot and a checklist of offices to involve. |
+| [Feature tour](feature-guide.md) | What students, faculty, chairs and administrators see and do, with screenshots. |
+
+## Installing
+
+| Guide | For | What it covers |
+|---|---|---|
+| **[Choose your setup](INSTALL.md)** | Whoever sets up the server | Pick where it runs and which database, then follow one guide from top to bottom. |
+| [Linux server with Docker](install/linux-docker.md) (recommended) | Any Linux VM, on campus or in any cloud | Every step from an empty server to a live site: HTTPS, first login, schedule, faculty logins, LMS links, backups, updates, troubleshooting, removal. Also trying it on your own Windows or Mac computer. |
+| [Linux server without Docker](install/linux-service.md) | Linux where Docker isn't allowed | Python, systemd and nginx, set up by one script. |
+| [Windows Server with IIS](install/windows-iis.md) | Windows shops | IIS, HttpPlatformHandler and an install script. |
+| [Azure](install/azure.md), [AWS](install/aws.md), [Google Cloud](install/google-cloud.md) | Campuses that use these clouds | A VM with the Linux guide, or the cloud's own container service with its managed database. |
+| [Databases](install/databases.md) | Using PostgreSQL, SQL Server, Azure SQL, MySQL or MariaDB that IT runs | Connection addresses, what to ask the database team, drivers. |
+
+## Setting up and running
+
+| Guide | What it covers |
+|---|---|
+| [Set up Syllabrary for your campus](install/set-up.md) | After any install: branding, template, schedule, faculty logins, LMS links, sign-on and the go-live checklist. |
+| [Administration and configuration reference](admin-reference.md) | How the pieces fit, **every setting**, your own container platform or web server, branding, templates, departments, scheduled jobs, backups, upgrades, monitoring, security and go-live checklists. |
+| [Templates and shared sections](templates.md) | Building the syllabus template, locked policy text, college and department wording. |
+| [Importing existing syllabi](importing.md) | Turning a folder of Word and PDF syllabi into drafts. |
+| [Connections and the data map](connections.md) | One page for every connection (schedule, directory, departments, sign-in, LMS, email, jobs): status, last run, run now, CSV upload, settings an administrator can change without a restart, and a field-level map of where data comes from and goes. |
+| [Site check, email and health alerts](site-health.md) | The Site check page (green, yellow or red for each setting and job), setting up email with your IT department, and the hourly job that emails administrators when a sync or backup fails or the certificate is about to expire. |
+| [Start a new term](new-term.md) | The checklist administrators work through each term, with the live status of each step. |
+
+## Connecting campus systems
+
+| Guide | What it covers |
+|---|---|
+| [Course schedule (SIS) adapters](sis-adapters.md) | The CSV file format, Banner 9 class search, Ethos (planned), and writing your own adapter. |
+| [LMS links and LTI 1.3](lms-lti.md) | Plain section links, and registering Syllabrary in D2L Brightspace, Canvas, Moodle, Blackboard or Sakai, with a way to rehearse on a free test platform. |
+| [Campus single sign-on](single-sign-on.md) | Letting faculty sign in with their campus account (SAML 2.0 or OpenID Connect): the request to send your identity team, settings for Shibboleth, ADFS, Entra ID, Okta and Google, roles, troubleshooting. |
+| [Instructor emails](instructor-emails.md) | Adding campus emails when the schedule doesn't include them. |
+| [Instructor directory](instructor-directory.md) | A table from campus IT (CSV, web address or database view) that matches each instructor's SIS ID, email and sign-in ID, refreshed with every sync. |
+
+## Using it
+
+| Guide | What it covers |
+|---|---|
+| [Feature tour](feature-guide.md) | Every screen, by role, with screenshots. |
+| [Who can work on a syllabus](access.md) | Co-instructors, sharing with a TA, department editors and approvers, end dates, reassigning syllabi when someone leaves. |
+| [Versions and the public archive](versions.md) | How every published version is kept and shown. |
+| [Compliance dashboard](compliance.md) | Which sections have a syllabus, by department, with CSV export. |
+| [Faculty CVs](faculty-cvs.md) | The optional public CV pages. |
+
+## Security and accessibility
+
+| Guide | What it covers |
+|---|---|
+| [Security, privacy and operations](security.md) | What is stored, who can do what, security headers, the audit trail, secrets, backups, dependencies, the container, and what the operator is responsible for. |
+| [Accessibility conformance report (draft)](accessibility.md) | WCAG 2.1 A and AA, criterion by criterion, with what was tested and what still needs a person to check. |
+| [Reporting a vulnerability](../SECURITY.md) | How to report a security problem privately. |
+
+## Reference
+
+| Guide | What it covers |
+|---|---|
+| [Settings reference](admin-reference.md#4-settings-reference) | Every setting, its default and what it does. |
+| [Glossary](glossary.md) | Technical words in plain language. |
+| [Architecture](architecture.md) | How the code is organised and why, and the quality checks every change goes through. |
+| [Changelog](../CHANGELOG.md) | What changed in each version, with upgrade notes. |
+
+## Project
+
+| Page | What it covers |
+|---|---|
+| [Contributing](../CONTRIBUTING.md) | How to help, with or without code; development setup; the docs website. |
+| [Getting help](../SUPPORT.md) | Where to ask, and what to expect (community support, no SLA). |
+| [Governance](../GOVERNANCE.md) | Who maintains Syllabrary, how decisions are made, and how a college can become a co-maintainer. |
+| [Code of conduct](../CODE_OF_CONDUCT.md) | How everyone in the project treats each other. |

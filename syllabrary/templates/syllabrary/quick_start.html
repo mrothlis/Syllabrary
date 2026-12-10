@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Faculty quick start{% endblock %}
+{% block meta_description %}One page on posting your syllabus: sign in, start or copy, fill in, publish, add it to your LMS course.{% endblock %}
+{% block body_class %}quick-start-page{% endblock %}
+{% block content %}
+<article class="quick-start" aria-labelledby="qs-title">
+  <header class="qs-head">
+    {% if branding.logo_src %}<img class="qs-logo" src="{{ branding.logo_src }}" alt="{{ branding.logo_alt_text }}">{% else %}<img class="qs-logo" src="{% static syllabrary_brand.logo %}" alt="Syllabrary" width="190" height="48">{% endif %}
+    <div>
+      <h1 id="qs-title">Faculty quick start</h1>
+      <p class="qs-sub">Posting your syllabus on {{ branding.site_title }}{% if not branding.is_unbranded %}, {{ branding.institution_name }}{% endif %}</p>
+    </div>
+    <p class="qs-print"><button type="button" class="button secondary small" data-print>Print or save as PDF</button></p>
+  </header>
+
+  <ol class="qs-steps">
+    <li>
+      <h2>Sign in</h2>
+      <p>Go to <strong>{{ host }}</strong>, choose <strong>Sign in</strong>, then <strong>My syllabi</strong>. Your sections come from the class schedule.</p>
+    </li>
+    <li>
+      <h2>Start or copy</h2>
+      <p>Under <strong>Start a syllabus</strong>, tick your section and choose where it starts: the template, or one of your earlier syllabi.</p>
+      <p><strong>New term?</strong> <strong>Copy a whole term</strong> copies all your syllabi into your new sections at once, as drafts.</p>
+    </li>
+    <li>
+      <h2>Fill in each step</h2>
+      <p>One part at a time. <strong>Save draft</strong> keeps your work; <strong>Save and continue</strong> moves on. Course details are filled in for you. Text with a padlock comes from {% if branding.is_unbranded %}your institution{% else %}{{ branding.institution_name }}{% endif %} and can't be changed.</p>
+    </li>
+    <li>
+      <h2>{% if branding.require_review %}Review and submit{% else %}Review and publish{% endif %}</h2>
+      <p>The last step shows the whole syllabus and anything required that is still empty. Choose <strong>Preview public page</strong>, then {% if branding.require_review %}<strong>Submit for review</strong>. It goes public once approved.{% else %}<strong>Publish</strong>. Students can read it at once.{% endif %}</p>
+    </li>
+    <li>
+      <h2>Add it to your LMS course</h2>
+      <p>On My syllabi, choose <strong>Copy link</strong> in the <strong>Add to your LMS course</strong> box. In your course, add a web link, paste it, and set it to open in a new tab. Do this once per course each term.</p>
+    </li>
+    <li>
+      <h2>Change it any time</h2>
+      <p>Choose <strong>Edit</strong>. Students see the published version until you publish again. Every version is kept in the public <strong>Version history</strong>, and your LMS link always opens the latest.</p>
+    </li>
+  </ol>
+
+  <footer class="qs-foot">
+    <p><strong>More help:</strong> <a href="{% url 'syllabrary:help' %}">{{ host }}{% url 'syllabrary:help' %}</a>, or <strong>How do I…</strong> on any faculty page.{% if branding.help_contact %} Questions: {% include "syllabrary/_help_contact.html" %}.{% endif %}</p>
+    <p class="qs-powered"><img src="{% static syllabrary_brand.mark %}" alt="" width="16" height="16"> Powered by Syllabrary</p>
+  </footer>
+</article>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'syllabrary/print.js' %}"></script>
+{% endblock %}

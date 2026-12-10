@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Site check{% endblock %}
+{% block hero %}
+<div class="hero hero-light"><div class="wrap">
+<p class="eyebrow">Administration</p>
+<h1 class="page-title">Site check</h1>
+<p class="lede">Each setting and job, checked now. Green is fine, yellow needs a look, red needs fixing. Every item links to how to fix it.</p>
+</div></div>
+{% endblock %}
+{% block content %}
+<section aria-labelledby="summary-heading" class="card site-check-summary">
+  <h2 id="summary-heading">Summary</h2>
+  <p class="check-counts">
+    <span class="pill pill-published">{{ counts.ok }} good</span>
+    <span class="pill pill-submitted">{{ counts.warn }} to check</span>
+    <span class="pill pill-none">{{ counts.fail }} to fix</span>
+    {% if counts.info %}<span class="pill pill-draft">{{ counts.info }} not used</span>{% endif %}
+  </p>
+  {% if alerts %}
+  <div class="message message-warning">
+    <p><strong>Health alerts sent about:</strong> {% for a in alerts %}{{ a.title }}{% if not forloop.last %}, {% endif %}{% endfor %}. Fixed problems clear at the next hourly check. <a href="{% url 'admin:syllabrary_healthalert_changelist' %}">Alert history</a></p>
+  </div>
+  {% endif %}
+  <p class="hint">{% if can_manage_connections %}To run, upload to or adjust a connection (schedule, directory, sign-in, LMS, email, jobs), use <a href="{% url 'syllabrary:connections' %}">Connections</a>. {% endif %}Starting a new term? Use the <a href="{% url 'syllabrary:new_term' %}">Start a new term checklist</a>.</p>
+</section>
+
+<ul class="check-list">
+  {% for c in checks %}
+  <li class="check-item check-{{ c.status }}" id="check-{{ c.key }}">
+    <div class="check-head">
+      <h2 class="check-title">{{ c.title }}</h2>
+      <span class="pill {% if c.status == 'ok' %}pill-published{% elif c.status == 'warn' %}pill-submitted{% elif c.status == 'fail' %}pill-none{% else %}pill-draft{% endif %}">{{ c.label }}</span>
+    </div>
+    <p>{{ c.summary }}</p>
+    <p class="check-links">
+      {% if c.link %}<a href="{{ c.link }}">{{ c.link_text }}</a> · {% endif %}<a href="{{ c.doc }}">How to fix or change this<span class="visually-hidden">: {{ c.title }}</span></a>
+    </p>
+    {% if c.key == "email" %}
+    <form method="post" action="{% url 'syllabrary:send_test_email' %}" class="check-form">{% csrf_token %}
+      {% if can_test_email %}
+      <button type="submit" class="button secondary small">Send a test email to {{ user.email }}</button>
+      {% elif not user.email %}
+      <p class="hint">To send yourself a test email, first add your email address to your account.</p>
+      {% endif %}
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+<p class="hint">The hourly <code>check_health</code> job checks the schedule sync, backups, certificate, database updates and audit trail, and emails administrators when one goes wrong.</p>
+{% endblock %}

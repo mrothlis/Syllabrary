@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My syllabi{% endblock %}
+{% block hero %}
+<div class="hero hero-light">
+  <div class="wrap">
+    <p class="eyebrow">Signed in as {{ user.get_full_name|default:user.username }}</p>
+    <h1 class="page-title">My syllabi</h1>
+    <p class="lede">Edit your drafts, see what's published, and copy the link to add to your LMS course.</p>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% include "syllabrary/_help_panel.html" with topics="start copy-term share publish lms" %}
+{% if setup and not setup.complete %}{% include "syllabrary/_setup_card.html" %}{% endif %}
+{% if just_published %}
+<section class="card success-card" id="just-published" aria-labelledby="just-published-heading" tabindex="-1">
+  <h2 id="just-published-heading">{{ just_published.course.subject }} {{ just_published.course.number }} is published</h2>
+  <p>Students can read it now. <a href="{{ just_published.get_absolute_url }}">View the public page<span class="visually-hidden"> for {{ just_published.course.subject }} {{ just_published.course.number }}</span></a>. One more step: add its link to your LMS course.</p>
+  {% include "syllabrary/_lms_links.html" with s=just_published heading_level=3 %}
+</section>
+{% endif %}
+{% if copy_term %}
+<div class="card copy-term-offer">
+  <h2>New term?</h2>
+  <p>Copy all your {{ copy_term.from.name }} syllabi into your {{ copy_term.to.name }} sections in one step. You see the list first, and each copy is a draft until you publish it.</p>
+  <p><a class="button secondary" href="{% url 'syllabrary:copy_term' %}?from={{ copy_term.from.code|urlencode }}&amp;to={{ copy_term.to.code|urlencode }}">Copy a whole term</a></p>
+</div>
+{% endif %}
+{% if syllabi %}
+<p class="hint lms-intro">Each syllabus has a permanent link for your LMS course. It always opens the latest published version, so you add it once. <a href="#lms-howto">How to add a link to your LMS</a></p>
+<ul class="card-grid single">
+  {% for s in syllabi %}
+  <li>
+    <article class="card syllabus-row">
+      <div>
+        <span class="pill pill-{{ s.status }}">{{ s.get_status_display }}</span>
+        {% if s.revision_submitted_at %}<span class="pill pill-submitted">Changes in review</span>{% elif s.has_unpublished_changes %}<span class="pill pill-draft">Changes not published</span>{% endif %}
+        <h2>{{ s.course.subject }} {{ s.course.number }}: {{ s.course.title }}</h2>
+        {% if s.access_note %}<p class="sub">{{ s.access_note }}</p>{% endif %}
+        <p class="sub">{{ s.term.name }} · Section{{ s.sections.all|length|pluralize }} {% for sec in s.sections.all %}{{ sec.section_number }} ({{ branding.section_id_label }} {{ sec.crn }}){% if not forloop.last %}, {% endif %}{% endfor %} · Updated {{ s.updated|date:"M j, Y" }}{% if s.copied_from %} · Copied from {% if s.copied_from.course_id != s.course_id %}{{ s.copied_from.course.subject }} {{ s.copied_from.course.number }}, {% endif %}{{ s.copied_from.term.name }}{% endif %}{% if s.status == "published" %} · <a href="{% url 'syllabrary:versions' s.uuid %}">Version history<span class="visually-hidden"> for {{ s.course.subject }} {{ s.course.number }}, {{ s.term.name }}</span></a>{% endif %}</p>
+      </div>
+      <div class="row-actions">
+        <a class="button" href="{% url 'syllabrary:edit_step' s.uuid 1 %}">Edit<span class="visually-hidden"> {{ s.course.subject }} {{ s.course.number }}, {{ s.term.name }}</span></a>
+        <a class="button secondary" href="{{ s.get_absolute_url }}">{% if s.status == "published" %}View{% else %}Preview{% endif %}<span class="visually-hidden"> {{ s.course.subject }} {{ s.course.number }}, {{ s.term.name }}</span></a>
+        {% if s.may_publish %}<a class="button secondary" href="{% url 'syllabrary:copy_forward' s.uuid %}">Copy to another term<span class="visually-hidden">: {{ s.course.subject }} {{ s.course.number }}, {{ s.term.name }}</span></a>{% endif %}
+        {% if s.may_share %}<a class="button secondary" href="{% url 'syllabrary:sharing' s.uuid %}">Sharing<span class="visually-hidden">: {{ s.course.subject }} {{ s.course.number }}, {{ s.term.name }}</span></a>{% endif %}
+        {% if not s.may_publish %}{% elif s.status != "published" %}<a class="button secondary danger" href="{% url 'syllabrary:discard' s.uuid %}">Delete draft<span class="visually-hidden">: {{ s.course.subject }} {{ s.course.number }}, {{ s.term.name }}</span></a>{% elif s.revision_submitted_at or s.has_unpublished_changes %}<a class="button secondary danger" href="{% url 'syllabrary:discard' s.uuid %}">Discard changes<span class="visually-hidden">: {{ s.course.subject }} {{ s.course.number }}, {{ s.term.name }}</span></a>{% endif %}
+      </div>
+      {% if s.pk != just_published.pk %}{% include "syllabrary/_lms_links.html" with heading_level=3 brief=True %}{% endif %}
+    </article>
+  </li>
+  {% endfor %}
+</ul>
+{% include "syllabrary/_lms_howto.html" %}
+<p class="visually-hidden" role="status" aria-live="polite" id="copy-status"></p>
+{% else %}
+<div class="card empty">
+  <h2>You have no syllabi yet</h2>
+  {% if has_sections %}<p>Pick your sections under “Start a syllabus” to start your first one.</p>{% elif user.is_staff %}<p>Administrators don't need syllabi of their own. To see every section and syllabus, open the <a href="{% url 'syllabrary:compliance' %}">compliance dashboard</a>.</p>{% else %}<p>When the course schedule lists you as the instructor of a section, it appears under “Start a syllabus”.</p>{% endif %}
+</div>
+{% endif %}
+
+{% if area_departments %}
+<div class="card">
+  <h2>Department syllabi</h2>
+  <p>You can also start and edit syllabi for {% for d in area_departments %}{{ d.name }}{% if not forloop.last %}, {% endif %}{% endfor %}. <a href="{% url 'syllabrary:compliance' %}">Open the syllabus dashboard</a> to find a section, then choose Start or Edit.</p>
+</div>
+{% endif %}
+
+<div class="section-head"><h2 id="start-heading">Start a syllabus</h2></div>
+<div class="card">
+{% if has_sections %}
+<form method="post" action="{% url 'syllabrary:start' %}{% if requested %}?section={{ requested.pk }}{% endif %}" class="stack" aria-labelledby="start-heading">{% csrf_token %}
+  {% if form.errors %}
+  <div class="error-summary" role="alert">
+    <h3>There is a problem</h3>
+    <ul>{% for e in form.sections.errors %}<li><a href="#id_sections_0">{{ e }}</a></li>{% endfor %}{% if can_copy %}{% for e in form.start_from.errors %}<li><a href="#id_start_from">{{ e }}</a></li>{% endfor %}{% endif %}</ul>
+  </div>
+  {% endif %}
+  {% if requested %}<p class="notice">Starting a syllabus for {{ requested.course.subject }} {{ requested.course.number }}-{{ requested.section_number }}, {{ requested.term.name }}. It will belong to the instructor of record if they can sign in.</p>{% endif %}
+  <fieldset aria-describedby="sections-hint">
+    <legend>{{ form.sections.label }}</legend>
+    <p class="hint" id="sections-hint">{{ form.sections.help_text }}</p>
+    {% for term_name, boxes in section_groups %}
+    <div class="term-group">
+      {% if section_groups|length > 1 %}<h3 class="term-group-title">{{ term_name }}</h3>{% endif %}
+      <div class="choice-list">
+      {% for cb in boxes %}
+        <div class="choice">{{ cb.tag }} <label for="{{ cb.id_for_label }}">{{ cb.choice_label }}</label></div>
+      {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </fieldset>
+  {% if can_copy %}{% include "syllabrary/_cv_field.html" with field=form.start_from %}{% endif %}
+  <button type="submit" class="button">Start syllabus</button>
+</form>
+{% else %}
+{% if user.is_staff and not syllabi %}<p>No sections are waiting for a syllabus of yours. Faculty start syllabi for the sections they teach{% if setup and not setup.complete %}; finish the steps under “Get started” so they can{% endif %}.</p>{% else %}<p>No sections are waiting for a syllabus. Either every section you teach already has one, or your sign-in is not linked to your instructor record yet (an administrator does that after importing the schedule).</p>{% endif %}
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'syllabrary/copy-links.js' %}"></script>
+{% endblock %}

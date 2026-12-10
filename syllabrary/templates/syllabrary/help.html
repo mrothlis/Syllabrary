@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Help for faculty{% endblock %}
+{% block meta_description %}How to start, copy, share, publish and revise a syllabus, and add it to your LMS course.{% endblock %}
+{% block hero %}
+<div class="hero hero-light">
+  <div class="wrap">
+    <p class="eyebrow">Help</p>
+    <h1 class="page-title">How do I…</h1>
+    <p class="lede">Short answers for faculty. Prefer one page to print or keep beside you? Open the <a href="{% url 'syllabrary:quick_start' %}">one-page quick start</a>.</p>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="syllabus-layout help-layout">
+  <nav class="toc card" aria-labelledby="toc-heading">
+    <h2 id="toc-heading">Questions</h2>
+    <ol>
+      {% for anchor, question in topics %}<li><a href="#{{ anchor }}">How do I {{ question }}</a></li>{% endfor %}
+    </ol>
+  </nav>
+  <div class="card help-body">
+
+    <section id="start" class="help-topic" aria-labelledby="start-h">
+      <h2 id="start-h">How do I start a syllabus?</h2>
+      <ol>
+        <li>Choose <strong>Sign in</strong>, then <strong>My syllabi</strong>.</li>
+        <li>Under <strong>Start a syllabus</strong>, tick your section. Tick several only if they are identical sections of the same course and term; they then share one syllabus.</li>
+        <li>In <strong>Start from</strong>, choose the template for a fresh start, or one of your earlier syllabi to copy.</li>
+        <li>Choose <strong>Start syllabus</strong>. The course description, and the learning outcomes when your institution provides them, are already filled in.</li>
+      </ol>
+      <p>Don't see your section? The class schedule may not list you as its instructor yet, or your sign-in may not be linked to your instructor record. {% if branding.help_contact %}Contact {% include "syllabrary/_help_contact.html" %}.{% else %}Ask your {{ branding.site_title }} administrator.{% endif %}</p>
+    </section>
+
+    <section id="steps" class="help-topic" aria-labelledby="steps-h">
+      <h2 id="steps-h">How do I fill in each step and save?</h2>
+      <ul>
+        <li>The editor shows one part of the syllabus at a time, with a list of every step on the left. You can jump to any step.</li>
+        <li><strong>Save draft</strong> keeps your work and stays on the step. <strong>Save and continue</strong> moves on. If you leave a step without saving, you're asked first.</li>
+        <li>A padlock means the text comes from your institution, college or department and can't be changed. Read it and move on.</li>
+        <li>Text boxes have a toolbar for headings, lists, links and tables. Pasting from Word keeps the headings, lists and tables.</li>
+        <li>Required steps must be filled in before you can publish. Nothing is public until you publish.</li>
+      </ul>
+    </section>
+
+    <section id="copy" class="help-topic" aria-labelledby="copy-h">
+      <h2 id="copy-h">How do I copy a syllabus to a new term?</h2>
+      <ol>
+        <li>On <strong>My syllabi</strong>, find the earlier syllabus and choose <strong>Copy to another term</strong>.</li>
+        <li>Tick the new term's sections and choose <strong>Copy and start editing</strong>.</li>
+        <li>Everything you wrote is copied. Schedule details, locked policies and institution text update for the new term by themselves. Check dates and the course schedule before you publish.</li>
+      </ol>
+    </section>
+
+    <section id="copy-term" class="help-topic" aria-labelledby="copy-term-h">
+      <h2 id="copy-term-h">How do I copy all my syllabi into a new term at once?</h2>
+      <ol>
+        <li>On <strong>My syllabi</strong>, choose <a href="{% url 'syllabrary:copy_term' %}">Copy a whole term</a>.</li>
+        <li>Pick the term to copy from and the term to copy into, then choose <strong>Show what will be copied</strong>.</li>
+        <li>Check the list. Each new section is matched to your earlier syllabus for the same course, preferring one with the same delivery mode (online or in person). Untick any you'd rather start another way.</li>
+        <li>Choose <strong>Copy</strong>. You get a list of the new drafts, each with an Edit link. Sections that already have a syllabus are skipped, and courses you had no earlier syllabus for are listed so you can start them from the template.</li>
+      </ol>
+      <p>Sections of the same course share one new syllabus, as before. Tick <strong>Make a separate syllabus for each section</strong> if you want one each.</p>
+    </section>
+
+    {% if branding.faculty_can_share %}
+    <section id="share" class="help-topic" aria-labelledby="share-h">
+      <h2 id="share-h">How do I let a co-instructor or TA work on a syllabus?</h2>
+      <p>Co-instructors listed on the section in the class schedule can already edit and publish it; you don't need to add them.</p>
+      <ol>
+        <li>On <strong>My syllabi</strong>, choose <strong>Sharing</strong> beside the syllabus.</li>
+        <li>Enter the person's email or username. They need to have signed in to {{ branding.site_title }} once.</li>
+        <li>Choose <strong>Edit drafts</strong> (they change the text, you publish) or <strong>Edit and publish</strong>, and an end date if you like.</li>
+        <li><strong>Remove</strong> takes their access away at once.</li>
+      </ol>
+    </section>
+    {% endif %}
+
+    <section id="publish" class="help-topic" aria-labelledby="publish-h">
+      <h2 id="publish-h">How do I publish my syllabus?</h2>
+      <ol>
+        <li>Choose <strong>Review and {% if branding.require_review %}submit{% else %}publish{% endif %}</strong>, the last step. It shows the whole syllabus, with an Edit link on every part, and lists any required step that is still empty.</li>
+        <li>Choose <strong>Preview public page</strong> to see exactly what students will see.</li>
+        {% if branding.require_review %}<li>Choose <strong>Submit for review</strong>. A reviewer publishes it; it becomes public once approved.</li>{% else %}<li>Choose <strong>Publish</strong>. It is public at once.</li>{% endif %}
+        <li>Then add its link to your LMS course (see <a href="#lms">below</a>).</li>
+      </ol>
+    </section>
+
+    <section id="revise" class="help-topic" aria-labelledby="revise-h">
+      <h2 id="revise-h">How do I change a syllabus after it's published?</h2>
+      <ol>
+        <li>On <strong>My syllabi</strong>, choose <strong>Edit</strong>. Students keep seeing the published version while you work.</li>
+        <li>On the last step, <strong>Review and publish your changes</strong> shows exactly what changed. Add a short note on what changed and why; it appears in the public version history.</li>
+        <li>{% if branding.require_review %}Submit the changes. The current version stays public until they are approved.{% else %}Publish. Your LMS links show the new version at once.{% endif %}</li>
+      </ol>
+    </section>
+
+    <section id="versions" class="help-topic" aria-labelledby="versions-h">
+      <h2 id="versions-h">How do I see earlier versions?</h2>
+      <p>Every published version is kept. Choose <strong>Version history</strong> on My syllabi, or on the public syllabus page, to see each version, its note and the lines that changed. Earlier versions can't be deleted; they are the public record.</p>
+    </section>
+
+    <section id="delete" class="help-topic" aria-labelledby="delete-h">
+      <h2 id="delete-h">How do I delete a draft or throw away changes?</h2>
+      <ul>
+        <li><strong>Delete draft</strong> on My syllabi removes a syllabus that was never published, after you confirm.</li>
+        <li><strong>Discard changes</strong> puts a published syllabus back to its current public version. The published versions themselves are never deleted.</li>
+      </ul>
+    </section>
+
+    <section id="lms" class="help-topic" aria-labelledby="lms-h">
+      <h2 id="lms-h">How do I add my syllabus to my LMS course?</h2>
+      <p>Each section has a permanent link. It always opens the latest published version, so you add it once per course each term and never update it.</p>
+      <ol>
+        <li>On <strong>My syllabi</strong>, find the <strong>Add to your LMS course</strong> box and choose <strong>Copy link</strong>.</li>
+        <li>In your LMS course, add a web link (often called a link, URL or external resource) where students look first, paste the link, and set it to open in a new tab.</li>
+      </ol>
+      <p>Step-by-step instructions for your LMS are under <a href="{% url 'syllabrary:my_syllabi' %}#lms-howto">How to add the link to your LMS course</a> at the bottom of My syllabi. If your institution has connected {{ branding.site_title }} to the LMS, a <strong>Syllabus</strong> link in your course may already open the right syllabus by itself.</p>
+    </section>
+
+    {% if branding.faculty_cvs %}
+    <section id="cv" class="help-topic" aria-labelledby="cv-h">
+      <h2 id="cv-h">How do I post my CV?</h2>
+      <ol>
+        <li>Choose <strong>My CV</strong> in the menu.</li>
+        <li>Fill in the form, upload a PDF, or both. Leave out personal details such as your home address.</li>
+        <li>Tick <strong>Show my CV publicly</strong> when you're ready. Your email is shown only if you choose.</li>
+      </ol>
+    </section>
+    {% endif %}
+
+    <section id="contact" class="help-topic" aria-labelledby="contact-h">
+      <h2 id="contact-h">How do I get more help?</h2>
+      <p>{% if branding.help_contact %}Contact {% include "syllabrary/_help_contact.html" %}.{% else %}Contact your {{ branding.site_title }} administrator at {{ branding.institution_name }}.{% endif %}</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

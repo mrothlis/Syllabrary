@@ -1,0 +1,13 @@
+{# The setup checklist. Needs: steps; compact leaves out the details. #}
+<ol class="setup-steps{% if compact %} compact{% endif %}">
+  {% for s in steps %}
+  <li class="setup-step{% if s.done %} done{% endif %}">
+    <span class="setup-check" aria-hidden="true">{% if s.done %}✓{% else %}{{ forloop.counter }}{% endif %}</span>
+    <div class="setup-body">
+      <p class="setup-title"><a href="{{ s.url }}">{{ s.title }}</a>{% if s.optional %} <span class="req">Optional</span>{% endif %}
+        <span class="visually-hidden">{% if s.done %}(done){% else %}(not done yet){% endif %}</span></p>
+      {% if not compact %}<p class="hint">{{ s.detail }}</p>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>

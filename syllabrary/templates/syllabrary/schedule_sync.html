@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Schedule sync{% endblock %}
+{% block hero %}
+<div class="hero hero-light"><div class="wrap">
+<p class="eyebrow">Administration</p>
+<h1 class="page-title">Schedule sync</h1>
+<p class="lede">Terms, sections and instructors come in automatically from {{ source }}. This page shows when that last happened, whether it worked, and what changed.</p>
+</div></div>
+{% endblock %}
+{% block content %}
+<section aria-labelledby="last-heading" class="card sync-status">
+  <h2 id="last-heading">Last sync</h2>
+  {% if last_sync %}
+  <p class="sync-headline"><span class="pill pill-{{ last_sync.pill }}">{{ last_sync.status_label }}</span>
+    <time datetime="{{ last_sync.started|date:'c' }}">{{ last_sync.started|date:"l, F j, Y, g:i a" }}</time>
+    <span class="hint">({{ last_sync.started|timesince }} ago{% if last_sync.duration_text %}, took {{ last_sync.duration_text }}{% endif %})</span></p>
+  {% if last_sync.status == "running" and not last_sync.stopped %}
+  <p>This sync is still running. Reload the page to see when it finishes.</p>
+  {% elif last_sync.stopped %}
+  <p class="message message-error" role="alert">This sync started but never reported back. The server may have restarted or stopped it part way. The schedule is as the sync before it left it. Check the server's log, then run the sync again.</p>
+  {% endif %}
+  {% if last_sync.error %}
+  <div class="message message-error" role="alert">
+    <p><strong>What went wrong:</strong> {{ last_sync.error }}</p>
+    <p>Nothing was lost. The schedule stays as the last sync that worked left it{% if shown %} ({{ shown.started|date:"F j, g:i a" }}){% endif %}.</p>
+  </div>
+  {% endif %}
+  {% if last_sync.warnings %}
+  <div class="message message-warning">
+    <p><strong>Warnings</strong></p>
+    <ul>{% for w in last_sync.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  {% if last_sync.terms %}<p>Terms: {{ last_sync.terms|join:", " }}.</p>{% endif %}
+  {% else %}
+  <p>No automatic sync has run yet. Set up the nightly sync with your install guide, or run it once now on the server with <code>python manage.py sync_sis</code> (with the helper script: <code>./syllabrary.sh sync</code>).</p>
+  {% endif %}
+
+  <h3>Next sync</h3>
+  {% if next.late %}
+  <p class="message message-warning" role="alert">The sync expected at about {% if next.how == "setting" %}the scheduled time{% else %}the usual time{% endif %} has not run. Check that the scheduled task (cron, systemd timer or Task Scheduler) is still on.</p>
+  {% endif %}
+  {% if next.when %}
+  <p>{% if next.how == "guess" %}Expected around{% else %}Scheduled for{% endif %} <time datetime="{{ next.when|date:'c' }}">{{ next.when|date:"l, F j, g:i a" }}</time>{% if next.how == "guess" %} (a day after the last one){% endif %}</p>
+  {% else %}
+  <p>Not known. Syllabrary can't see the server's scheduler.{% if not sync_time_set %} Set <code>SIS_SYNC_TIME</code> to the time the sync is scheduled (for example 02:15) to show it here, and to be warned when one doesn't run.{% endif %}</p>
+  {% endif %}
+</section>
+
+{% if saved_terms %}
+<section aria-labelledby="saved-heading" class="sync-block">
+  <h2 id="saved-heading">Saved copy of Banner's data</h2>
+  <p>Each sync first refreshes this copy from Banner, then reads from it. If a refresh fails, the last complete copy is used.{% if last_refresh %} Last refresh: <span class="pill pill-{% if last_refresh.refresh_status == 'ok' %}published{% else %}none{% endif %}">{% if last_refresh.refresh_status == "ok" %}Worked{% else %}Failed{% endif %}</span> <time datetime="{{ last_refresh.started|date:'c' }}">{{ last_refresh.started|date:"F j, Y, g:i a" }}</time>{% endif %}</p>
+  {% if last_refresh.refresh_status == "failed" and last_refresh.refresh_note %}<p class="message message-warning">{{ last_refresh.refresh_note }}</p>{% endif %}
+  <div class="table-scroll" role="region" aria-labelledby="saved-heading" tabindex="0">
+  <table class="data-table">
+    <thead><tr><th scope="col">Term</th><th scope="col">Saved</th><th scope="col" class="num">Sections</th><th scope="col" class="num">Courses</th><th scope="col">Notes</th></tr></thead>
+    <tbody>
+    {% for t in saved_terms %}
+    <tr><th scope="row">{{ t.code }}</th><td>{% if t.saved %}<time datetime="{{ t.saved|date:'c' }}">{{ t.saved|date:"F j, Y, g:i a" }}</time>{% else %}Unknown{% endif %}</td><td class="num">{{ t.sections|default_if_none:"" }}</td><td class="num">{{ t.courses|default_if_none:"" }}</td><td>{% if t.stopped %}A newer download stopped part way; the next sync picks it up.{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% include "syllabrary/_directory_status.html" %}
+
+{% include "syllabrary/_department_status.html" with status=departments %}
+
+<section aria-labelledby="changes-heading" class="sync-block">
+  <h2 id="changes-heading">What changed</h2>
+  {% if shown %}
+  <p>{{ shown.sections }} section{{ shown.sections|pluralize }} checked in the {{ shown.get_kind_display|lower }} of <time datetime="{{ shown.started|date:'c' }}">{{ shown.started|date:"F j, Y, g:i a" }}</time>{% if shown.pk != last_sync.pk and last_sync %} (the last one that worked){% endif %}</p>
+  <ul class="stat-row">
+    <li class="stat"><span class="stat-label">New sections</span><span class="stat-value">{{ shown.new }}</span></li>
+    <li class="stat"><span class="stat-label">Changed</span><span class="stat-value">{{ shown.changed }}</span></li>
+    <li class="stat"><span class="stat-label">No longer listed</span><span class="stat-value">{{ shown.dropped }}</span></li>
+    {% if shown.reassigned %}<li class="stat"><span class="stat-label">Syllabi to a new instructor</span><span class="stat-value">{{ shown.reassigned }}</span></li>{% endif %}
+  </ul>
+  {% if shown.held_back %}<p class="message message-warning">{{ shown.held_back }} section{{ shown.held_back|pluralize }} missing from the SIS data {{ shown.held_back|pluralize:"was,were" }} kept listed, because that many missing at once usually means the data was cut short. See the warning above.</p>{% endif %}
+  {% if changes.new %}
+  <details class="sync-changes"><summary>New sections ({{ changes.new|length }})</summary>
+  <div class="table-scroll" role="region" aria-label="New sections" tabindex="0">
+  <table class="data-table"><thead><tr><th scope="col">Section</th><th scope="col">Term</th><th scope="col">{{ branding.section_id_label }}</th></tr></thead>
+  <tbody>{% for c in changes.new %}<tr><th scope="row">{{ c.section }}</th><td>{{ c.term }}</td><td>{{ c.crn }}</td></tr>{% endfor %}</tbody></table>
+  </div></details>
+  {% endif %}
+  {% if changes.changed %}
+  <details class="sync-changes"><summary>Changed sections ({{ changes.changed|length }})</summary>
+  <div class="table-scroll" role="region" aria-label="Changed sections" tabindex="0">
+  <table class="data-table"><thead><tr><th scope="col">Section</th><th scope="col">Term</th><th scope="col">{{ branding.section_id_label }}</th><th scope="col">What changed</th></tr></thead>
+  <tbody>{% for c in changes.changed %}<tr><th scope="row">{{ c.section }}</th><td>{{ c.term }}</td><td>{{ c.crn }}</td><td>{{ c.fields|join:", "|capfirst }}</td></tr>{% endfor %}</tbody></table>
+  </div></details>
+  {% endif %}
+  {% if changes.dropped %}
+  <details class="sync-changes"><summary>No longer listed ({{ changes.dropped|length }})</summary>
+  <div class="table-scroll" role="region" aria-label="Sections no longer listed" tabindex="0">
+  <table class="data-table"><thead><tr><th scope="col">Section</th><th scope="col">Term</th><th scope="col">{{ branding.section_id_label }}</th></tr></thead>
+  <tbody>{% for c in changes.dropped %}<tr><th scope="row">{{ c.section }}</th><td>{{ c.term }}</td><td>{{ c.crn }}</td></tr>{% endfor %}</tbody></table>
+  </div></details>
+  {% endif %}
+  {% if shown.more_changes %}<p class="hint">The lists show the first {{ shown.changes|length }} changes; {{ shown.more_changes }} more are counted above.</p>{% endif %}
+  {% if not shown.new and not shown.changed and not shown.dropped %}<p>Nothing changed: the schedule already matched the SIS.</p>{% endif %}
+  {% else %}
+  <p>No sync has finished yet, so there is nothing to show.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="history-heading" class="sync-block">
+  <h2 id="history-heading">Recent runs</h2>
+  {% if history %}
+  <div class="table-scroll" role="region" aria-labelledby="history-heading" tabindex="0">
+  <table class="data-table">
+    <thead><tr><th scope="col">Started</th><th scope="col">What</th><th scope="col">Result</th><th scope="col" class="num">New</th><th scope="col" class="num">Changed</th><th scope="col" class="num">No longer listed</th></tr></thead>
+    <tbody>
+    {% for r in history %}
+    <tr><th scope="row"><time datetime="{{ r.started|date:'c' }}">{{ r.started|date:"M j, Y, g:i a" }}</time></th><td>{{ r.get_kind_display }}{% if r.username %} by {{ r.username }}{% endif %}</td><td><span class="pill pill-{{ r.pill }}">{{ r.status_label }}</span>{% if r.error %}<br><span class="hint">{{ r.error|truncatechars:160 }}</span>{% endif %}</td>{% if r.kind == "download" %}<td class="num" colspan="3">{% if r.terms %}Terms {{ r.terms|join:", " }}{% endif %}</td>{% else %}<td class="num">{{ r.new }}</td><td class="num">{{ r.changed }}</td><td class="num">{{ r.dropped }}</td>{% endif %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>None yet.</p>
+  {% endif %}
+  <p class="hint">Every run is also in the audit trail (Admin, Audit events: <code>schedule.synced</code>).</p>
+</section>
+
+<section aria-labelledby="manual-heading" class="sync-block">
+  <h2 id="manual-heading">Manual upload</h2>
+  <p>To correct the schedule before the next sync, you can <a href="{% url 'syllabrary:import_schedule' %}">upload terms.csv and sections.csv files by hand</a>. The next automatic sync replaces what you upload for the terms it covers, so fix the data in the SIS too.</p>
+</section>
+{% endblock %}

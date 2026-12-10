@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Reassign syllabi{% endblock %}
+{% block hero %}
+<div class="hero hero-light"><div class="wrap">
+<p class="eyebrow">Administration</p>
+<h1 class="page-title">Reassign syllabi</h1>
+<p class="lede">Move syllabi from one person to another, for example when an instructor leaves or a course changes hands. Published versions keep their history, and every move is recorded in the audit trail.</p>
+</div></div>
+{% endblock %}
+{% block content %}
+<div class="card stack medium">
+  <h2 id="move-heading">From one person to another</h2>
+  {% if form.errors %}
+  <div class="error-summary" role="alert" tabindex="-1">
+    <h3>There is a problem</h3>
+    <ul>
+      {% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}
+      {% for f in form %}{% for e in f.errors %}<li><a href="#{{ f.id_for_label }}">{{ f.label }}: {{ e }}</a></li>{% endfor %}{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  <form method="post" class="stack" aria-labelledby="move-heading" novalidate>{% csrf_token %}
+    {% include "syllabrary/_cv_field.html" with field=form.from_person %}
+    {% include "syllabrary/_cv_field.html" with field=form.to_person %}
+    {% include "syllabrary/_cv_field.html" with field=form.term %}
+    {% if preview %}
+    <section aria-labelledby="preview-heading" class="stack" role="status">
+      <h3 id="preview-heading">{{ preview|length }} syllabus{{ preview|length|pluralize:"es" }} would move</h3>
+      <ul>{% for s in preview|slice:":50" %}<li>{{ s }} ({{ s.get_status_display|lower }})</li>{% endfor %}{% if preview|length > 50 %}<li>and {{ preview|length|add:"-50" }} more</li>{% endif %}</ul>
+    </section>
+    <div class="choice"><input type="checkbox" name="confirm" id="id_confirm" value="1"> <label for="id_confirm">Yes, move these syllabi</label></div>
+    {% endif %}
+    <div class="action-bar">
+      <span class="spacer"></span>
+      <button type="submit" class="button">{% if preview %}Move syllabi{% else %}Show what would move{% endif %}</button>
+    </div>
+  </form>
+  <p class="hint">To also stop the old account signing in, turn it off in <a href="{% url 'admin:auth_user_changelist' %}">Admin, Users</a> (untick "Active"). To give someone access without moving ownership, add an <a href="{% url 'admin:syllabrary_accessgrant_changelist' %}">access grant</a>.</p>
+</div>
+
+<div class="card stack medium">
+  <h2 id="follow-heading">Match owners to the class schedule</h2>
+  <p>Gives each syllabus whose owner no longer teaches any of its sections to a current instructor of record who can sign in. Schedule syncs already do this when an instructor changes; use this after creating logins or importing syllabi.</p>
+  <form method="post" action="{% url 'syllabrary:follow_instructors' %}" class="stack" aria-labelledby="follow-heading">{% csrf_token %}
+    <div class="field">
+      <label for="id_follow_term">Term</label>
+      <select name="term" id="id_follow_term">
+        <option value="">Every term</option>
+        {% for t in terms %}<option value="{{ t.code }}">{{ t.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="action-bar"><span class="spacer"></span><button type="submit" class="button secondary">Match owners</button></div>
+  </form>
+</div>
+{% endblock %}

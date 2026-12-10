@@ -1,0 +1,87 @@
+# Syllabrary: the app, its PostgreSQL database and (optionally) Caddy for HTTPS.
+#
+# Step-by-step instructions: docs/INSTALL.md
+#   ./syllabrary.sh configure   writes .env (answers a few questions)
+#   docker compose up -d        starts everything; it restarts on its own after a reboot
+#
+# Every setting comes from .env. Docker Compose reads that file both for the
+# containers (env_file) and for the ${...} values below.
+
+# Keep each container's log to at most 10 files of 10 MB, so logs can't fill
+# the disk. Forward them to a log system to keep them longer.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "10"
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: syllabrary
+      POSTGRES_USER: syllabrary
+      # No default: Compose stops with this message if .env has no POSTGRES_PASSWORD,
+      # rather than creating a database with a well-known password.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env to a long random value. sudo ./syllabrary.sh configure does this for you.}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U syllabrary"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      args:
+        # Add "sqlserver" or "mysql" here (in .env) to use those databases, and "oracle"
+        # for an instructor directory in an Oracle database.
+        DATABASE_DRIVERS: ${DATABASE_DRIVERS:-}
+    image: syllabrary:local
+    restart: unless-stopped
+    logging: *logging
+    env_file: .env
+    # The app runs as an ordinary user and needs no special Linux privileges.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # By default the app is reachable only from this computer (127.0.0.1).
+    # Caddy, below, or your own web server passes visitors to it. To reach it
+    # from another machine without Caddy, set APP_PORT=0.0.0.0:8000 in .env.
+    ports:
+      - "${APP_PORT:-127.0.0.1:8000}:8000"
+    volumes:
+      # Your files for the app: schedule CSVs, syllabi to import, a theme.
+      # On this computer they live in the data/ folder next to this file.
+      - ./data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # HTTPS in front of the app. Turned on by COMPOSE_PROFILES=https in .env.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    logging: *logging
+    profiles: ["https"]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes:
+      # automatic.Caddyfile gets a free certificate from Let's Encrypt;
+      # own-certificate.Caddyfile uses the files you put in data/certs/.
+      - ./deploy/caddy/${HTTPS_MODE:-automatic}.Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

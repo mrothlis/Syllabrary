@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by deploy\windows\install.ps1. IIS starts Syllabrary (Python and
+     the waitress web server) through the HttpPlatformHandler module and
+     passes requests to it. Settings live in .env, not here. -->
+<configuration>
+  <system.webServer>
+    <handlers>
+      <add name="httpPlatformHandler" path="*" verb="*" modules="httpPlatformHandler" resourceType="Unspecified" />
+    </handlers>
+    <httpPlatform processPath="{{APP_DIR}}\venv\Scripts\python.exe"
+                  arguments="-m waitress --listen=127.0.0.1:%HTTP_PLATFORM_PORT% --threads=8 --url-scheme=https config.wsgi:application"
+                  startupTimeLimit="120"
+                  processesPerApplication="1"
+                  stdoutLogEnabled="true"
+                  stdoutLogFile="{{APP_DIR}}\logs\syllabrary.log">
+      <environmentVariables>
+        <environmentVariable name="SYLLABRARY_ENV_FILE" value="{{APP_DIR}}\.env" />
+        <environmentVariable name="PYTHONUNBUFFERED" value="1" />
+      </environmentVariables>
+    </httpPlatform>
+{{REWRITE}}
+    <httpProtocol>
+      <customHeaders>
+        <!-- Don't advertise the server software. Syllabrary itself sends the
+             security headers (Content-Security-Policy, HSTS when set, ...). -->
+        <remove name="X-Powered-By" />
+      </customHeaders>
+    </httpProtocol>
+    <security>
+      <requestFiltering removeServerHeader="true">
+        <!-- Never serve the settings file or the Python environment directly. -->
+        <hiddenSegments>
+          <add segment=".env" />
+          <add segment="venv" />
+          <add segment=".git" />
+        </hiddenSegments>
+        <requestLimits maxAllowedContentLength="26214400" />
+      </requestFiltering>
+    </security>
+  </system.webServer>
+</configuration>

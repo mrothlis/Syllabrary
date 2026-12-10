@@ -1,0 +1,16 @@
+<nav aria-label="Syllabus steps" class="card stepper">
+  <h2>{{ syllabus.course.subject }} {{ syllabus.course.number }} · {{ syllabus.term.name }}</h2>
+  <div class="progress" aria-hidden="true"><span style="width: {{ percent }}%"></span></div>
+  <p class="hint">{{ done_count }} of {{ own_count }} sections filled in</p>
+  <details class="stepper-steps" open data-collapse-below="56rem">
+    <summary>{% if step == "review" %}Last step · Review and {% if branding.require_review %}submit{% else %}publish{% endif %}{% else %}Step {{ step }} of {{ steps|length }} · {{ current.title }}{% endif %}<span class="visually-hidden">. Show all steps</span></summary>
+    <ol>
+    {% for s in steps %}
+      <li class="{% if s.locked %}is-locked{% elif s.key in done_keys %}done{% endif %}">
+        <a href="{% url 'syllabrary:edit_step' syllabus.uuid forloop.counter %}"{% if forloop.counter == step %} aria-current="step"{% endif %}>{{ s.title }}<span class="visually-hidden">{% if s.locked %} (added by your institution){% elif s.key in done_keys %} (filled in){% elif s.required %} (required){% endif %}</span></a>
+      </li>
+    {% endfor %}
+      <li class="review"><a href="{% url 'syllabrary:review' syllabus.uuid %}"{% if step == "review" %} aria-current="step"{% endif %}>Review and {% if branding.require_review %}submit{% else %}publish{% endif %}</a></li>
+    </ol>
+  </details>
+</nav>

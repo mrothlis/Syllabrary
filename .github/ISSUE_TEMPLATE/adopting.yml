@@ -1,0 +1,52 @@
+name: We're evaluating / using Syllabrary
+description: Tell the project your college is looking at, piloting or running Syllabrary.
+title: "Adopter: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Knowing who uses Syllabrary, and with which systems, tells the project what to test and fix next.
+        Everything here is **public**; share only what your institution is happy to publish. You can stay anonymous ("a community college in the Midwest").
+  - type: input
+    id: institution
+    attributes:
+      label: Institution (or a description, if you'd rather not name it)
+      placeholder: "Example State University, or: a mid-sized public university"
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where are you?
+      options:
+        - Just looking
+        - Trying it on a test server
+        - Running a pilot
+        - Using it campus-wide
+    validations:
+      required: true
+  - type: textarea
+    id: systems
+    attributes:
+      label: Your systems
+      description: Whatever applies. This is the most useful part for the project.
+      value: |
+        - Student information system (SIS):
+        - LMS:
+        - Sign-in (SAML / OpenID Connect / local):
+        - Hosting (Docker / Linux service / Windows IIS / cloud):
+        - Database:
+  - type: textarea
+    id: missing
+    attributes:
+      label: What is missing or getting in your way?
+      description: Features, documentation, or approvals you need (for example a security questionnaire).
+  - type: checkboxes
+    id: involve
+    attributes:
+      label: Would you like to be more involved?
+      options:
+        - label: We could test new releases on our systems.
+        - label: We are interested in helping maintain the project (see GOVERNANCE.md).
+        - label: You may list our institution as a user in the project's documentation.
