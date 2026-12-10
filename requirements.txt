@@ -3,7 +3,7 @@ Django>=5.2,<5.3
 dj-database-url>=2.2
 PyJWT[crypto]>=2.10
 # Held below 51 so the SQL Server driver (it needs msal, which requires
-# cryptography<51) installs without replacing a locked package. Remove the
+# cryptography<52) installs without replacing a locked package. Remove the
 # cap once a new msal allows 51.
 cryptography<51
 whitenoise>=6.7
