@@ -20,7 +20,7 @@ SPRING = "202702"  # sample sections: ENGL 1101 20001, 20002; MATH 1111 20010, 2
 @pytest.fixture
 def data(db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     User = get_user_model()
     admin = User.objects.create_user("admin", password="x", is_staff=True)
     owner = User.objects.create_user("alex", password="x")

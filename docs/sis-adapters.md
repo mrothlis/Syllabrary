@@ -218,7 +218,7 @@ Rules that apply to every view and file:
   called in **Admin → Site settings → Name for a section ID**.
 - **Instructor IDs must be stable and unique per person.** Use the SIS's
   person or employee ID, not a name or email if you can avoid it: Syllabrary
-  uses the ID to recognise the same person from term to term. If a row has a
+  uses the ID to recognize the same person from term to term. If a row has a
   name or email but no ID, the import keeps the instructor, uses their email
   (or, without one, their name) as the ID, and logs a warning.
 - **Several instructors** go in one cell, separated by `;`, in the same order
@@ -266,14 +266,14 @@ step.
 
 ### Where to find each value in your SIS
 
-Every SIS names things differently, and campuses customise them. The table
+Every SIS names things differently, and campuses customize them. The table
 below gives the usual names to look for in your reporting tool; **your SIS
 may call them something else**, so check with whoever runs reports there.
 Nothing here has been tested against a live copy of these systems.
 
 | Column | PeopleSoft Campus Solutions | Workday Student | Ellucian Colleague | Jenzabar | Anthology Student |
 |---|---|---|---|---|---|
-| `term_code` | Term (`STRM`, e.g. 2272) | Academic Period (its reference ID) | Term (e.g. 2027SP) | Year and term codes (e.g. 2027 and SP), joined | Term code |
+| `term_code` | Term (`STRM`, for example 2272) | Academic Period (its reference ID) | Term (for example 2027SP) | Year and term codes (for example 2027 and SP), joined | Term code |
 | `crn` | Class Number (`CLASS_NBR`) | Course Section reference ID | Section synonym | Course code with section, or section ID | Class section ID |
 | `subject` | Subject (`SUBJECT`) | Course Subject | Section subject | Subject or department code | Course code prefix |
 | `course_number` | Catalog Nbr (`CATALOG_NBR`) | Course Number | Course number | Course number | Course code number |
@@ -483,7 +483,7 @@ summary such as `2386 sections: 3 new, 12 changed, 1 no longer listed`.
   method or instructors changed. The section's *SIS changed* time is set,
   and you can filter on it in the admin.
 - **No longer listed** means the section is gone from the SIS, usually
-  because it was cancelled. It is kept, along with any syllabus, but marked
+  because it was canceled. It is kept, along with any syllabus, but marked
   as not listed. If it comes back, it is marked listed again.
 - `python manage.py prune_instructors` deletes instructor records that
   teach nothing and have no login.

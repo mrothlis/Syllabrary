@@ -50,7 +50,7 @@ def test_plain_text_becomes_paragraphs_and_empty_markup_is_blank():
 @pytest.fixture
 def alex(db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     user = get_user_model().objects.create_user("alex", password="pw-for-tests-only")
     Instructor.objects.filter(external_id="900000001").update(user=user)
     return user
@@ -101,12 +101,12 @@ def test_list_sections_stay_plain_text(client, alex):
 def test_empty_formatting_does_not_count_as_an_answer(client, alex):
     s = _start(client, alex, ["20001"])
     client.post(
-        reverse("syllabrary:edit_step", args=[s.uuid, _step(s, "attendance")]),
+        reverse("syllabrary:edit_step", args=[s.uuid, _step(s, "schedule")]),
         {"answer": "<p><br></p>", "action": "save"},
     )
     s.refresh_from_db()
-    assert s.content["attendance"] == ""
-    assert "attendance" in {t.key for t in s.missing_required()}
+    assert s.content["schedule"] == ""
+    assert "schedule" in {t.key for t in s.missing_required()}
 
 
 # --- Shared sections ------------------------------------------------------------

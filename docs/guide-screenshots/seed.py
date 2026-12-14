@@ -303,11 +303,11 @@ def main() -> None:
         "as your own, or using unauthorized help on an exam, violates the Example University Honor Code.</p>",
     )
     SharedSection.objects.create(
-        name="Nondiscrimination and Title IX",
+        name="Nondiscrimination and harassment",
         section_key="title_ix",
         mode=SharedSection.Mode.LOCKED,
         text="<p>Example University does not discriminate on the basis of sex, race, disability or any other "
-        "protected status. To report a concern, contact the Example University Title IX Office.</p>",
+        "protected status. To report a concern, contact the Example University Equal Opportunity Office.</p>",
     )
     SharedSection.objects.create(
         name="Accessibility and accommodations",

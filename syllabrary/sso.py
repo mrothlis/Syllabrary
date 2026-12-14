@@ -395,7 +395,7 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
 
     def on_authentication_error(self, request, provider, error=None, exception=None, extra_context=None):
         if error == AuthError.CANCELLED:
-            messages.info(request, "Campus sign-in was cancelled.")
+            messages.info(request, "Campus sign-in was canceled.")
             raise ImmediateHttpResponse(redirect("login"))
         reason = (extra_context or {}).get("saml_last_error_reason", "")
         log.warning("Campus sign-in failed: %s %s %s", error, exception or "", reason)

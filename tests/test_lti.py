@@ -120,7 +120,7 @@ class FakePlatform:
 @pytest.fixture
 def schedule(db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
 
 
 @pytest.fixture

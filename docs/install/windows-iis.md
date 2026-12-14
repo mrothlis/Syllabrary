@@ -464,7 +464,7 @@ uses SQLite, which is fine for a trial but not for real use.
    )
    ```
 
-   Add any other settings now, such as `SYLLABRARY_STARTER_TEMPLATE=usg` or
+   Add any other settings now, such as `SYLLABRARY_STARTER_TEMPLATE=false` or
    the Banner lines from [Set up](set-up.md#banner-9-public-class-search)
    (with `BANNER_SSB_SNAPSHOT_DIR=data\banner`).
 4. Set up the database and create your login:

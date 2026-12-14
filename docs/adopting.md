@@ -67,16 +67,16 @@ systems experience. What it says about time:
   for a read-only view (or web address), then a few settings and a test
   command. Not timed:
   it depends on how IT provides the table.
-- **The department table** (recommended; Banner's public course catalog fills
-  departments in until it's ready): a request to campus IT for a read-only
+- **The department table** (recommended; with Banner 9, its public course
+  catalog fills departments in until the table is ready): a request to campus IT for a read-only
   view of each course's department and college, then a few settings and a
   test command. Fixing departments by hand on the Departments page takes
   minutes.
 - **Connecting the schedule**: a request to campus IT for two read-only
-  views (the request and an example Banner view are written for you), then
-  two settings and a test command; after that it runs every night. Reading
-  Banner's class search the first time runs on its own for roughly 40
-  minutes per 1,000 courses. A one-off CSV upload is quick, for a pilot
+  views (the request and an example view are written for you), then two
+  settings and a test command; after that it runs every night. If you use
+  Banner 9 class search instead, the first read runs on its own for roughly
+  40 minutes per 1,000 courses. A one-off CSV upload is quick, for a pilot
   before a connection exists.
 
 Other work is described in the guides but not timed, because it depends on
@@ -90,8 +90,8 @@ schedule syncs ran, and be the first contact for faculty questions.
 
 - **Security.** [Security, privacy and operations](security.md) covers what
   is stored, who can do what, sign-in, the audit trail, backups, how data
-  flows, student privacy (FERPA) and answers for a HECVAT security
-  questionnaire. Vulnerabilities are reported privately
+  flows, privacy and data protection, and answers for a security
+  questionnaire such as the HECVAT. Vulnerabilities are reported privately
   ([SECURITY.md](https://github.com/mrothlis/syllabrary/blob/main/SECURITY.md)).
   Every change is tested automatically, including a scan of every software
   package for known vulnerabilities.
@@ -101,10 +101,10 @@ schedule syncs ran, and be the first contact for faculty questions.
   is not yet done. Your accessibility office should complete those checks
   before go-live.
 
-## Licence and cost
+## License and cost
 
 Syllabrary is free under the [MIT License](https://github.com/mrothlis/syllabrary/blob/main/LICENSE):
-no licence fee, no per-user or per-section charge, and you may use, change
+no license fee, no per-user or per-section charge, and you may use, change
 and share it. **What you pay for** is hosting (a small virtual machine, on
 campus or in a cloud) and staff time to install, configure and keep it
 updated.
@@ -120,7 +120,7 @@ the maintainers and other users. **There is no vendor, no paid support and
 no service-level agreement (SLA)** yet. Plan for a person on your own campus
 who can run the install guides. See
 [SUPPORT.md](https://github.com/mrothlis/syllabrary/blob/main/SUPPORT.md)
-and, for how the project is run and how a college can help maintain it,
+and, for how the project is run and how an institution can help maintain it,
 [GOVERNANCE.md](https://github.com/mrothlis/syllabrary/blob/main/GOVERNANCE.md).
 
 **Project status.** Syllabrary is an alpha release (version 0.9.0-alpha), so
@@ -142,7 +142,7 @@ One department, one term:
 3. **Start the reviews** in the checklist below; they usually take longest.
 4. **Install** a pilot server following [the install guide](INSTALL.md),
    with faculty signing in with Syllabrary passwords at first.
-5. **Set up**: your name and colours, the syllabus template with your
+5. **Set up**: your name and colors, the syllabus template with your
    approved policy text, the department and its chair, and the term's
    schedule, connected live to your SIS if IT can provide the read-only
    views in time, or from a one-off CSV export for the pilot

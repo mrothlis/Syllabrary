@@ -14,7 +14,7 @@ Plan on about **two hours** of hands-on time, plus however long your IT
 department takes to give you a server and a web address.
 
 Syllabrary contains nothing specific to any one institution. Your name, logo,
-colours, policy wording and connections are all settings, so you never change
+colors, policy wording and connections are all settings, so you never change
 the code.
 
 > **Only want a quick look?** You can try Syllabrary on your own Windows or
@@ -127,7 +127,7 @@ Only a **terminal**, the program you use to type commands to the server:
 
 ### 0.4 How to read this guide
 
-- Text in a grey box like this is a command:
+- Text in a gray box like this is a command:
 
   ```sh
   echo hello
@@ -207,9 +207,10 @@ sudo apt install -y git curl nano
 
 ### 2.3 Set the server's time zone
 
-Nightly jobs run by the server's clock, so set it to your campus time zone.
-Replace `America/New_York` if you are elsewhere (for example
-`America/Chicago`, `America/Denver`, `America/Los_Angeles`):
+Nightly jobs run by the server's clock, so set it to your institution's time
+zone. Replace `America/New_York` with your own zone name, for example
+`America/Chicago`, `Europe/London`, `Africa/Johannesburg`, `Asia/Singapore`
+or `Australia/Sydney` (`timedatectl list-timezones` lists them all):
 
 ```sh
 sudo timedatectl set-timezone America/New_York
@@ -295,7 +296,7 @@ internet; see [Troubleshooting](#the-server-cant-download-anything).
 sudo ./syllabrary.sh configure
 ```
 
-It asks three questions. Type your answer and press **Enter**, or just press
+It asks three questions. Type your answer and press **Enter**, or press
 **Enter** to accept the suggestion shown in `[brackets]`.
 
 ### Question 1: Web address
@@ -319,8 +320,9 @@ HTTPS gives your site the padlock, and LMSs and browsers expect it. Pick one:
 
 ### Question 3: Time zone
 
-Your campus time zone, such as `America/New_York`. Press Enter to accept the
-suggestion if it's right.
+Your institution's time zone, such as `America/New_York` or `Europe/London`.
+The suggestion is the server's own time zone (set in step 2.3); press Enter to
+accept it if it's right.
 
 **You should see:**
 
@@ -350,7 +352,7 @@ encrypted. Do this now, before going on:
 
 1. Show the passphrase: `sudo cat /opt/syllabrary/backup-passphrase`
 2. Copy the line it prints into your institution's password manager (or
-   wherever your IT department keeps secrets), labelled "Syllabrary backup
+   wherever your IT department keeps secrets), labeled "Syllabrary backup
    passphrase". It must be stored **off this server**: if the server is
    lost, the backups can only be opened with this passphrase. You can
 run `configure` again at any time to change your answers: it suggests your
@@ -469,8 +471,7 @@ grading, policies and so on). Syllabrary loaded a starter template the first
 time it started, so there is nothing to do here; you will edit it in Part 8.
 The starter lists the sections most published syllabi carry, with no policy
 wording from any institution: you will rename, add and remove sections to
-match your own rules. (Institutions in the University System of Georgia can
-use the optional USG example instead; see docs/templates.md.)
+match your own rules.
 
 ### 7.3 Sign in
 
@@ -503,8 +504,8 @@ as you finish them, with a link to each one.
      1 MB) or a **Logo URL** for a logo already on a web server, such as
      your main website. Then **Logo alt text**: what a screen reader says,
      such as "Example University logo". It is required when there's a logo.
-   - **Primary colour** for the header. Click the colour box to pick one.
-     White text sits on it, so pick a dark colour; the hint under the box
+   - **Primary color** for the header. Click the color box to pick one.
+     White text sits on it, so pick a dark color; the hint under the box
      shows the contrast and says whether it is enough (at least 4.5:1).
    - **Footer text**, such as a contact line or a link to your accessibility
      statement.
@@ -737,7 +738,7 @@ sudo ./syllabrary.sh sync
 The sync changes only the terms listed in `terms.csv`. If a file leaves out
 more than a fifth of a term's sections (or all of them), it keeps them listed
 and prints a `Warning:` line saying so. If those sections really were
-cancelled, run `sudo ./syllabrary.sh sync --allow-drop`. A mistake in a file
+canceled, run `sudo ./syllabrary.sh sync --allow-drop`. A mistake in a file
 (a missing column, a date Syllabrary can't read, a CRN listed twice in one
 term) stops the sync with a message naming the file, row and column, and
 nothing is saved. Files that use semicolons instead of commas between
@@ -1069,7 +1070,7 @@ A backup on the same server is lost if the server is. Do at least one:
 ### 15.3 Restore a backup
 
 This **replaces** everything currently in Syllabrary with the backup. It
-first makes a safety backup of the current data, just in case.
+first makes a safety backup of the current data.
 
 ```sh
 sudo ./syllabrary.sh restore
@@ -1246,7 +1247,7 @@ Work through this list before announcing the site.
 
 **Content**
 
-- [ ] Site settings: name, title, logo and alt text, colour, footer.
+- [ ] Site settings: name, title, logo and alt text, color, footer.
 - [ ] Template reviewed; approved policy wording added and locked.
 - [ ] Colleges, departments, chairs and shared sections entered; **Departments** shows no subject without a department.
 - [ ] Current and next term schedules loaded; nightly sync on, if used.
@@ -1512,7 +1513,7 @@ files that come with Syllabrary; a real install connects to your SIS instead
    Run the installer with the suggested options. On Windows, restart when
    asked. Then open Docker Desktop and wait until it says **Engine running**
    (bottom left). Whether Docker Desktop is free for you depends on your
-   organisation's size and use; read [Docker's licence FAQ](https://www.docker.com/pricing/faq/)
+   organization's size and use; read [Docker's license FAQ](https://www.docker.com/pricing/faq/)
    or ask IT whether your institution has a subscription. (No Docker
    Desktop on Windows? Use the
    [Windows PC appendix](windows-iis.md#appendix-try-it-on-a-windows-10-or-11-pc-no-iis-no-docker)

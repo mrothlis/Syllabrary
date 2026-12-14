@@ -536,7 +536,7 @@ def test_run_all_uses_the_request_host_for_the_certificate(settings, monkeypatch
 @pytest.fixture
 def term_data(db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     return Term.objects.get(code=SPRING)
 
 

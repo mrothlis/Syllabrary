@@ -133,7 +133,7 @@ In Syllabrary, **Admin** > **LTI platforms** > **Add**:
 | OIDC auth URL | **OpenID Connect Authentication Endpoint** |
 | Key set URL | **Brightspace Keyset URL** |
 
-Leave the section mapping fields blank for now and save.
+Leave the section mapping fields blank for the moment and save.
 
 ### Canvas
 

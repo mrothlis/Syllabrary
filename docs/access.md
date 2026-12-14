@@ -143,4 +143,4 @@ started it until a sync or **Match owners** moves it.
 | `syllabus.owner_changed` | A syllabus moves to another owner, with the old and new owner and the reason (schedule change, reassignment, admin action or admin edit) |
 | `syllabus.created` | Includes the owner, which shows when someone started a syllabus for an instructor |
 
-A grant ending on its end date is not an event: it simply stops working.
+A grant ending on its end date is not an event: it stops working.

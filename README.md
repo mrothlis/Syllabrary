@@ -45,14 +45,14 @@ screenshots use a fictional campus.*
   forward to the new term.
 - **One stable link per section.** Each section has a permanent web address
   that always opens its current syllabus, ready to paste into the LMS.
-- **Your data stays on campus.** You run it on your own server or cloud
+- **Your data stays with you.** You run it on your own server or cloud
   account. It stores no student records and never writes to your SIS or LMS.
 
 ## Who it's for
 
 | You are… | Syllabrary gives you… |
 |---|---|
-| **Registrar or provost** | A public syllabus library and a compliance dashboard by term and department, with CSV export. Start with [For decision makers](docs/adopting.md). |
+| **Registrar or academic leadership** | A public syllabus library and a compliance dashboard by term and department, with CSV export. Start with [For decision makers](docs/adopting.md). |
 | **Faculty** | A guided form, prefilled from the schedule, with policy text already in place, copy-forward of one syllabus or a whole term, and help on every page. See the [feature tour](docs/feature-guide.md#faculty). |
 | **Department chairs** | Their department's progress, shared department wording, and optional review before publishing. Administrators keep the department of every subject and course up to date on one page. |
 | **Campus IT** | One small web app and database, step-by-step guides written for people new to servers, and one helper command for backups and updates. See [Install](docs/INSTALL.md). |
@@ -85,7 +85,7 @@ screenshots use a fictional campus.*
   sync or backup fails or the certificate is about to expire; and a Start a
   new term checklist.
 
-English only for now; translation support is planned. Everything, with
+The interface is in English; translation support is planned. Everything, with
 screenshots, is in the [feature tour](docs/feature-guide.md).
 
 ## Works with your systems
@@ -108,7 +108,7 @@ to any vendor.
 | Question | Syllabrary | Hosted tools |
 |---|---|---|
 | Hosting | Your institution's own server or cloud account | Varies by vendor; check with each |
-| Licence cost | None (MIT License); you pay for hosting and staff time | Varies by vendor; check with each |
+| License cost | None (MIT License); you pay for hosting and staff time | Varies by vendor; check with each |
 | Source code available | Yes, all of it | Varies by vendor; check with each |
 | Where the data lives | Wherever you install it | Varies by vendor; check with each |
 | LTI 1.3 | Yes, with Deep Linking | Varies by vendor; check with each |
@@ -179,16 +179,16 @@ Every setting is in the [settings reference](docs/admin-reference.md#4-settings-
 
 ## Get involved
 
-- **Using Syllabrary at your college, or evaluating it?**
+- **Using Syllabrary at your institution, or evaluating it?**
   [Tell us](https://github.com/mrothlis/syllabrary/issues/new?template=adopting.yml):
   it tells the project which systems to test next.
 - **Contributing**: [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help,
-  with or without writing code. How the code is organised is in
+  with or without writing code. How the code is organized is in
   [docs/architecture.md](docs/architecture.md).
 - **Code of conduct**: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 - **Getting help**: [SUPPORT.md](SUPPORT.md).
-- **How the project is run**: [GOVERNANCE.md](GOVERNANCE.md), including how a
-  college can become a co-maintainer.
+- **How the project is run**: [GOVERNANCE.md](GOVERNANCE.md), including how an
+  institution can become a co-maintainer.
 - **Citing Syllabrary**: GitHub's "Cite this repository" button, from
   [CITATION.cff](CITATION.cff).
 

@@ -21,10 +21,10 @@ To report a vulnerability, see [SECURITY.md](../SECURITY.md).
 10. [Dependencies and updates](#dependencies-and-updates)
 11. [The container](#the-container)
 12. [How data flows](#how-data-flows)
-13. [Student privacy (FERPA)](#student-privacy-ferpa)
+13. [Privacy and data protection](#privacy-and-data-protection)
 14. [Multi-factor authentication](#multi-factor-authentication)
 15. [What the operator is responsible for](#what-the-operator-is-responsible-for)
-16. [Appendix: HECVAT answers](#appendix-hecvat-answers)
+16. [Appendix: security questionnaire answers](#appendix-security-questionnaire-answers)
 
 ## What Syllabrary stores
 
@@ -385,9 +385,20 @@ listed under [Connections to other systems](#connections-to-other-systems).
 There is no vendor: each institution runs its own copy, and nobody outside
 the institution can reach its data.
 
-## Student privacy (FERPA)
+## Privacy and data protection
 
-- **No education records are stored.** Syllabi, the schedule and faculty
+Which privacy laws apply depends on where your institution is: for example
+FERPA in the United States, the GDPR in the European Union and the United
+Kingdom, or PIPEDA and provincial laws in Canada. Your privacy or data
+protection office decides how they apply to your installation. The facts
+below are the ones such reviews usually ask about.
+
+- **Personal data about staff is stored.** Instructor names (public on their
+  published syllabi), work email addresses, sign-in accounts, the audit
+  trail of who changed what, and optional faculty CVs. See
+  [What Syllabrary stores](#what-syllabrary-stores) for each item and who
+  can see it.
+- **No student records are stored.** Syllabi, the schedule and faculty
   CVs are not student records. Syllabrary has no student accounts, grades,
   rosters or class lists, and never asks the LMS for them (no Names and Role
   Provisioning or Assignment and Grade services).
@@ -447,16 +458,19 @@ The software cannot do these; the institution running it must:
   registration), and your legal or contracts office (any review your
   institution requires before using new software).
 
-## Appendix: HECVAT answers
+## Appendix: security questionnaire answers
 
-The Higher Education Community Vendor Assessment Toolkit (HECVAT) is written
-for vendors that host a service. Syllabrary is open-source software each
+Institutions often ask for a security questionnaire before approving new
+software. This appendix follows the areas of the Higher Education Community
+Vendor Assessment Toolkit (HECVAT), which many institutions use, and the same
+answers serve other questionnaires. The HECVAT is written for vendors that
+host a service. Syllabrary is open-source software each
 institution runs itself, so many questions are about the institution's own
 hosting. This table says, for the areas the HECVAT Lite asks about most,
 where the answer is. "Operator's responsibility" means the institution
 running Syllabrary answers it for its own installation.
 
-| HECVAT area | Status | Where to find it |
+| Area | Status | Where to find it |
 |---|---|---|
 | Penetration test | Operator's responsibility | No independent penetration test of Syllabrary has been published. Test your own installation, or ask your information security office. Automated checks run in CI ([Dependencies and updates](#dependencies-and-updates)) |
 | Software bill of materials (SBOM) | Answered | CI builds a CycloneDX SBOM of every locked package on each run (artifact `sbom`), and releases attach it; see [CONTRIBUTING.md](../CONTRIBUTING.md#releases) |
@@ -466,7 +480,7 @@ running Syllabrary answers it for its own installation.
 | Multi-factor authentication | Answered | [Multi-factor authentication](#multi-factor-authentication): through campus sign-in; no built-in second factor yet |
 | Data flow | Answered | [How data flows](#how-data-flows) |
 | Data stored and classification | Answered | [What Syllabrary stores](#what-syllabrary-stores) |
-| Student data (FERPA) | Answered | [Student privacy (FERPA)](#student-privacy-ferpa) |
+| Student data and privacy law (FERPA, GDPR and similar) | Answered | [Privacy and data protection](#privacy-and-data-protection) |
 | Change management | Answered (software); operator's responsibility (installation) | Every change goes through a pull request with CI checks ([CONTRIBUTING.md](../CONTRIBUTING.md)) and is listed in [CHANGELOG.md](../CHANGELOG.md). When to upgrade your installation is your decision |
 | Release signing | Not yet available | Releases are git tags and GitHub releases; they are not signed. The lock file pins every dependency with checksums |
 | Business continuity and disaster recovery (RTO/RPO) | Operator's responsibility | Nightly backups by default (RPO about one day), restore steps in [Part 15 of the Docker guide](install/linux-docker.md#part-15-backups-and-restoring). Your recovery time depends on your hosting |

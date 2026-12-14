@@ -1,7 +1,7 @@
 """The Site check page and the hourly health alerts.
 
 Each check looks at one setting or job and says green ("ok"), yellow
-("warn"), red ("fail") or grey ("info": not used on this site). Checks marked
+("warn"), red ("fail") or gray ("info": not used on this site). Checks marked
 ``alert`` are also what ``manage.py check_health`` emails administrators
 about. Each one links to its own part of docs/site-health.md.
 """
@@ -509,7 +509,7 @@ def time_zone() -> Check:
             "Time zone",
             WARN,
             f"Not set, so Syllabrary uses {settings.TIME_ZONE}; it thinks it is {now}. Set TIME_ZONE to your "
-            "campus's time zone (for example America/Chicago).",
+            "institution's time zone (for example America/Chicago or Europe/London).",
         )
     return Check("time-zone", "Time zone", OK, f"{settings.TIME_ZONE}. Syllabrary thinks it is {now}.")
 

@@ -1,5 +1,5 @@
 """How the Django admin looks: the site's name in the header, and the admin
-home page grouped into sections people recognise (Setup, Content, People,
+home page grouped into sections people recognize (Setup, Content, People,
 Integrations, Logs) instead of by Python app.
 
 Only the admin's own lists change; every page keeps its address.

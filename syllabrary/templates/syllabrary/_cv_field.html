@@ -1,4 +1,4 @@
-{% comment %}One labelled form field with hint and errors. Django adds aria-describedby and aria-invalid.{% endcomment %}
+{% comment %}One labeled form field with hint and errors. Django adds aria-describedby and aria-invalid.{% endcomment %}
 <div class="field{% if field.errors %} has-error{% endif %}">
   {% if field.field.widget.input_type == "checkbox" %}
   <div class="choice">{{ field }} <label for="{{ field.id_for_label }}">{{ field.label }}</label></div>

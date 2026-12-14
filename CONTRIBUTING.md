@@ -23,7 +23,7 @@ You don't need to write code to help:
 
 ### Finding something to work on
 
-Issues are labelled so you can find a place to start:
+Issues are labeled so you can find a place to start:
 
 | Label | Means |
 |---|---|
@@ -62,7 +62,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Run the tests with `python -m pytest`. How the code is organised is in
+Run the tests with `python -m pytest`. How the code is organized is in
 [docs/architecture.md](docs/architecture.md).
 
 ## Before you open a pull request

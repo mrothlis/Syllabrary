@@ -45,7 +45,7 @@ status, from its syllabus:
 | Not started | No syllabus covers the section yet. |
 
 A syllabus that covers several sections counts for each of them. Sections a
-schedule sync no longer finds (usually cancelled ones) are left out; see
+schedule sync no longer finds (usually canceled ones) are left out; see
 [sis-adapters.md](sis-adapters.md). The percentage is published sections out
 of all sections in view, rounded down, so 100% means every section is done.
 

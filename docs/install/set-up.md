@@ -61,10 +61,8 @@ sign in. **You should see** **Site administration**.
 > HTTPS-only, so signing in over plain `http://` fails with a "CSRF" error.
 
 Syllabrary loads a starter syllabus template the first time it starts, so
-there is a template to edit already. Institutions in the University System of
-Georgia can start from the optional USG example instead: set
-`SYLLABRARY_STARTER_TEMPLATE=usg` before the first start, or run
-`python manage.py load_usg_template` later ([templates.md](../templates.md#university-system-of-georgia-example)).
+there is a template to edit already
+([templates.md](../templates.md#the-starter-template)).
 
 New syllabi start with the course's catalog description and learning
 outcomes from the schedule. Drafts made before those were loaded can be
@@ -85,8 +83,8 @@ All in the browser, in the admin (`/admin/`):
    and site title. For a logo, either upload one under **Upload a logo** (a
    PNG, JPEG or WebP picture up to 1 MB) or give the address of one hosted
    elsewhere, and fill in **logo alt text** (what a screen reader says, such
-   as "Example University logo"). Pick a header colour: the hint under the
-   colour box shows whether white text on it is readable (it needs a contrast
+   as "Example University logo"). Pick a header color: the hint under the
+   color box shows whether white text on it is readable (it needs a contrast
    of at least 4.5:1). Add the footer text and a **help contact** (who
    faculty should ask when they forget their password; it also appears on
    the faculty Help page and quick start). Set **Name for a
@@ -265,7 +263,7 @@ python manage.py sync_sis
 0 no longer listed.` Ask IT to drop fresh copies there each night, and turn
 on the nightly sync your install guide describes. If a sync prints a
 `Warning:` line about sections it kept listed, check the export; if those
-sections really were cancelled, run `python manage.py sync_sis --allow-drop`.
+sections really were canceled, run `python manage.py sync_sis --allow-drop`.
 
 After the first sync, the **Import schedule** menu item becomes **Schedule
 sync**, as with a live connection.
@@ -285,7 +283,7 @@ UTF-8**; working examples are in [`sample_data`](../../sample_data). Uploading a
 deletes nothing. Only the terms in `terms.csv` are changed. If an upload
 leaves out more than a fifth of a term's sections, they stay listed and you see
 a warning; tick **Mark missing sections as no longer listed** and upload again
-if they really were cancelled.
+if they really were canceled.
 
 ## 4. Give faculty their logins
 

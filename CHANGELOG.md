@@ -22,12 +22,32 @@ needs action from whoever runs Syllabrary, so read those notes before upgrading.
   views, Banner class search, web addresses) refreshed by the nightly sync,
   and present CSV files, nightly or uploaded, as the fallback. Get started's
   schedule step is now "Connect the course schedule"; upload boxes on the
-  Connections and Departments pages are labelled as fallbacks;
+  Connections and Departments pages are labeled as fallbacks;
   `syllabrary.sh check` notes when the schedule isn't connected live.
 - Status pages name a database view's kind in words ("an Oracle database
   view") instead of the driver name.
 - The guide screenshots' fictional campus now connects through database
   views.
+- **Action needed if you never set `TIME_ZONE`:** the default is now `UTC`
+  instead of `America/New_York`. Set `TIME_ZONE` to your institution's time
+  zone (the Site check page warns while it is unset). The installers now
+  suggest the server's own time zone.
+- The starter template's "Nondiscrimination and Title IX" section is now
+  "Nondiscrimination and harassment", with Title IX given as a United States
+  example in its help text. Existing templates keep their wording unless you
+  run `load_starter_template --reset`.
+- Documentation no longer assumes a particular country, state or university
+  system: privacy is described for FERPA, the GDPR and similar laws, the
+  security questionnaire appendix serves the HECVAT and others, and spelling
+  is consistently American English.
+
+### Removed
+
+- The optional University System of Georgia template
+  (`load_usg_template`, `SYLLABRARY_STARTER_TEMPLATE=usg`) and the
+  Core IMPACTS heading in the syllabus importer. Templates already loaded
+  are not changed. Use the neutral starter template and adapt it in the
+  admin.
 
 ## [0.9.0-alpha] - 2026-12-10
 
@@ -183,7 +203,7 @@ run by hand on SQL Server 2022 and MySQL 8.4).
   instead where they apply. "Powered by Syllabrary" links to the project.
 - Site settings: upload a logo (PNG, JPEG or WebP, up to 1 MB; SVG is
   refused), a favicon address, and a **help contact** shown on the sign-in
-  page under "Forgot your password?". The header colour has a colour picker
+  page under "Forgot your password?". The header color has a color picker
   that shows its contrast with white text as you choose.
 - **Get started** checklist for administrators (menu, and a card on My
   syllabi until it is done): name and logo, template, policy text, schedule,
@@ -222,7 +242,7 @@ run by hand on SQL Server 2022 and MySQL 8.4).
 - Logging settings: `LOG_LEVEL`, `LOG_FORMAT=json`, `LOG_FILE`.
 - `RUN_MIGRATIONS=false` for deployments that run several copies.
 - `DJANGO_HSTS_INCLUDE_SUBDOMAINS` and `DJANGO_HSTS_PRELOAD`.
-- The brand colour must have at least 4.5:1 contrast with the white header text.
+- The brand color must have at least 4.5:1 contrast with the white header text.
 - Documentation: security and privacy guide, architecture overview,
   accessibility conformance report (draft), this changelog, SECURITY.md.
 - CI: lint and format checks (ruff), coverage (at least 85%), dependency
@@ -264,7 +284,7 @@ run by hand on SQL Server 2022 and MySQL 8.4).
   Brightspace, Canvas, Moodle, Blackboard Learn Ultra and Sakai
   (docs/lms-lti.md).
 - `import_syllabi`: `--course-pattern` and `--crn-label`; 3- or 4-digit
-  catalog numbers with a letter suffix are recognised, and `--crn-pattern`
+  catalog numbers with a letter suffix are recognized, and `--crn-pattern`
   also applies to section IDs found in the text.
 - An example SIS adapter package in `examples/sis_adapter_example/`, and a
   full adapter guide in docs/sis-adapters.md, with where each column usually
@@ -368,7 +388,7 @@ run by hand on SQL Server 2022 and MySQL 8.4).
   editor buttons stack full width, and wide tables scroll inside their box.
 - The header says "Sign in"; Change password and Sign out are in a menu
   under your name.
-- The admin header shows your site's title, colour and the Syllabrary mark,
+- The admin header shows your site's title, color and the Syllabrary mark,
   and the admin home page is grouped into Setup, Content, People,
   Integrations and Logs. "Social accounts" is hidden unless campus single
   sign-on is on.
@@ -394,7 +414,7 @@ run by hand on SQL Server 2022 and MySQL 8.4).
   the same course. A copy from another course takes the new course's
   description and learning outcomes. Faculty with no syllabi yet see only the
   template.
-- The whole codebase is formatted with ruff (no behaviour change).
+- The whole codebase is formatted with ruff (no behavior change).
 - The README is now an overview for colleges deciding whether to adopt
   Syllabrary. The administration reference moved to
   `docs/admin-reference.md` and now lists every setting in one place (the

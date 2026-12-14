@@ -26,7 +26,7 @@ from __future__ import annotations
 from django.conf import settings
 
 # 'unsafe-inline' is allowed for styles only: templates use a few style
-# attributes (progress bars, widths) and the brand colour. Inline styles
+# attributes (progress bars, widths) and the brand color. Inline styles
 # cannot run code. Scripts must be files served by this site.
 DEFAULT_POLICY = {
     "default-src": "'self'",

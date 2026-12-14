@@ -43,12 +43,12 @@ def steps() -> list[Step]:
     return [
         Step(
             "site",
-            "Name your site and add your logo and colour",
+            "Name your site and add your logo and color",
             named,
             " ".join(site_bits)
             if named
             else "The site still says “Your Institution”. Add your institution's name, "
-            "and if you like a logo and header colour.",
+            "and if you like a logo and header color.",
             reverse("admin:syllabrary_sitesettings_change", args=[site.pk]),
             "Open site settings",
         ),

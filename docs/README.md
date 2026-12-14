@@ -18,14 +18,14 @@ Read in this order, stopping when you have what you need.
 | **4. Teaching with it** (faculty, chairs, department staff) | The [feature tour](feature-guide.md): every screen, with screenshots | [Who can work on a syllabus](access.md), [versions](versions.md) |
 | **5. Changing the code** (developers) | [Architecture](architecture.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) | [Course schedule adapters](sis-adapters.md#writing-your-own-adapter) |
 
-Just want to look? [Try it on your own Windows or Mac computer](install/linux-docker.md#appendix-a-try-it-on-your-own-windows-or-mac-computer)
+Want to look first? [Try it on your own Windows or Mac computer](install/linux-docker.md#appendix-a-try-it-on-your-own-windows-or-mac-computer)
 with fictional data, in about 20 minutes.
 
 ## Deciding
 
 | Guide | What it covers |
 |---|---|
-| [For decision makers](adopting.md) | A one-page brief: what it does, what it stores, where it runs, staff time, security and accessibility status, licence and cost, support, a suggested pilot and a checklist of offices to involve. |
+| [For decision makers](adopting.md) | A one-page brief: what it does, what it stores, where it runs, staff time, security and accessibility status, license and cost, support, a suggested pilot and a checklist of offices to involve. |
 | [Feature tour](feature-guide.md) | What students, faculty, chairs and administrators see and do, with screenshots. |
 
 ## Installing
@@ -85,7 +85,7 @@ with fictional data, in about 20 minutes.
 |---|---|
 | [Settings reference](admin-reference.md#4-settings-reference) | Every setting, its default and what it does. |
 | [Glossary](glossary.md) | Technical words in plain language. |
-| [Architecture](architecture.md) | How the code is organised and why, and the quality checks every change goes through. |
+| [Architecture](architecture.md) | How the code is organized and why, and the quality checks every change goes through. |
 | [Changelog](../CHANGELOG.md) | What changed in each version, with upgrade notes. |
 
 ## Project
@@ -94,5 +94,5 @@ with fictional data, in about 20 minutes.
 |---|---|
 | [Contributing](../CONTRIBUTING.md) | How to help, with or without code; development setup; the docs website. |
 | [Getting help](../SUPPORT.md) | Where to ask, and what to expect (community support, no SLA). |
-| [Governance](../GOVERNANCE.md) | Who maintains Syllabrary, how decisions are made, and how a college can become a co-maintainer. |
+| [Governance](../GOVERNANCE.md) | Who maintains Syllabrary, how decisions are made, and how an institution can become a co-maintainer. |
 | [Code of conduct](../CODE_OF_CONDUCT.md) | How everyone in the project treats each other. |

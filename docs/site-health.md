@@ -228,24 +228,24 @@ platforms) renew themselves about 30 days before expiry, so a warning usually
 means renewal stopped: check the logs of whatever renews it. A certificate
 from your campus needs renewing by hand.
 
-Grey ("Not used") when Syllabrary doesn't know its address, or can't reach it
+Gray ("Not used") when Syllabrary doesn't know its address, or can't reach it
 from the server (common when the server can't see its own public address).
 `CERT_WARN_DAYS=0` turns the check off.
 
 <a id="check-sso"></a>
 ### Campus single sign-on
 
-Green when [single sign-on](single-sign-on.md) is on; grey when people sign
+Green when [single sign-on](single-sign-on.md) is on; gray when people sign
 in with Syllabrary passwords.
 
 <a id="check-sync"></a>
 ### Schedule sync
 
 Red when the last automatic sync failed or never finished, yellow when one is
-overdue or none has run, grey when the schedule is uploaded by hand. The
+overdue or none has run, gray when the schedule is uploaded by hand. The
 **Schedule sync** page has the details: what went wrong and what changed
 ([Schedule sync page](admin-reference.md#schedule-sync-page)). Set
-`SIS_SYNC_TIME` to the time your sync runs so late syncs are noticed. Grey,
+`SIS_SYNC_TIME` to the time your sync runs so late syncs are noticed. Gray,
 "paused", when automatic sync is turned off on the
 [Connections page](connections.md).
 
@@ -254,7 +254,7 @@ overdue or none has run, grey when the schedule is uploaded by hand. The
 
 Yellow when subjects in the current schedule have no department (no chair sees
 those sections, and they get no department or college shared text), or when
-the department table couldn't be read. Grey when no departments are used.
+the department table couldn't be read. Gray when no departments are used.
 Open the [Departments page](departments.md) to place them, or see what went
 wrong with the table. Not part of the emailed health alerts.
 
@@ -275,7 +275,7 @@ Yellow when `check_health` has never run, or not in the last 3 hours. See
 ### Backups
 
 Green when a backup was recorded within `BACKUP_MAX_AGE_HOURS` (26); red when
-the last one is older or failed; yellow when none was ever recorded; grey
+the last one is older or failed; yellow when none was ever recorded; gray
 when the check is off. See [Backups Syllabrary can see](#backups-syllabrary-can-see).
 
 <a id="check-audit"></a>
@@ -290,9 +290,9 @@ tell your security office, and see [Logs and the audit trail](security.md#logs-a
 <a id="check-time-zone"></a>
 ### Time zone
 
-Yellow when `TIME_ZONE` isn't set, so Syllabrary uses `America/New_York`.
-Set it to your campus's time zone name, such as `America/Chicago` or
-`America/Los_Angeles`. The check also shows the time Syllabrary thinks it is;
+Yellow when `TIME_ZONE` isn't set, so Syllabrary uses UTC. Set it to your
+institution's time zone name, such as `America/Chicago`, `Europe/London` or
+`Australia/Sydney`. The check also shows the time Syllabrary thinks it is;
 if that's wrong, ask IT to check the server's clock.
 
 <a id="check-migrations"></a>

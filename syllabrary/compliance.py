@@ -3,7 +3,7 @@
 Shows, for one term, which sections have a published syllabus, which have one
 in draft or in review, and which have none, so administrators and department
 chairs can follow up before registration. Sections no longer listed in the SIS
-(usually cancelled) are left out.
+(usually canceled) are left out.
 
 Administrators (staff) see every section. Department chairs, set in the admin
 under Departments, see the subjects of the departments they chair.

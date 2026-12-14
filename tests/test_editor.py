@@ -12,7 +12,7 @@ from tests.test_sis import SAMPLE
 @pytest.fixture
 def setup(db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     user = get_user_model().objects.create_user("alex", password="pw-for-tests-only")
     inst = Instructor.objects.get(external_id="900000001")
     inst.user = user
@@ -71,7 +71,7 @@ def test_full_flow_publishes_and_appears_publicly(client, setup):
     client.logout()
     assert "ENGL 1101" in client.get(reverse("syllabrary:browse")).content.decode()
     detail = client.get(s.get_absolute_url()).content.decode()
-    assert "Answer for Learning outcomes" in detail
+    assert "Answer for Course schedule" in detail
     assert "alex.example@example.edu" not in detail  # no instructor contact details publicly
 
 

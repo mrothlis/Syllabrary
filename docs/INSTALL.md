@@ -22,7 +22,7 @@ out, with what you should see after it.
 | **Amazon Web Services** | [AWS](install/aws.md): a Lightsail or EC2 VM with the Linux guide, or ECS Express Mode | VM route yes (it is the Linux guide); ECS not yet on a real account |
 | **Google Cloud** | [Google Cloud](install/google-cloud.md): Cloud Run, or a VM with the Linux guide | Container settings yes; not yet on a real account |
 | Kubernetes or another container platform | [Administration reference: your own container platform](admin-reference.md#option-b-your-own-container-platform) | Container image yes |
-| Just want to look on your own PC or Mac | [Try it on Windows or Mac with Docker Desktop](install/linux-docker.md#appendix-a-try-it-on-your-own-windows-or-mac-computer), or on a Windows PC [without Docker or IIS](install/windows-iis.md#appendix-try-it-on-a-windows-10-or-11-pc-no-iis-no-docker) | Windows without Docker: yes, on Windows 11 with Python 3.14 |
+| Want to look first, on your own PC or Mac | [Try it on Windows or Mac with Docker Desktop](install/linux-docker.md#appendix-a-try-it-on-your-own-windows-or-mac-computer), or on a Windows PC [without Docker or IIS](install/windows-iis.md#appendix-try-it-on-a-windows-10-or-11-pc-no-iis-no-docker) | Windows without Docker: yes, on Windows 11 with Python 3.14 |
 
 If you're unsure, ask IT for **an Ubuntu Server 24.04 virtual machine** and use
 the first guide. Every cloud and every campus virtualization platform can
@@ -34,8 +34,8 @@ provide one, and it is the path the project tests most.
 |---|---|---|
 | **PostgreSQL** (included) | You have no preference. The Linux guides install it for you. | Nothing extra to do |
 | PostgreSQL run by IT, or a cloud one | IT or the cloud provides it | [Databases](install/databases.md#postgresql) |
-| **Microsoft SQL Server** or Azure SQL | Your campus standardises on SQL Server, often with Windows | [Databases](install/databases.md#microsoft-sql-server-and-azure-sql) |
-| MySQL or MariaDB | Your campus standardises on MySQL | [Databases](install/databases.md#mysql-and-mariadb) |
+| **Microsoft SQL Server** or Azure SQL | Your campus standardizes on SQL Server, often with Windows | [Databases](install/databases.md#microsoft-sql-server-and-azure-sql) |
+| MySQL or MariaDB | Your campus standardizes on MySQL | [Databases](install/databases.md#mysql-and-mariadb) |
 
 PostgreSQL is tested automatically on every change. Microsoft SQL Server
 2022 and MySQL 8.4 have passed the project's full test suite, run by hand.

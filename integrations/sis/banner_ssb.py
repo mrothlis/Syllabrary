@@ -153,7 +153,7 @@ def clean_description(text: str) -> str:
 def parse_syllabus_outcomes(text: str) -> str:
     """Learning objectives from Banner's Syllabus tab fragment, one per line ('' if none).
 
-    The fragment has labelled parts ("Learning Objectives:", "Required
+    The fragment has labeled parts ("Learning Objectives:", "Required
     Materials:", "Technical Requirements:"); only the first is used.
     """
     text = re.sub(r"<!--.*?-->", " ", text or "", flags=re.S)

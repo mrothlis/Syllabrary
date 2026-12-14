@@ -8,7 +8,7 @@
 
 ## Checklist
 
-- [ ] **Tests**: added or updated for every behaviour change; `python -m pytest` passes and coverage stays at 85% or more.
+- [ ] **Tests**: added or updated for every behavior change; `python -m pytest` passes and coverage stays at 85% or more.
 - [ ] **Lint**: `ruff format .` and `ruff check .` are clean.
 - [ ] **Migrations**: `DJANGO_DEBUG=true python manage.py makemigrations --check --dry-run` shows nothing missing.
 - [ ] **Accessibility**: pages I changed work with the keyboard alone, have labels and headings in order, keep 4.5:1 text contrast, and images have alt text (WCAG 2.1 AA). No inline `<script>` or `onclick`.

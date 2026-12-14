@@ -383,14 +383,14 @@ def test_starter_template_is_neutral_and_becomes_default():
     assert {"instructor_info", "schedule", "ai_use", "title_ix", "student_support", "syllabus_changes"} <= set(sections)
     assert {k for k, s in sections.items() if s.required} == {"instructor_info", "schedule"}
     text = " ".join(f"{s.title} {s.help_text}" for s in sections.values())
-    assert not re.search(r"Georgia|USG|IMPACTS|Regents", text)
+    assert not re.search(r"Georgia|USG|IMPACTS|Regents|Columbus", text)
     call_command("load_starter_template")  # refreshing is safe
     assert SyllabusTemplate.objects.count() == 1 and t.sections.count() == len(sections)
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "value,expected", [("", "Starter syllabus template"), ("generic", "Starter syllabus template"), ("usg", "USG")]
+    "value,expected", [("", "Starter syllabus template"), ("generic", "Starter syllabus template")]
 )
 def test_setup_site_starter_template_choice(monkeypatch, value, expected):
     monkeypatch.delenv("DJANGO_SUPERUSER_USERNAME", raising=False)
@@ -408,7 +408,7 @@ def test_setup_site_warns_on_unknown_starter_choice(monkeypatch):
     monkeypatch.setenv("SYLLABRARY_STARTER_TEMPLATE", "fancy")
     err = io.StringIO()
     call_command("setup_site", stderr=err)
-    assert "not recognised" in err.getvalue() and not SyllabusTemplate.objects.exists()
+    assert "not recognized" in err.getvalue() and not SyllabusTemplate.objects.exists()
 
 
 # --- 9. Canvas configuration and course mapping -------------------------------------------------

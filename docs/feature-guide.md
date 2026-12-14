@@ -210,7 +210,7 @@ for a section. It appears already filled in, and the instructor can change it.
 Sections the institution has locked show the approved text and can't be
 changed. Nothing to do but read it and move on. In the starter template the
 institution policy sections (academic integrity, accessibility and
-accommodations, Title IX) are locked, and their text comes from the shared
+accommodations, nondiscrimination) are locked, and their text comes from the shared
 sections administrators add, so every syllabus gets the same approved wording
 automatically.
 
@@ -219,7 +219,7 @@ automatically.
 ### Shared text plus your own
 
 Some sections combine both: locked text from the institution, college or
-department appears first, labelled with its source, and the instructor can
+department appears first, labeled with its source, and the instructor can
 add their own text below it.
 
 ![Step 14 of 15, Other course policies, showing a Writing support statement provided by the College of Arts and Sciences, followed by an empty "Your text" box with the formatting toolbar.](screenshots/guide/faculty-editor-shared.jpg)
@@ -386,9 +386,9 @@ single courses moved there from other subjects.
 have a published syllabus, and which are in review, still a draft, or not
 started. Filter by term, subject, instructor and status. Published titles link
 to the syllabus. **Download CSV** exports the list, with instructor emails, for
-follow-up. Cancelled sections are left out automatically.
+follow-up. Canceled sections are left out automatically.
 
-![The Syllabus compliance dashboard for the Department of English, Spring 2027: 42% of sections have a published syllabus (3 of 7), a coloured progress bar, counts for published, in review, draft and not started, and a table of seven ENGL sections with their instructor and status.](screenshots/guide/chair-compliance.jpg)
+![The Syllabus compliance dashboard for the Department of English, Spring 2027: 42% of sections have a published syllabus (3 of 7), a colored progress bar, counts for published, in review, draft and not started, and a table of seven ENGL sections with their instructor and status.](screenshots/guide/chair-compliance.jpg)
 
 ## Helpers: TAs, co-authors and department staff
 
@@ -418,7 +418,7 @@ schedule** (or **Schedule sync**, once the schedule comes in automatically),
 ### Get started
 
 **Get started** is a setup checklist for a new site: name the site and add a
-logo and colour, review the syllabus template, add the institution's policy
+logo and color, review the syllabus template, add the institution's policy
 statements, connect the course schedule (live from the SIS, or a CSV upload
 until a connection exists), let instructors sign in, and
 (optionally) connect the LMS. Each item links to the page that does it and
@@ -446,7 +446,7 @@ message ready to copy into an email. See [new-term.md](new-term.md).
 ### Site check and health alerts
 
 **Site check** shows, for each setting and job, green (good), yellow (check
-this), red (needs fixing) or grey (not used): debug mode, the secret key,
+this), red (needs fixing) or gray (not used): debug mode, the secret key,
 allowed web addresses, HTTPS and HSTS, the certificate's expiry date, single
 sign-on, the schedule sync, departments (subjects with no department), email,
 the health alerts job, backups, the audit
@@ -599,10 +599,10 @@ changes. Every grant and move is in the audit trail. See
 ### Branding and switches
 
 **Admin, Site settings** holds the institution name, site title, logo and its
-alt text, header colour, footer, and switches for review before publishing,
+alt text, header color, footer, and switches for review before publishing,
 faculty sharing and faculty CVs.
 
-![The Site settings form showing Example University's name, title, colour and footer, with the Require review and Faculty CVs checkboxes.](screenshots/guide/admin-site-settings.jpg)
+![The Site settings form showing Example University's name, title, color and footer, with the Require review and Faculty CVs checkboxes.](screenshots/guide/admin-site-settings.jpg)
 
 ### The syllabus template
 
@@ -708,8 +708,8 @@ syllabi and the people reading them:
 - Everything works by keyboard. The formatting toolbar is a single Tab stop
   (arrow keys move between buttons; Alt+F10 jumps to it).
 - Tables faculty build get proper column headers; wide tables scroll in a
-  labelled region on small screens.
-- Text contrast of 4.5:1 or more, including the institution's header colour,
+  labeled region on small screens.
+- Text contrast of 4.5:1 or more, including the institution's header color,
   which the admin warns about.
 - The editor works without JavaScript; faculty type plain text and blank
   lines become paragraphs.
@@ -754,4 +754,4 @@ syllabi and the people reading them:
 | Local usernames and passwords (no IT integration needed) | Faculty, admins | Admin, Instructors |
 | Campus single sign-on (SAML 2.0 or OpenID Connect) | Everyone who signs in | [single-sign-on.md](single-sign-on.md) |
 | Audit trail of sign-ins, publishing and admin changes | Admins, IT security | Admin, Audit events |
-| Language | Everyone | English only for now; translation support is planned |
+| Language | Everyone | English only; translation support is planned |

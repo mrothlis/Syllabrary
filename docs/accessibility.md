@@ -9,13 +9,17 @@ is not yet done**, so criteria that need a person to judge are marked
 those checks (or have its accessibility office do so) before relying on
 this report.
 
+WCAG 2.1 AA is the level that most accessibility laws and procurement
+standards refer to, for example EN 301 549 in the European Union. United
+States Section 508 refers to WCAG 2.0 AA, which WCAG 2.1 AA includes.
+
 | | |
 |---|---|
 | Product | Syllabrary (open-source syllabus authoring and public posting) |
 | Version | `main` branch, December 2026 |
 | Standard | WCAG 2.1, levels A and AA |
 | Evaluation methods | axe-core 4.14 automated rules (WCAG 2.0 and 2.1, A and AA) in Chromium on 16 pages as a member of the public, a faculty member and an administrator, with no violations (CI repeats this on every change, see [tests/browser](../tests/browser/README.md)); reflow at 320 CSS pixels wide on public pages, with no horizontal scrolling; keyboard check that the first Tab reaches a visible "Skip to main content" link; review of templates, stylesheets and scripts |
-| Not yet evaluated | Screen readers (NVDA, JAWS, VoiceOver, TalkBack), keyboard-only completion of every task, Windows high contrast / forced colours, 200% zoom on every page, speech input |
+| Not yet evaluated | Screen readers (NVDA, JAWS, VoiceOver, TalkBack), keyboard-only completion of every task, Windows high contrast / forced colors, 200% zoom on every page, speech input |
 | Out of scope | Django's built-in admin pages (used by administrators; maintained by the Django project, which publishes its own accessibility work), and content that people write or upload (see below) |
 
 ## What depends on content, not the software
@@ -31,22 +35,22 @@ cannot make the content itself accessible:
   the uploader is warned when tags are missing, but the PDF's quality is the
   author's responsibility. The structured CV form is the accessible
   alternative.
-- **Logo and brand colour** are set by the institution. Alt text is required
-  for a logo, and the brand colour must have at least 4.5:1 contrast with
+- **Logo and brand color** are set by the institution. Alt text is required
+  for a logo, and the brand color must have at least 4.5:1 contrast with
   the white header text.
 
 ## Table 1: WCAG 2.1 Level A
 
 | Criterion | Status | Remarks |
 |---|---|---|
-| 1.1.1 Non-text Content | Supports | Decorative icons are hidden from assistive technology; the logo requires alt text; form controls are labelled. Images in content are not part of the editor |
+| 1.1.1 Non-text Content | Supports | Decorative icons are hidden from assistive technology; the logo requires alt text; form controls are labeled. Images in content are not part of the editor |
 | 1.2.1 Audio-only and Video-only (Prerecorded) | Not applicable | No audio or video |
 | 1.2.2 Captions (Prerecorded) | Not applicable | |
 | 1.2.3 Audio Description or Media Alternative (Prerecorded) | Not applicable | |
-| 1.3.1 Info and Relationships | Supports (needs manual check) | Headings in order, landmarks, labelled form fields with hints linked by `aria-describedby`, tables with header cells and scope. Automated checks pass |
+| 1.3.1 Info and Relationships | Supports (needs manual check) | Headings in order, landmarks, labeled form fields with hints linked by `aria-describedby`, tables with header cells and scope. Automated checks pass |
 | 1.3.2 Meaningful Sequence | Supports (needs manual check) | Reading order follows the source order; layouts use CSS grid without reordering |
-| 1.3.3 Sensory Characteristics | Supports | Instructions do not rely on shape, colour or position alone |
-| 1.4.1 Use of Color | Supports (needs manual check) | Status (published, draft, missing) is shown in text as well as colour; the compliance bars have a text equivalent |
+| 1.3.3 Sensory Characteristics | Supports | Instructions do not rely on shape, color or position alone |
+| 1.4.1 Use of Color | Supports (needs manual check) | Status (published, draft, missing) is shown in text as well as color; the compliance bars have a text equivalent |
 | 1.4.2 Audio Control | Not applicable | |
 | 2.1.1 Keyboard | Needs manual check | All controls are native links, buttons and form fields. The rich text editor has a keyboard-reachable toolbar with `aria-pressed` states; a full keyboard-only pass is pending |
 | 2.1.2 No Keyboard Trap | Needs manual check | The unsaved-changes dialog uses the native `<dialog>` element and can be closed with Escape |
@@ -78,10 +82,10 @@ cannot make the content itself accessible:
 | 1.2.5 Audio Description (Prerecorded) | Not applicable | |
 | 1.3.4 Orientation | Supports | Works in portrait and landscape |
 | 1.3.5 Identify Input Purpose | Supports | Sign-in and password fields use `autocomplete`. Other fields are not about the user |
-| 1.4.3 Contrast (Minimum) | Supports | Automated contrast checks pass; the brand colour is validated against white text (4.5:1) |
+| 1.4.3 Contrast (Minimum) | Supports | Automated contrast checks pass; the brand color is validated against white text (4.5:1) |
 | 1.4.4 Resize Text | Needs manual check | Layout uses relative units |
 | 1.4.5 Images of Text | Supports | No images of text (except an institution's logo) |
-| 1.4.10 Reflow | Supports (needs manual check on signed-in pages) | Public pages reflow at 320 CSS pixels with no horizontal scrolling; wide tables scroll inside their own labelled region |
+| 1.4.10 Reflow | Supports (needs manual check on signed-in pages) | Public pages reflow at 320 CSS pixels with no horizontal scrolling; wide tables scroll inside their own labeled region |
 | 1.4.11 Non-text Contrast | Needs manual check | Focus outlines are 3 px; form borders and buttons need a contrast check |
 | 1.4.12 Text Spacing | Needs manual check | |
 | 1.4.13 Content on Hover or Focus | Supports | No custom tooltips or hover pop-ups |

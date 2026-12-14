@@ -194,7 +194,7 @@ class ScheduleImportForm(forms.Form):
     allow_drop = forms.BooleanField(
         label="Mark missing sections as no longer listed, even if many are missing",
         required=False,
-        help_text="Leave this unticked unless the registrar really cancelled many sections. Without it, if "
+        help_text="Leave this unticked unless the registrar really canceled many sections. Without it, if "
         "sections.csv leaves out more than a fifth of a term's listed sections (or all of them), those "
         "sections are kept as they are and you see a warning.",
     )

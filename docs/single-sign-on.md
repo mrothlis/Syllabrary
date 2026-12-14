@@ -104,12 +104,12 @@ Syllabrary address everywhere, and send it the way your IT department asks
 >
 > Please release these attributes:
 >
-> - **Email address** (required), e.g. `mail` /
+> - **Email address** (required), for example `mail` /
 >   `urn:oid:0.9.2342.19200300.100.1.3`
 > - **First name and last name** (`givenName`, `sn`)
 > - **Employee or SIS ID** (optional), if you can release the same ID our
 >   student information system uses for instructors
-> - **Group or affiliation** (optional), e.g. `eduPersonAffiliation`, so we can
+> - **Group or affiliation** (optional), for example `eduPersonAffiliation`, so we can
 >   limit sign-in to faculty and staff, and a group for Syllabrary
 >   administrators if you can make one
 > - A stable person identifier, if you have one (`eduPersonPrincipalName`,

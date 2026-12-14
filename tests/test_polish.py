@@ -37,7 +37,7 @@ SVG = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
 @pytest.fixture
 def alex(db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     user = get_user_model().objects.create_user("alex", password="pw-for-tests-only", first_name="Alex")
     inst = Instructor.objects.get(external_id="900000001")
     inst.user = user
@@ -318,7 +318,7 @@ def test_get_started_checklist_ticks_off_steps(client, staff):
     site = SiteSettings.load()
     site.institution_name = "Example University"
     site.save()
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     sync(CSVAdapter(directory=SAMPLE))
     Instructor.objects.filter(external_id="900000001").update(user=staff)
     client.post(reverse("syllabrary:get_started"), {"action": "skip_lms"})
@@ -359,7 +359,7 @@ def test_start_form_groups_by_term_and_explains_errors(client, alex):
 
 def test_only_section_is_preselected(client, db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     user = get_user_model().objects.create_user("jordan", password="pw-for-tests-only")
     Instructor.objects.filter(external_id="900000003").update(user=user)
     client.force_login(user)

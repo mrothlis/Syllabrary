@@ -94,7 +94,7 @@ lines that match a known heading) and "Label:" lines such as `AI Policy:`,
 and puts what follows into the matching template section. Known headings
 include the common names for description, instructor information, learning
 outcomes, materials, grading, attendance, use of AI, academic integrity,
-accessibility, Title IX, Core IMPACTS, schedule and policies.
+accessibility, nondiscrimination (including Title IX), schedule and policies.
 
 - **Schedule details** (meeting times, room, credit hours, modality, CRN) are
   dropped: they come from the SIS.

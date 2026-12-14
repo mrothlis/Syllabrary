@@ -15,7 +15,7 @@ Words such as [SIS](glossary.md#sis), [LMS](glossary.md#lms) and
 [glossary](glossary.md).
 
 Syllabrary contains nothing specific to any one institution. Your name, logo,
-colours, policy text, departments and connection details are all settings, so
+colors, policy text, departments and connection details are all settings, so
 you never need to change the code.
 
 To see what each feature looks like for faculty, chairs, students and
@@ -185,11 +185,11 @@ guide; they are listed here so there is one place to look.
 | `DJANGO_DEBUG` | `false` | `true` only on a developer laptop. Never in production. |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated hostnames the site answers to. |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | none | Comma-separated origins allowed to submit forms, such as `https://syllabus.example.edu`. |
-| `TIME_ZONE` | `America/New_York` | Your campus time zone, as an IANA name such as `America/Chicago`. |
+| `TIME_ZONE` | `UTC` | Your institution's time zone, as an IANA name such as `America/Chicago`, `Europe/London` or `Asia/Singapore`. |
 | `SYLLABRARY_INSTITUTION_NAME` | none | Your institution's name, shown on every page. Used at start-up only while the site still says "Your Institution"; after that, change the name in the admin under **Site settings**. |
 | `THEME_DIR` | none | Folder of page template overrides ([section 8](#deeper-changes-with-a-theme-folder)). |
 | `SYLLABRARY_ENV_FILE` | `.env` next to the code | Read settings from this file instead. Set it to an empty value to read no file (settings come only from the environment). |
-| `SYLLABRARY_STARTER_TEMPLATE` | `generic` | Which syllabus template to load on first start when there is none: `generic` (a neutral starter), `usg` (an optional University System of Georgia example) or `false` (none). |
+| `SYLLABRARY_STARTER_TEMPLATE` | `generic` | Which syllabus template to load on first start when there is none: `generic` (a neutral starter) or `false` (none). |
 
 ### Database
 
@@ -447,7 +447,7 @@ the export writes to, then run `python manage.py sync_sis` (and schedule it
 nightly). Each sync changes only the terms listed in
 `terms.csv`. If `sections.csv` leaves out more than a fifth of a term's
 sections (or all of them), the sync keeps them listed and prints a warning;
-run `python manage.py sync_sis --allow-drop` if they really were cancelled.
+run `python manage.py sync_sis --allow-drop` if they really were canceled.
 
 <a id="upload-from-the-browser"></a>
 ### Upload a schedule from the browser (fallback)
@@ -511,7 +511,7 @@ Each sync prints a summary such as
 
 - Changed meeting times, rooms, credits, dates, delivery method or
   instructors are updated and the section's *SIS changed* time is set.
-- A section the SIS no longer lists (usually a cancelled one) is kept with
+- A section the SIS no longer lists (usually a canceled one) is kept with
   its syllabus but marked *not listed*, and left out of the compliance
   dashboard. If it returns, it is listed again.
 - Course descriptions edited in the admin are never overwritten with a blank.
@@ -550,7 +550,7 @@ Today there are three ways in:
 | Faculty, through the LMS | With LTI set up, an instructor's first launch asks them to sign in to Syllabrary once (campus sign-in or a password) to connect their LMS account. After that they reach the editor from the **Edit your syllabus** button in their course. An LMS can instead be trusted to match by email; see [lms-lti.md](lms-lti.md#how-instructors-are-matched). |
 
 Logins are named after the part of the email before the `@` (for example
-`riley.doe`), so emails make accounts easier to recognise and are how campus sign-on
+`riley.doe`), so emails make accounts easier to recognize and are how campus sign-on
 matches people. If your schedule source has no emails, import them:
 
 ```sh
@@ -627,7 +627,7 @@ In **Admin, Site settings**:
 | Institution name, Site title | Shown in the header, page titles and footer. |
 | Logo upload, Logo URL and logo alt text | Upload a PNG, JPEG or WebP logo (up to 1 MB; stored in the database, SVG refused), or give the address of one on your web server or CDN. Alt text is required when a logo is set. |
 | Favicon address | Optional. Your own browser tab icon; otherwise the Syllabrary icon is used. |
-| Primary colour | Header colour, with a colour picker that shows the contrast with white text. Choose a colour with at least 4.5:1 contrast against white. |
+| Primary color | Header color, with a color picker that shows the contrast with white text. Choose a color with at least 4.5:1 contrast against white. |
 | Help contact | Shown on the sign-in page under "Forgot your password?", and on the faculty **Help** page and printable quick start, such as an email address or help desk web address. |
 | Footer text | For a contact line, a link to your accessibility statement, or a records notice. |
 | Show instructor emails publicly | Off by default. When on, each instructor's email from the schedule appears next to their name on syllabi, on their instructor page and on the "not posted yet" page, and is filled into new "Instructor information" sections. When off, an email is shown only if the instructor turns it on in their CV. |
@@ -673,12 +673,10 @@ the editor. Manage it in **Admin, Syllabus templates**.
   syllabus template** (`python manage.py load_starter_template`): course
   information, instructor information, description, learning outcomes,
   materials, schedule, grading, attendance, academic integrity,
-  accessibility, nondiscrimination and Title IX, student support, use of AI,
+  accessibility, nondiscrimination and harassment, student support, use of AI,
   other course policies and changes to the syllabus. It holds no policy
   wording. Check it against your own requirements and add, rename or remove
-  sections. Institutions in the University System of Georgia can load the
-  optional USG example instead (`python manage.py load_usg_template`, or
-  `SYLLABRARY_STARTER_TEMPLATE=usg` before the first start). See
+  sections. See
   [templates.md](templates.md#the-starter-template).
 - **Each section has**: a key (a stable identifier; don't change it once
   syllabi exist), a title, help text shown to faculty, a kind, and switches for
@@ -745,7 +743,7 @@ each one. Add them in **Admin, Shared syllabus text**:
 - **Active**: turn it off to stop using it without deleting it.
 
 Typical uses: an institution accessibility statement (locked, institution), a
-college's writing centre note (locked, college), a nursing clinical attendance
+college's writing center note (locked, college), a nursing clinical attendance
 policy (locked, department), or a department's suggested attendance wording
 (editable, department). See [templates.md](templates.md).
 
@@ -920,7 +918,7 @@ and never show SIS person IDs.
 ## 15. Go-live checklist
 
 - [ ] Production install on HTTPS at its final address.
-- [ ] Site settings: name, title, logo and alt text, colour, footer.
+- [ ] Site settings: name, title, logo and alt text, color, footer.
 - [ ] Template reviewed; approved policy text added and locked.
 - [ ] Departments and colleges checked on the Departments page (no subject without a department); chairs entered.
 - [ ] Shared sections entered and checked on a sample syllabus.
