@@ -112,6 +112,9 @@ jobs:
             Write-Host "SQL Server Express setup failed (attempt $try)."
             Get-ChildItem 'C:\Program Files\Microsoft SQL Server\*\Setup Bootstrap\Log\Summary.txt' -ErrorAction SilentlyContinue | Get-Content -Tail 30
             if ($try -eq 2) { throw 'SQL Server Express did not install' }
+            # A failed attempt leaves its system databases behind, and the next
+            # attempt then refuses to start ("master.mdf already exists").
+            Remove-Item 'C:\Program Files\Microsoft SQL Server\MSSQL*.SQLEXPRESS\MSSQL\DATA\*' -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 30
           }
           # Turn on TCP port 1433 and SQL logins (mixed mode), as a database
