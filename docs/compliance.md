@@ -22,7 +22,7 @@ expect a public syllabus for every section.
   Actions column for every section.
 
 Departments, their subjects and colleges are filled in from the SIS course
-catalog (Banner class search) or campus IT's official department table after
+catalog (Banner class search) or the IT department's official department table after
 every schedule sync, and managed on the **Departments** page
 (`/manage/departments/`): move a subject or a single course, add, rename,
 merge or retire departments, and place subjects that have none. See

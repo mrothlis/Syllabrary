@@ -185,7 +185,7 @@ def steps(term: Term) -> list[Step]:
     total = instructors.count()
     without = instructors.filter(user__isnull=True).count()
     if settings.SSO_ENABLED:
-        done, detail = True, "Campus single sign-on is on, so instructors sign in with their campus account."
+        done, detail = True, "Single sign-on is on, so instructors sign in with their institutional account."
     elif not total:
         done, detail = False, "No instructors are assigned to this term's sections yet."
     else:

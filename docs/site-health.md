@@ -28,7 +28,7 @@ server log, but nobody is told.
 
 A one-time request to your IT department.
 
-Syllabrary sends email through your campus **mail relay** (an SMTP server).
+Syllabrary sends email through your institution **mail relay** (an SMTP server).
 It never sends email directly to the internet.
 
 ### 1. What to ask your IT department for
@@ -47,7 +47,7 @@ Copy this to your IT department or email team:
 >    and make sure messages from it pass SPF/DKIM so they don't land in spam.
 
 On **Azure, AWS and Google Cloud**, outgoing port 25 is usually blocked. Ask
-for a relay that accepts port **587 with a login** (your campus relay,
+for a relay that accepts port **587 with a login** (your mail relay,
 Microsoft 365 or Google Workspace SMTP relay, Amazon SES, or similar).
 
 ### 2. Add the settings
@@ -56,7 +56,7 @@ Add these to Syllabrary's settings (the `.env` file on a server, or the
 environment variables of your cloud service), using what IT gave you, then
 restart Syllabrary. See [Changing a setting](install/set-up.md#running-a-command-on-your-setup).
 
-Relay on port 25 with no login (common on campus networks):
+Relay on port 25 with no login (common on institutional networks):
 
 ```
 EMAIL_HOST=smtp-relay.example.edu
@@ -226,14 +226,14 @@ Yellow within `CERT_WARN_DAYS` days (21) of expiry, red within 7 days or when
 browsers would reject it. Automatic certificates (Caddy, certbot, cloud
 platforms) renew themselves about 30 days before expiry, so a warning usually
 means renewal stopped: check the logs of whatever renews it. A certificate
-from your campus needs renewing by hand.
+from your institution needs renewing by hand.
 
 Gray ("Not used") when Syllabrary doesn't know its address, or can't reach it
 from the server (common when the server can't see its own public address).
 `CERT_WARN_DAYS=0` turns the check off.
 
 <a id="check-sso"></a>
-### Campus single sign-on
+### Single sign-on
 
 Green when [single sign-on](single-sign-on.md) is on; gray when people sign
 in with Syllabrary passwords.

@@ -72,7 +72,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "syllabrary",
     "integrations",
-    # Campus single sign-on (see config/sso.py and docs/single-sign-on.md).
+    # Single sign-on (see config/sso.py and docs/single-sign-on.md).
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
@@ -171,7 +171,7 @@ if DJANGO_BEHIND_HTTPS_PROXY:
 # raise it to a year (31536000) once everything works.
 SECURE_SSL_REDIRECT = env_bool("DJANGO_SSL_REDIRECT", False)
 SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "0"))
-# Only when every site under this hostname is HTTPS-only (ask campus IT).
+# Only when every site under this hostname is HTTPS-only (ask IT staff).
 SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool("DJANGO_HSTS_INCLUDE_SUBDOMAINS", False)
 SECURE_HSTS_PRELOAD = env_bool("DJANGO_HSTS_PRELOAD", False)
 # Cookies only over HTTPS whenever the site is served over HTTPS.
@@ -266,7 +266,7 @@ LOGIN_LOCKOUT_MINUTES = int(os.environ.get("LOGIN_LOCKOUT_MINUTES", "15"))
 TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "1"))
 
 # --- Email and health alerts ------------------------------------------------
-# Outgoing email goes through your campus mail relay (SMTP). Ask IT for the
+# Outgoing email goes through your institution's mail relay (SMTP). Ask IT for the
 # relay's name and port, a sender address, and to allow this server to send
 # through it. Leave EMAIL_HOST empty and Syllabrary sends no email: health
 # problems still show on the Site check page and in the log.
@@ -305,7 +305,7 @@ DOCS_URL = os.environ.get("SYLLABRARY_DOCS_URL", "https://mrothlis.github.io/syl
 # Most settings below (not addresses, folders or secrets) can also be changed by
 # an administrator on the Connections page (/manage/connections/), which stores
 # the new value in the database. See docs/connections.md.
-# Where the schedule comes from: sql (read-only views campus IT provides), banner_ssb (Banner 9
+# Where the schedule comes from: sql (read-only views IT staff provide), banner_ssb (Banner 9
 # public class search), csv (files in SIS_CSV_DIR, or uploaded on the Import schedule page) or an
 # add-on adapter. The default, csv, needs no connection, so a new install can start with uploads.
 SIS_ADAPTER = os.environ.get("SIS_ADAPTER", "csv")
@@ -344,8 +344,8 @@ SIS_DESCRIPTION_REFRESH_DAYS = int(os.environ.get("SIS_DESCRIPTION_REFRESH_DAYS"
 SIS_DESCRIPTION_REFRESH_PER_RUN = int(os.environ.get("SIS_DESCRIPTION_REFRESH_PER_RUN", "50"))
 
 # --- Instructor directory ----------------------------------------------------
-# Campus IT's authoritative table of instructors: ID, email, and the value campus
-# sign-in sends. Refreshed at the end of every sync_sis (or by sync_directory).
+# The IT department's authoritative table of instructors: ID, email, and the value single
+# sign-on sends. Refreshed at the end of every sync_sis (or by sync_directory).
 # Empty INSTRUCTOR_DIRECTORY_SOURCE turns it off. See docs/instructor-directory.md.
 INSTRUCTOR_DIRECTORY_SOURCE = os.environ.get("INSTRUCTOR_DIRECTORY_SOURCE", "")  # csv, json or sql
 # false stops the automatic refresh after each sync (the people already read stay).
@@ -366,7 +366,7 @@ INSTRUCTOR_DIRECTORY_COLUMN_SSO_ID = os.environ.get("INSTRUCTOR_DIRECTORY_COLUMN
 INSTRUCTOR_DIRECTORY_COLUMN_FIRST_NAME = os.environ.get("INSTRUCTOR_DIRECTORY_COLUMN_FIRST_NAME", "first_name")
 INSTRUCTOR_DIRECTORY_COLUMN_LAST_NAME = os.environ.get("INSTRUCTOR_DIRECTORY_COLUMN_LAST_NAME", "last_name")
 INSTRUCTOR_DIRECTORY_COLUMN_NAME = os.environ.get("INSTRUCTOR_DIRECTORY_COLUMN_NAME", "name")
-# Which campus sign-in value the sso_id column holds: uid (the stable ID sign-in
+# Which single sign-on value the sso_id column holds: uid (the stable ID sign-in
 # uses: SAML NameID or SSO_ATTR_UID, OIDC sub), email, employee_id, or the name
 # of any other SAML attribute or OIDC claim.
 INSTRUCTOR_DIRECTORY_SSO_VALUE = os.environ.get("INSTRUCTOR_DIRECTORY_SSO_VALUE", "uid")
@@ -381,7 +381,7 @@ INSTRUCTOR_DIRECTORY_UPDATE_EMAILS = env_bool("INSTRUCTOR_DIRECTORY_UPDATE_EMAIL
 # sync_sis (or by sync_departments) and only fills gaps: choices made on the
 # Departments page always win. See docs/departments.md.
 #   sis  (default) the SIS course catalog, e.g. Banner class search; nothing to set up
-#   csv, json or sql  campus IT's official table, set up like the instructor directory
+#   csv, json or sql  the IT department's official table, set up like the instructor directory
 #   off  departments are managed by hand only
 DEPARTMENT_SOURCE = os.environ.get("DEPARTMENT_SOURCE", "sis")
 DEPARTMENT_SOURCE_LOCATION = os.environ.get("DEPARTMENT_SOURCE_LOCATION", "")
@@ -394,7 +394,7 @@ DEPARTMENT_SOURCE_COLUMN_COURSE_NUMBER = os.environ.get("DEPARTMENT_SOURCE_COLUM
 DEPARTMENT_SOURCE_COLUMN_DEPARTMENT = os.environ.get("DEPARTMENT_SOURCE_COLUMN_DEPARTMENT", "department")
 DEPARTMENT_SOURCE_COLUMN_COLLEGE = os.environ.get("DEPARTMENT_SOURCE_COLUMN_COLLEGE", "college")
 
-# --- Campus single sign-on ---------------------------------------------------
+# --- Single sign-on ---------------------------------------------------
 # SSO_PROTOCOL=saml or oidc turns it on; LOCAL_LOGIN=admins-only then limits
 # username/password sign-in to superuser (break-glass) accounts. Every other
 # SSO_* setting is described in config/sso.py and docs/single-sign-on.md.
@@ -404,7 +404,7 @@ globals().update(_sso.build())
 if SSO_PROTOCOL == "saml":  # noqa: F821 (set by the line above)
     INSTALLED_APPS.append("allauth.socialaccount.providers.saml")
 
-# django-allauth is used only for campus sign-in: no sign-up, password reset or
+# django-allauth is used only for single sign-on: no sign-up, password reset or
 # email confirmation pages of its own. Syllabrary matches and creates accounts
 # itself (syllabrary/sso.py), so allauth's sign-up form is never shown.
 SOCIALACCOUNT_ADAPTER = "syllabrary.sso.SocialAccountAdapter"

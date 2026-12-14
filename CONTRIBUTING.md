@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. Syllabrary aims to stay small enough for a campus IT team
+Thanks for helping. Syllabrary aims to stay small enough for an IT team
 to install and maintain. Everyone taking part agrees to the
 [code of conduct](CODE_OF_CONDUCT.md). How decisions are made is in
 [GOVERNANCE.md](GOVERNANCE.md); where to ask questions is in
@@ -103,7 +103,7 @@ The lock is a universal lock compiled from Python 3.10 up, so it also covers
 Python 3.10 (Ubuntu 22.04, used by the Linux service install) up to the
 3.12 in the Docker image; CI tests on both and checks the lock with the same command.
 
-New dependencies need a good reason: each one is something campus IT may
+New dependencies need a good reason: each one is something IT staff may
 have to review.
 
 ## Documentation
@@ -141,7 +141,7 @@ set `version` in `pyproject.toml`, merge, then tag the merge commit
 from the tag with the same notes. Add the new version's compare link at the
 bottom of CHANGELOG.md.
 
-Attach the software bill of materials (SBOM) to the release, so campus IT
+Attach the software bill of materials (SBOM) to the release, so IT staff
 can see every package the release runs with. CI makes it on every run: open
 the CI run for the tagged commit (the **Actions** tab), download the `sbom`
 artifact, unzip it, and add `syllabrary-sbom.cdx.json` to the release's

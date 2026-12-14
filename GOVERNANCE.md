@@ -41,7 +41,7 @@ license needs the agreement of every maintainer.
 
 The project especially wants co-maintainers from colleges that run
 Syllabrary, so that it is not dependent on one person and so that decisions
-reflect real campuses. A person (individually, or on behalf of their
+reflect real institutions. A person (individually, or on behalf of their
 institution) can become a maintainer after they have:
 
 1. contributed for a while: reviewed pull requests, answered issues,

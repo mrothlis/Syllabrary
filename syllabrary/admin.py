@@ -539,10 +539,10 @@ class DepartmentRefreshAdmin(admin.ModelAdmin):
         return False
 
 
-# Campus sign-in is configured in .env (config/sso.py), not in the admin, and
+# Single sign-on is configured in .env (config/sso.py), not in the admin, and
 # Syllabrary keeps no tokens or extra email addresses: hide those allauth pages.
 # "Social accounts" stays while single sign-on is on, so administrators can see
-# whose campus identity is linked to which account.
+# whose institutional identity is linked to which account.
 def _hide_allauth_admin():
     # Import allauth's admin modules now (they would load after this one) so
     # their registrations exist to remove; Python won't run them twice.
@@ -554,7 +554,7 @@ def _hide_allauth_admin():
 
     hidden = [EmailAddress, SocialApp, SocialToken]
     if not settings.SSO_ENABLED:
-        hidden.append(SocialAccount)  # nothing to show until campus sign-in is on
+        hidden.append(SocialAccount)  # nothing to show until single sign-on is on
     for model in hidden:
         if admin.site.is_registered(model):
             admin.site.unregister(model)
@@ -626,7 +626,7 @@ class HealthAlertAdmin(admin.ModelAdmin):
 
 @admin.register(DirectoryPerson)
 class DirectoryPersonAdmin(admin.ModelAdmin):
-    """The instructor directory as last read. Read-only: campus IT's table is the place to change it."""
+    """The instructor directory as last read. Read-only: the IT department's table is the place to change it."""
 
     list_display = ["institution_id", "display_name", "email", "sso_id", "active", "last_seen"]
     list_filter = ["active"]

@@ -1,7 +1,7 @@
 # Guide screenshots
 
 The pictures in [../feature-guide.md](../feature-guide.md) come from a
-fictional campus, Example University, built by `seed.py`. Every name, course,
+fictional institution, Example University, built by `seed.py`. Every name, course,
 email address and policy in it is made up. Never take guide screenshots from a
 real install.
 
@@ -21,7 +21,7 @@ reference the file from the guide.
 The LMS pictures come from real LTI 1.3 launches against the simulated LMS used
 in the tests (`tests/test_lti.py`), so they need no LMS.
 
-## Using the fictional campus for a live demo
+## Using the fictional institution for a live demo
 
 `seed.py` also makes a good demo database on your own computer:
 

@@ -163,11 +163,11 @@ def test_sign_in_settings_need_a_superuser(client):
     assert "Only a superuser can change these" in body
     response = client.post(
         reverse("syllabrary:connection", args=["sso"]),
-        {"action": "save", "SSO_BUTTON_LABEL": "Campus sign-in", "SSO_ADMIN_GROUPS": "everyone"},
+        {"action": "save", "SSO_BUTTON_LABEL": "Single sign-on", "SSO_ADMIN_GROUPS": "everyone"},
     )
     assert response.status_code == 302  # only the button label is offered
     assert connection_settings.value("SSO_ADMIN_GROUPS") == []
-    assert connection_settings.value("SSO_BUTTON_LABEL") == "Campus sign-in"
+    assert connection_settings.value("SSO_BUTTON_LABEL") == "Single sign-on"
     ConnectionSetting.objects.create(name="SSO_ADMIN_GROUPS", value=["staff"])
     response = client.post(
         reverse("syllabrary:connection", args=["sso"]), {"action": "reset", "name": "SSO_ADMIN_GROUPS"}
@@ -367,7 +367,7 @@ def test_data_map_shows_fields_and_follows_settings(root_client, settings):
     body = root_client.get(reverse("syllabrary:data_map") + "?record=course").content.decode()
     assert "getCourseDescription" in body and "courseReferenceNumber" not in body
     body = root_client.get(reverse("syllabrary:data_map") + "?connection=sso").content.decode()
-    assert "Campus sign-in" in body and "getCourseDescription" not in body
+    assert "Single sign-on" in body and "getCourseDescription" not in body
 
     rows = datamap.rows_for_csv()
     assert rows[0] == ["system", "from", "how", "to", "note", "setting"] and len(rows) > 20

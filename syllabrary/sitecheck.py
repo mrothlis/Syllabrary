@@ -249,13 +249,13 @@ def sso() -> Check:
         extra = " Only superusers can use a password." if settings.LOCAL_LOGIN == "admins-only" else ""
         return Check(
             "sso",
-            "Campus single sign-on",
+            "Single sign-on",
             OK,
             f"On ({settings.SSO_PROTOCOL.upper()}).{extra}",
         )
     return Check(
         "sso",
-        "Campus single sign-on",
+        "Single sign-on",
         INFO,
         "Off. People sign in with Syllabrary usernames and passwords.",
     )
@@ -376,7 +376,7 @@ def email() -> Check:
             "email",
             title,
             WARN,
-            "Not set up, so nobody is emailed about problems. Set EMAIL_HOST to your campus mail relay.",
+            "Not set up, so nobody is emailed about problems. Set EMAIL_HOST to your institution's mail relay.",
         )
     if not mail.sender_set():
         return Check(

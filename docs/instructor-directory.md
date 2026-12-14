@@ -1,21 +1,21 @@
 # Instructor directory
 
-The instructor directory is a table campus IT gives Syllabrary. It has one row
+The instructor directory is a table IT staff give Syllabrary. It has one row
 per instructor with three things in it: the ID your student information system
-(SIS) uses for them, their email address, and the ID campus sign-in sends when
+(SIS) uses for them, their email address, and the ID single sign-on sends when
 they sign in. Syllabrary reads it live, straight from IT's database view or
 web address, after every nightly schedule sync, so it stays current with no
 files to send. It uses the table to connect each person who signs in to their
 own courses. A CSV file is the fallback, for when IT can't offer a direct
 connection.
 
-**Who this page is for:** the Syllabrary administrator, and the campus IT staff
-who look after the SIS and campus sign-in. Each step says who does it.
+**Who this page is for:** the Syllabrary administrator, and the IT staff
+who look after the SIS and single sign-on. Each step says who does it.
 
 ## Contents
 
 - [Do you need it?](#do-you-need-it)
-- [Step 1. Send the request to campus IT](#step-1-send-the-request-to-campus-it)
+- [Step 1. Send the request to IT staff](#step-1-send-the-request-to-your-it-department)
 - [Step 2. IT builds the table](#step-2-it-builds-the-table)
 - [Step 3. Put the settings in Syllabrary](#step-3-put-the-settings-in-syllabrary)
 - [Step 4. Test it](#step-4-test-it)
@@ -33,33 +33,33 @@ public class search shows instructor names, but shows emails for only some
 instructors, and its instructor IDs change every time it is read, so they
 aren't real IDs.
 
-Without a directory, campus sign-in finds an instructor's courses only if the
-schedule has the same email address that campus sign-in sends. With a
-directory, Syllabrary can also find them through the ID campus sign-in sends
+Without a directory, single sign-on finds an instructor's courses only if the
+schedule has the same email address that single sign-on sends. With a
+directory, Syllabrary can also find them through the ID single sign-on sends
 or their SIS ID, even when the schedule has no email or a different one.
 
-**Set it up if** you use [campus single sign-on](single-sign-on.md) and your
-schedule doesn't have every instructor's campus email. If your schedule
-already has real SIS IDs and campus emails for everyone (for example from a
+**Set it up if** you use [single sign-on](single-sign-on.md) and your
+schedule doesn't have every instructor's institutional email. If your schedule
+already has real SIS IDs and institutional emails for everyone (for example from a
 [database view of the schedule](sis-adapters.md#read-only-database-views-sql)),
 you can skip it.
 
 It is optional. With no directory, everything else works as before.
 
-## Step 1. Send the request to campus IT
+## Step 1. Send the request to your IT department
 
 *Who: the Syllabrary administrator.*
 
 Copy this, replace `syllabus.example.edu` with your Syllabrary address, and
-send it to campus IT the way they ask (ticket, form or email). It usually goes
+send it to IT staff the way they ask (ticket, form or email). It usually goes
 to two teams: the people who run the SIS (Banner, Colleague, PeopleSoft and so
-on), and the identity team who run campus sign-in.
+on), and the identity team who run single sign-on.
 
 > **Subject: Instructor directory feed for Syllabrary (syllabus library)**
 >
 > Syllabrary, our syllabus library at https://syllabus.example.edu, needs a
 > read-only list of instructors so that each instructor who signs in with
-> their campus account gets their own courses.
+> their institutional account gets their own courses.
 >
 > **What we need:** one row per instructor (anyone who might teach a course;
 > all faculty and staff is fine), with these columns:
@@ -67,8 +67,8 @@ on), and the identity team who run campus sign-in.
 > | Column | Required? | What it holds |
 > |---|---|---|
 > | `instructor_id` | Required | The person's ID in the SIS (in Banner, the Banner ID such as `900123456`, not the PIDM). |
-> | `email` | Required unless `sso_id` is given | Their campus email address. |
-> | `sso_id` | Recommended | The value campus sign-in sends to Syllabrary for this person. See below. |
+> | `email` | Required unless `sso_id` is given | Their institutional email address. |
+> | `sso_id` | Recommended | The value single sign-on sends to Syllabrary for this person. See below. |
 > | `first_name`, `last_name` | Recommended | Their name, to help match people the schedule lists by name only. |
 >
 > No other personal data, please: no birth dates, no SSNs, nothing about
@@ -103,7 +103,7 @@ they will put in `sso_id`, so you can set
 
 ## Step 2. IT builds the table
 
-*Who: campus IT.*
+*Who: IT staff.*
 
 A database view is best, then a web address; a CSV file is the fallback. The
 column names can be different from the ones
@@ -117,11 +117,11 @@ refuses any statement that isn't a single `SELECT`, and rolls back after
 reading. Still, give it an account that can read only this view.
 
 **Example for Banner (Oracle).** This is an example to adapt, not a tested
-view for your campus. Check each table, column and code with your Banner
-team, especially the email type code, which differs between campuses.
+view for your institution. Check each table, column and code with your Banner
+team, especially the email type code, which differs between institutions.
 
 ```sql
--- EXAMPLE ONLY. Adapt the email code ('CAMP') and the term ('202401') to your campus.
+-- EXAMPLE ONLY. Adapt the email code ('CAMP') and the term ('202401') to your institution.
 CREATE OR REPLACE VIEW syllabrary_instructor_directory AS
 SELECT s.spriden_id         AS instructor_id,
        LOWER(e.goremal_email_address) AS email,
@@ -131,7 +131,7 @@ SELECT s.spriden_id         AS instructor_id,
   FROM spriden s
   LEFT JOIN goremal e
          ON e.goremal_pidm = s.spriden_pidm
-        AND e.goremal_emal_code = 'CAMP'           -- your campus email type
+        AND e.goremal_emal_code = 'CAMP'           -- your institutional email type
         AND e.goremal_status_ind = 'A'
  WHERE s.spriden_change_ind IS NULL                -- current ID and name only
    AND s.spriden_entity_ind = 'P'
@@ -146,7 +146,7 @@ GRANT SELECT ON syllabrary_instructor_directory TO syllabrary_ro;
 
 If a person can have more than one active email of that type, keep one (for
 example add `AND e.goremal_preferred_ind = 'Y'`), because each instructor ID
-may appear only once. If campus sign-in sends a login name that lives outside
+may appear only once. If single sign-on sends a login name that lives outside
 Banner (for example in Active Directory), IT may need to add it from there,
 or release the Banner ID to Syllabrary at sign-in instead and leave `sso_id`
 out.
@@ -261,13 +261,13 @@ INSTRUCTOR_DIRECTORY_COLUMN_SSO_ID=USERNAME
 ```
 
 **Say what the sign-in ID column holds,** so Syllabrary compares it with the
-right thing from campus sign-in:
+right thing from single sign-on:
 
 | What IT put in `sso_id` | Setting |
 |---|---|
-| The ID campus sign-in uses for the person (SAML NameID or the `SSO_ATTR_UID` attribute; OpenID Connect `sub`) | `INSTRUCTOR_DIRECTORY_SSO_VALUE=uid` (the default) |
-| The email address campus sign-in sends | `INSTRUCTOR_DIRECTORY_SSO_VALUE=email` |
-| The employee or SIS ID campus sign-in sends | `INSTRUCTOR_DIRECTORY_SSO_VALUE=employee_id` |
+| The ID single sign-on uses for the person (SAML NameID or the `SSO_ATTR_UID` attribute; OpenID Connect `sub`) | `INSTRUCTOR_DIRECTORY_SSO_VALUE=uid` (the default) |
+| The email address single sign-on sends | `INSTRUCTOR_DIRECTORY_SSO_VALUE=email` |
+| The employee or SIS ID single sign-on sends | `INSTRUCTOR_DIRECTORY_SSO_VALUE=employee_id` |
 | Some other attribute or claim | its name, for example `INSTRUCTOR_DIRECTORY_SSO_VALUE=urn:oid:0.9.2342.19200300.100.1.1` |
 
 Save the file and restart Syllabrary (Docker: `sudo ./syllabrary.sh restart`).
@@ -356,7 +356,7 @@ nobody is marked as having left, and the refresh shows a warning. Run
 
 **At sign-in** ([single sign-on](single-sign-on.md#how-people-are-matched-to-their-courses)),
 Syllabrary looks for the directory row whose sign-in ID matches, then whose
-instructor ID matches the employee ID campus sign-in sends, then whose email
+instructor ID matches the employee ID single sign-on sends, then whose email
 matches. A value that matches two rows is not used. The instructor matched to
 that row gets the account.
 
@@ -376,7 +376,7 @@ that row gets the account.
 | `INSTRUCTOR_DIRECTORY_COLUMN_FIRST_NAME` | `first_name` | The column with the first name. |
 | `INSTRUCTOR_DIRECTORY_COLUMN_LAST_NAME` | `last_name` | The column with the last name. |
 | `INSTRUCTOR_DIRECTORY_COLUMN_NAME` | `name` | Optional: a column with the whole name, if there are no first and last name columns. |
-| `INSTRUCTOR_DIRECTORY_SSO_VALUE` | `uid` | Which campus sign-in value the sign-in ID column holds: `uid`, `email`, `employee_id`, or an attribute or claim name. |
+| `INSTRUCTOR_DIRECTORY_SSO_VALUE` | `uid` | Which single sign-on value the sign-in ID column holds: `uid`, `email`, `employee_id`, or an attribute or claim name. |
 | `INSTRUCTOR_DIRECTORY_MATCH_BY_NAME` | `true` | Match by name when nothing better is available and the name is unique on both sides. |
 | `INSTRUCTOR_DIRECTORY_UPDATE_EMAILS` | `true` | Give matched instructors the directory's email address. |
 
@@ -404,7 +404,7 @@ servers, or a view name that needs its schema in front.
 
 **Someone signs in and sees no courses**: open the directory page. If they are
 under **Instructors to match**, match them. If they are matched, check with
-IT that their `sso_id` is exactly what campus sign-in sends; the audit trail
+IT that their `sso_id` is exactly what single sign-on sends; the audit trail
 event `auth.sso_account_created` with their email means sign-in didn't find
 them and made a new account.
 
@@ -420,5 +420,5 @@ column settings above.
 An **Ellucian Ethos** source is planned. It would read Ethos Integration's
 `persons` resource (credentials for the Banner ID, emails, and usernames) for
 the people in `section-instructors`. It needs an Ethos application and key
-from campus IT and testing against a real tenant, so until then use a
+from IT staff and testing against a real tenant, so until then use a
 database view or a web address (or, as a fallback, a CSV file).

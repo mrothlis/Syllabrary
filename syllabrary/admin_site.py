@@ -41,7 +41,7 @@ GROUPS = [
             ("auth", "User", None),
             ("auth", "Group", None),
             ("syllabrary", "AccessGrant", None),
-            ("socialaccount", "SocialAccount", "Campus sign-in links"),
+            ("socialaccount", "SocialAccount", "Single sign-on links"),
         ],
     ),
     (

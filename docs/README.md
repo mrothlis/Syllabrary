@@ -13,8 +13,8 @@ Read in this order, stopping when you have what you need.
 | If you are… | Read first | Then |
 |---|---|---|
 | **1. Deciding whether to adopt it** (provost, registrar, dean, CIO) | [For decision makers](adopting.md): what it does and stores, hosting, staff time, support, a pilot plan and the offices to involve | The [feature tour](feature-guide.md), [security and privacy](security.md) and the [accessibility report (draft)](accessibility.md) |
-| **2. Installing it** (campus IT, or whoever runs the server) | [Install Syllabrary: choose your setup](INSTALL.md), then one install guide from top to bottom | [Set up Syllabrary for your campus](install/set-up.md) |
-| **3. Running it** (the Syllabrary administrator) | [Set up Syllabrary for your campus](install/set-up.md) | [Administration and configuration reference](admin-reference.md), with [every setting](admin-reference.md#4-settings-reference) |
+| **2. Installing it** (IT staff, or whoever runs the server) | [Install Syllabrary: choose your setup](INSTALL.md), then one install guide from top to bottom | [Set up Syllabrary for your institution](install/set-up.md) |
+| **3. Running it** (the Syllabrary administrator) | [Set up Syllabrary for your institution](install/set-up.md) | [Administration and configuration reference](admin-reference.md), with [every setting](admin-reference.md#4-settings-reference) |
 | **4. Teaching with it** (faculty, chairs, department staff) | The [feature tour](feature-guide.md): every screen, with screenshots | [Who can work on a syllabus](access.md), [versions](versions.md) |
 | **5. Changing the code** (developers) | [Architecture](architecture.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) | [Course schedule adapters](sis-adapters.md#writing-your-own-adapter) |
 
@@ -33,17 +33,17 @@ with fictional data, in about 20 minutes.
 | Guide | For | What it covers |
 |---|---|---|
 | **[Choose your setup](INSTALL.md)** | Whoever sets up the server | Pick where it runs and which database, then follow one guide from top to bottom. |
-| [Linux server with Docker](install/linux-docker.md) (recommended) | Any Linux VM, on campus or in any cloud | Every step from an empty server to a live site: HTTPS, first login, schedule, faculty logins, LMS links, backups, updates, troubleshooting, removal. Also trying it on your own Windows or Mac computer. |
+| [Linux server with Docker](install/linux-docker.md) (recommended) | Any Linux VM, on premises or in any cloud | Every step from an empty server to a live site: HTTPS, first login, schedule, faculty logins, LMS links, backups, updates, troubleshooting, removal. Also trying it on your own Windows or Mac computer. |
 | [Linux server without Docker](install/linux-service.md) | Linux where Docker isn't allowed | Python, systemd and nginx, set up by one script. |
 | [Windows Server with IIS](install/windows-iis.md) | Windows shops | IIS, HttpPlatformHandler and an install script. |
-| [Azure](install/azure.md), [AWS](install/aws.md), [Google Cloud](install/google-cloud.md) | Campuses that use these clouds | A VM with the Linux guide, or the cloud's own container service with its managed database. |
+| [Azure](install/azure.md), [AWS](install/aws.md), [Google Cloud](install/google-cloud.md) | Institutions that use these clouds | A VM with the Linux guide, or the cloud's own container service with its managed database. |
 | [Databases](install/databases.md) | Using PostgreSQL, SQL Server, Azure SQL, MySQL or MariaDB that IT runs | Connection addresses, what to ask the database team, drivers. |
 
 ## Setting up and running
 
 | Guide | What it covers |
 |---|---|
-| [Set up Syllabrary for your campus](install/set-up.md) | After any install: branding, template, schedule, faculty logins, LMS links, sign-on and the go-live checklist. |
+| [Set up Syllabrary for your institution](install/set-up.md) | After any install: branding, template, schedule, faculty logins, LMS links, sign-on and the go-live checklist. |
 | [Administration and configuration reference](admin-reference.md) | How the pieces fit, **every setting**, your own container platform or web server, branding, templates, departments, scheduled jobs, backups, upgrades, monitoring, security and go-live checklists. |
 | [Templates and shared sections](templates.md) | Building the syllabus template, locked policy text, college and department wording. |
 | [Importing existing syllabi](importing.md) | Turning a folder of Word and PDF syllabi into drafts. |
@@ -51,15 +51,15 @@ with fictional data, in about 20 minutes.
 | [Site check, email and health alerts](site-health.md) | The Site check page (green, yellow or red for each setting and job), setting up email with your IT department, and the hourly job that emails administrators when a sync or backup fails or the certificate is about to expire. |
 | [Start a new term](new-term.md) | The checklist administrators work through each term, with the live status of each step. |
 
-## Connecting campus systems
+## Connecting institutional systems
 
 | Guide | What it covers |
 |---|---|
 | [Course schedule (SIS) adapters](sis-adapters.md) | Connecting the schedule live: read-only views of any SIS (with the request for IT and an example Banner view), Banner 9 class search; the schedule columns; CSV files as the fallback; Ethos (planned); and writing your own adapter. |
 | [LMS links and LTI 1.3](lms-lti.md) | Plain section links, and registering Syllabrary in D2L Brightspace, Canvas, Moodle, Blackboard or Sakai, with a way to rehearse on a free test platform. |
-| [Campus single sign-on](single-sign-on.md) | Letting faculty sign in with their campus account (SAML 2.0 or OpenID Connect): the request to send your identity team, settings for Shibboleth, ADFS, Entra ID, Okta and Google, roles, troubleshooting. |
-| [Instructor emails](instructor-emails.md) | Adding campus emails when the schedule doesn't include them. |
-| [Instructor directory](instructor-directory.md) | A table from campus IT (best a read-only database view or web address; a CSV file as the fallback) that matches each instructor's SIS ID, email and sign-in ID, refreshed with every sync. |
+| [Single sign-on](single-sign-on.md) | Letting faculty sign in with their institutional account (SAML 2.0 or OpenID Connect): the request to send your identity team, settings for Shibboleth, ADFS, Entra ID, Okta and Google, roles, troubleshooting. |
+| [Instructor emails](instructor-emails.md) | Adding institutional emails when the schedule doesn't include them. |
+| [Instructor directory](instructor-directory.md) | A table from IT staff (best a read-only database view or web address; a CSV file as the fallback) that matches each instructor's SIS ID, email and sign-in ID, refreshed with every sync. |
 
 ## Using it
 

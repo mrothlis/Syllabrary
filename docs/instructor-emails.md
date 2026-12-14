@@ -9,9 +9,9 @@ emails help in two ways:
 - When you add single sign-on later, emails are how accounts are matched.
 
 This page is for a one-time import. To keep emails right automatically, ask
-campus IT for the [instructor directory](instructor-directory.md) instead: a
-table Syllabrary reads after every schedule sync, which also matches campus
-sign-in.
+IT staff for the [instructor directory](instructor-directory.md) instead: a
+table Syllabrary reads after every schedule sync, which also matches single
+sign-on.
 
 Emails are not shown on public pages unless you turn on **Show instructor
 emails publicly** in Admin, Site settings, or an instructor chooses to show
@@ -20,10 +20,10 @@ theirs on their CV page.
 ## 1. Get a list
 
 The best source is an export from your HR or IT office, or from the SIS
-itself, with each instructor's SIS ID and campus email. A list by name also
+itself, with each instructor's SIS ID and institutional email. A list by name also
 works if you have no IDs.
 
-If you copy addresses from your campus's public online directory instead,
+If you copy addresses from your institution's public online directory instead,
 check your institution's rules for reusing directory information first, and
 keep the copy only as long as you need it.
 

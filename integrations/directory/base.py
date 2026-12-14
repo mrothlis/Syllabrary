@@ -1,4 +1,4 @@
-"""The instructor directory: campus IT's table of who each instructor is.
+"""The instructor directory: the IT department's table of who each instructor is.
 
 A *source* reads the table and returns one :class:`DirectoryRow` per person.
 Sources only read; :mod:`syllabrary.directory` saves the rows and matches
@@ -74,7 +74,7 @@ def check_columns(keys: list, where: str) -> dict[str, str]:
     if not any(names[f].lower() in lookup for f in ("email", "sso_id")):
         raise DirectoryError(
             f"The {where} has neither an email column ({names['email']}) nor a sign-in ID column "
-            f"({names['sso_id']}), so it can't help match campus sign-in. Its columns are: {listed}. "
+            f"({names['sso_id']}), so it can't help match single sign-on. Its columns are: {listed}. "
             "Check the INSTRUCTOR_DIRECTORY_COLUMN_* settings."
         )
     return lookup

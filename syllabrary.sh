@@ -325,7 +325,7 @@ DJANGO_DEBUG=false
 POSTGRES_PASSWORD=$dbpass
 DATABASE_URL=postgres://syllabrary:$dbpass@db:5432/syllabrary
 
-# --- Campus ---
+# --- Institution ---
 TIME_ZONE=$tz
 
 # --- Course schedule and other settings ---
@@ -743,7 +743,7 @@ print(get_user_model().objects.filter(is_superuser=True).count(), SyllabusTempla
       if [ "$code" = "200" ] && [ "$(env_get HTTPS_MODE)" = "test-certificate" ]; then
         ok "https://$host works (test certificate: browsers will show a warning)"
       elif [ "$code" = "200" ] && [ "$(env_get HTTPS_MODE)" = "own-certificate" ]; then
-        note "https://$host works, but this server doesn't trust its certificate. That's fine if your campus uses its own certificate authority; otherwise make sure certificate.pem includes the intermediate certificates."
+        note "https://$host works, but this server doesn't trust its certificate. That's fine if your institution uses its own certificate authority; otherwise make sure certificate.pem includes the intermediate certificates."
       elif [ "$code" = "200" ]; then
         bad "https://$host answers, but its certificate isn't trusted yet. See: sudo ./syllabrary.sh logs caddy"
       else

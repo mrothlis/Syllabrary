@@ -40,6 +40,13 @@ needs action from whoever runs Syllabrary, so read those notes before upgrading.
   system: privacy is described for FERPA, the GDPR and similar laws, the
   security questionnaire appendix serves the HECVAT and others, and spelling
   is consistently American English.
+- The app and documentation no longer say "campus": "campus sign-in" is now
+  "single sign-on", "campus IT" is "IT staff" or "your IT department", and
+  "campus account" is "institutional account". The default sign-in button
+  label is now "Sign in with your institutional account" (set
+  `SSO_BUTTON_LABEL` to keep your own). Single sign-on addresses
+  (`/sso/saml/campus/...`, `/sso/oidc/campus/...`) are unchanged, so
+  identity provider registrations keep working.
 
 ### Removed
 

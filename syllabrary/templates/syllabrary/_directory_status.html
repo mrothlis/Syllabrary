@@ -2,7 +2,7 @@
 <section aria-labelledby="directory-heading" class="sync-block">
   <h2 id="directory-heading">Instructor directory</h2>
   {% if not directory.on %}
-  <p>Not set up. The instructor directory is a table campus IT provides with each instructor's ID, email and the ID campus sign-in sends. It lets Syllabrary connect the right person to the right courses at sign-in.{% if not on_directory_page %} <a href="{% url 'syllabrary:instructor_directory' %}">What IT needs to provide</a>.{% endif %}</p>
+  <p>Not set up. The instructor directory is a table IT staff provide with each instructor's ID, email and the ID single sign-on sends. It lets Syllabrary connect the right person to the right courses at sign-in.{% if not on_directory_page %} <a href="{% url 'syllabrary:instructor_directory' %}">What IT needs to provide</a>.{% endif %}</p>
   {% else %}
   {% if directory.problem %}<p class="message message-error" role="alert"><strong>Setting problem:</strong> {{ directory.problem }}</p>{% endif %}
   {% with last=directory.last %}

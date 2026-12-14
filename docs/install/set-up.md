@@ -1,4 +1,4 @@
-# Set up Syllabrary for your campus
+# Set up Syllabrary for your institution
 
 Do this once Syllabrary is running and you can open it in a browser, whichever
 install guide you followed. (The [Linux server with Docker](linux-docker.md)
@@ -13,7 +13,7 @@ guide has these same steps built in, with its own commands.)
 - [4. Give faculty their logins](#4-give-faculty-their-logins)
 - [5. Import existing syllabi (optional)](#5-import-existing-syllabi-optional)
 - [6. Link syllabi from your LMS](#6-link-syllabi-from-your-lms)
-- [7. Campus single sign-on](#7-campus-single-sign-on)
+- [7. Single sign-on](#7-single-sign-on)
 - [7a. Email and health alerts](#7a-email-and-health-alerts)
 - [8. Go-live checklist](#8-go-live-checklist)
 
@@ -90,12 +90,12 @@ All in the browser, in the admin (`/admin/`):
    the faculty Help page and quick start). Set **Name for a
    section ID** to what your students call a class section's number (leave
    `CRN` if you use Banner), and **Learning management system** to your
-   campus LMS. **Save**.
+   LMS. **Save**.
 2. **Syllabus template.** Choose **Syllabus templates**, then the starter.
    Rename, add or remove sections; mark sections **required**; put approved
    policy wording in **locked** sections so it appears on every syllabus.
-3. **Colleges and departments (optional).** Best is a live connection: campus
-   IT provides the official department table as a read-only view, read after
+3. **Colleges and departments (optional).** Best is a live connection: IT
+   staff provides the official department table as a read-only view, read after
    every schedule sync ([departments.md](../departments.md)). With Banner,
    departments and colleges also fill themselves in from the course catalog
    until then. To fix anything, open **Get started**, then **Departments**:
@@ -120,7 +120,7 @@ export or upload. CSV files are the fallback.
 
 | Way | Good for | Works on |
 |---|---|---|
-| [Read-only views of your SIS (recommended)](#read-only-views-of-your-sis-recommended) | Any SIS whose database campus IT can query (Banner, Colleague, PeopleSoft, Jenzabar and others) | Every setup |
+| [Read-only views of your SIS (recommended)](#read-only-views-of-your-sis-recommended) | Any SIS whose database IT staff can query (Banner, Colleague, PeopleSoft, Jenzabar and others) | Every setup |
 | [Banner 9 public class search](#banner-9-public-class-search) | Ellucian Banner 9, with no database account needed | Every setup |
 | [Fallback: files in a folder, synced nightly](#fallback-files-in-a-folder-synced-nightly) | An SIS with no direct connection possible | Servers (Linux, Windows) |
 | [Fallback: upload files in the browser](#fallback-upload-files-in-the-browser) | A pilot before any connection exists, or a one-off fix | Every setup |
@@ -131,7 +131,7 @@ All four use the same columns, listed in
 ### Read-only views of your SIS (recommended)
 
 1. Send the team that runs your SIS the ready-made request in
-   [sis-adapters.md, Step 1](../sis-adapters.md#step-1-send-the-request-to-campus-it).
+   [sis-adapters.md, Step 1](../sis-adapters.md#step-1-send-the-request-to-your-it-department).
    It asks for two read-only views, `syllabrary_terms` and
    `syllabrary_sections`, and an account that can read only those; the same
    page has an example Banner view for them.
@@ -235,8 +235,8 @@ Banner first.**
    without departments.
 
 Banner's public search usually shows an email for only some instructors (on
-one campus, 66 of 400). Ask IT for the
-[instructor directory](#the-instructor-directory-recommended-with-campus-sign-in),
+one institution, 66 of 400). Ask IT for the
+[instructor directory](#the-instructor-directory-recommended-with-single-sign-on),
 or add them once (step 4 below), before creating faculty logins.
 
 ### Fallback: files in a folder, synced nightly
@@ -287,13 +287,13 @@ if they really were canceled.
 
 ## 4. Give faculty their logins
 
-With [single sign-on](#7-campus-single-sign-on), faculty sign in with their
-campus account and you can skip most of this. Otherwise:
+With [single sign-on](#7-single-sign-on), faculty sign in with their
+institutional account and you can skip most of this. Otherwise:
 
 1. **Emails.** Logins are named after each instructor's email. If your
    schedule had no emails, the best fix is the
-   [instructor directory](#the-instructor-directory-recommended-with-campus-sign-in)
-   from campus IT, read live after every sync. As a one-off fallback, import
+   [instructor directory](#the-instructor-directory-recommended-with-single-sign-on)
+   from IT staff, read live after every sync. As a one-off fallback, import
    them from a CSV with the columns `external_id,name,email`
    ([instructor-emails.md](../instructor-emails.md)):
 
@@ -336,9 +336,9 @@ the project's GitHub page).
    editor. Open **LMS setup** in the top menu and follow
    [lms-lti.md](../lms-lti.md). LTI needs HTTPS.
 
-## 7. Campus single sign-on
+## 7. Single sign-on
 
-Syllabrary signs people in with your campus account system using SAML 2.0
+Syllabrary signs people in with your institutional account system using SAML 2.0
 (Shibboleth, InCommon, ADFS, Entra ID) or OpenID Connect (Microsoft Entra
 ID, Okta, Google). **[Single sign-on](../single-sign-on.md)** lists every
 setting, the request to send your identity team, and notes for each
@@ -360,12 +360,12 @@ Things that differ by setup:
 - **Secrets** such as the OpenID Connect client secret go in `.env` on a
   server, or in your cloud's secret store (each cloud guide shows how).
 
-### The instructor directory (recommended with campus sign-in)
+### The instructor directory (recommended with single sign-on)
 
-If your schedule doesn't have every instructor's campus email (Banner's
-public class search often doesn't), ask campus IT for the **instructor
-directory**: a table of each instructor's SIS ID, email, and the ID campus
-sign-in sends, best as a read-only database view or a web address that
+If your schedule doesn't have every instructor's institutional email (Banner's
+public class search often doesn't), ask IT staff for the **instructor
+directory**: a table of each instructor's SIS ID, email, and the ID single
+sign-on sends, best as a read-only database view or a web address that
 Syllabrary reads directly (a nightly CSV file is the fallback). Syllabrary reads it after every schedule sync and uses it to give each
 person who signs in their own courses.
 **[Instructor directory](../instructor-directory.md)** has the request to
@@ -375,7 +375,7 @@ example Banner view, the settings, and how to test it with
 
 ### The department table (recommended)
 
-For the most accurate grouping, campus IT can provide an official
+For the most accurate grouping, IT staff can provide an official
 **department table** (subject, course number, department, college) the same
 way: a read-only database view or a web address, with a nightly CSV file as
 the fallback. Until then, departments and colleges come from Banner's public
@@ -403,7 +403,7 @@ Things that differ by setup:
 Syllabrary can email your administrators when something goes wrong: a
 schedule sync or backup fails, the HTTPS certificate is about to expire, a
 database update is waiting, or the audit trail was changed. It sends through
-your campus mail relay, so this needs one request to IT.
+your institution's mail relay, so this needs one request to IT.
 
 1. Send IT the request in
    [Set up email](../site-health.md#set-up-email): the relay's name and port,

@@ -30,7 +30,7 @@ def run_refresh(command: BaseCommand, trigger: str, term: str | None = None) -> 
 
 class Command(BaseCommand):
     help = (
-        "Read the official department table (DEPARTMENT_SOURCE: the SIS course catalog by default, or campus IT's "
+        "Read the official department table (DEPARTMENT_SOURCE: the SIS course catalog by default, or the IT department's "
         "table) and fill the gaps: subjects with no department go to the department the table names. Never "
         "moves a subject or course an administrator placed, and never changes chairs. sync_sis runs this after "
         "every schedule sync."

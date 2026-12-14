@@ -301,7 +301,7 @@ class PersonField(forms.CharField):
         if person is None:
             raise forms.ValidationError(
                 f"No one with the username or email “{value}” can sign in to Syllabrary yet. "
-                "With campus sign-in, ask them to sign in once; otherwise ask an administrator to create "
+                "With single sign-on, ask them to sign in once; otherwise ask an administrator to create "
                 "an account for them."
             )
         return person

@@ -60,7 +60,7 @@ DATABASE_URL=mssql://LOGIN:PASSWORD@sqlserver.example.edu:1433/syllabrary
 ```
 
 - **Encryption.** Connections are encrypted by default. If your SQL Server
-  uses a certificate your servers don't trust yet (common on campus), either
+  uses a certificate your servers don't trust yet (common on internal networks), either
   ask the database team to install a trusted certificate, or add
   `?extra_params=TrustServerCertificate%3Dyes` to the end of the address.
 - **Azure SQL Database.** The server name looks like

@@ -49,7 +49,7 @@ def fetch(
     if parts.scheme in ("http", "https"):
         if parts.scheme == "http" and (parts.hostname or "") not in LOCAL_HOSTS:
             raise error(
-                f"{setting}_LOCATION must start with https:// (campus data must not cross the network unencrypted)."
+                f"{setting}_LOCATION must start with https:// (institutional data must not cross the network unencrypted)."
             )
         request = urllib.request.Request(location, headers={"Accept": "text/csv, application/json, */*"})  # noqa: S310
         if auth_header:

@@ -19,7 +19,7 @@
     {% if c.problem %}<div><dt>Last error</dt><dd class="connection-error">{{ c.problem }}</dd></div>{% endif %}
   </dl>
   {% if c.extra.urls %}
-  <h3>Addresses campus IT needs</h3>
+  <h3>Addresses IT staff need</h3>
   <dl class="connection-facts">{% for label, url in c.extra.urls %}<div><dt>{{ label }}</dt><dd><code>{{ url }}</code></dd></div>{% endfor %}</dl>
   {% endif %}
   {% if c.actions %}
@@ -94,7 +94,7 @@
 {% if upload_form %}
 <section aria-labelledby="upload-heading" class="card">
   <h2 id="upload-heading">Fallback: upload the instructor directory as a CSV file</h2>
-  <p>Use this when there is no live connection to campus IT's directory (a database view or web address), or to try the setup before one exists. The file replaces the saved directory, just like a refresh, and instructors are matched again.</p>
+  <p>Use this when there is no live connection to the IT department's directory (a database view or web address), or to try the setup before one exists. The file replaces the saved directory, just like a refresh, and instructors are matched again.</p>
   {% if upload_form.errors %}
   <div class="error-summary" role="alert" tabindex="-1"><h3>Nothing was saved</h3>
     <ul>{% for f in upload_form %}{% for e in f.errors %}<li><a href="#{{ f.id_for_label }}">{{ f.label }}: {{ e }}</a></li>{% endfor %}{% endfor %}</ul>
@@ -119,7 +119,7 @@
 {% if department_columns %}
 <section aria-labelledby="upload-heading" class="card">
   <h2 id="upload-heading">Fallback: upload the department table as a CSV file</h2>
-  <p>Use this when there is no live connection to campus IT's department table (a database view or web address), or for a one-off fix. Like the table, an upload only fills gaps: subjects and courses that already have a department stay where they are. To move one, use the <a href="{% url 'syllabrary:departments' %}">Departments page</a>.</p>
+  <p>Use this when there is no live connection to the IT department's department table (a database view or web address), or for a one-off fix. Like the table, an upload only fills gaps: subjects and courses that already have a department stay where they are. To move one, use the <a href="{% url 'syllabrary:departments' %}">Departments page</a>.</p>
   <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
     <input type="hidden" name="action" value="upload_departments">
     <div class="field">

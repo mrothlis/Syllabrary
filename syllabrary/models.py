@@ -311,7 +311,7 @@ class Instructor(models.Model):
         on_delete=models.SET_NULL,
         help_text="Linked login account, if any.",
     )
-    # The instructor directory (campus IT's table of instructor ID, email and sign-in ID).
+    # The instructor directory (the IT department's table of instructor ID, email and sign-in ID).
     DIRECTORY_LINKS = [
         ("", "Not matched yet"),
         ("id", "Matched by instructor ID"),
@@ -1478,7 +1478,7 @@ class TermChecklistItem(models.Model):
 
 
 class DirectoryPerson(models.Model):
-    """One row of the instructor directory: campus IT's authoritative table of instructors.
+    """One row of the instructor directory: the IT department's authoritative table of instructors.
 
     Refreshed with the schedule sync from the source in INSTRUCTOR_DIRECTORY_SOURCE
     (a CSV or JSON file or URL, or a read-only database view). Rows that leave
@@ -1495,7 +1495,7 @@ class DirectoryPerson(models.Model):
         max_length=255,
         blank=True,
         db_index=True,
-        help_text="The value campus sign-in sends for this person (see INSTRUCTOR_DIRECTORY_SSO_VALUE).",
+        help_text="The value single sign-on sends for this person (see INSTRUCTOR_DIRECTORY_SSO_VALUE).",
     )
     first_name = models.CharField(max_length=150, blank=True)
     last_name = models.CharField(max_length=150, blank=True)

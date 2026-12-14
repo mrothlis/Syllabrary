@@ -9,7 +9,7 @@
 {% if instructors %}
 <div class="ask-instructor">
   <h2>Ask your instructor</h2>
-  <p>If you need it now, contact {% if instructors|length > 1 %}one of your instructors{% else %}your instructor{% endif %}, for example through your LMS course or campus email:</p>
+  <p>If you need it now, contact {% if instructors|length > 1 %}one of your instructors{% else %}your instructor{% endif %}, for example through your LMS course or institutional email:</p>
   <ul>{% for i in instructors %}<li><strong>{% if i.has_page %}<a href="{{ i.get_absolute_url }}">{{ i.name }}</a>{% else %}{{ i.name }}{% endif %}</strong>{% if i.public_email %}, <a href="mailto:{{ i.public_email }}">{{ i.public_email }}</a>{% endif %}</li>{% endfor %}</ul>
 </div>
 {% else %}

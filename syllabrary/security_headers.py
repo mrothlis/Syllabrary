@@ -14,7 +14,7 @@ sends X-Frame-Options. This adds the two it does not:
 
 Settings (environment variables, read in config/settings.py):
 
-* ``CSP_POLICY`` replaces the whole policy, for campuses with their own rules.
+* ``CSP_POLICY`` replaces the whole policy, for institutions with their own rules.
   Leave it unset to use DEFAULT_POLICY below.
 * ``CSP_REPORT_ONLY=true`` sends the policy as Content-Security-Policy-Report-Only,
   so the browser only reports what it would block. Useful while trying out a
@@ -32,7 +32,7 @@ DEFAULT_POLICY = {
     "default-src": "'self'",
     "script-src": "'self'",
     "style-src": "'self' 'unsafe-inline'",
-    # Logos may be hosted elsewhere on campus; rich text may include images later.
+    # Logos may be hosted on other institutional sites; rich text may include images later.
     "img-src": "'self' data: https:",
     "font-src": "'self' data:",
     "connect-src": "'self'",

@@ -1,12 +1,12 @@
-"""Who someone is after campus single sign-on, and which account they get.
+"""Who someone is after single sign-on, and which account they get.
 
 django-allauth handles the SAML / OpenID Connect exchange. This module decides
 what happens next, before allauth's own sign-up flow can run:
 
-1. Read email, name, employee ID and groups from what the campus service sent,
+1. Read email, name, employee ID and groups from what the institutional service sent,
    using the attribute names in settings.SSO_ATTRIBUTES.
 2. Refuse people outside SSO_ALLOWED_EMAIL_DOMAINS or SSO_ALLOWED_GROUPS.
-3. Find their account: one already linked to this campus identity (moving a
+3. Find their account: one already linked to this institutional identity (moving a
    link made by email under older versions to the stable ID); else the
    login of the instructor matched to their row in the instructor directory
    (found by the sign-in ID, employee ID or email; see syllabrary/directory.py);
@@ -21,7 +21,7 @@ what happens next, before allauth's own sign-up flow can run:
 5. If SSO_ADMIN_GROUPS is set, make the account an administrator or not to
    match their groups, at every sign-in. Superusers are never changed.
 
-Every refusal shows a page saying why and what to ask campus IT for.
+Every refusal shows a page saying why and what to ask IT staff for.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ from .models import Instructor
 
 log = logging.getLogger(__name__)
 
-ADMIN_GROUP_NAME = "Syllabrary administrators (from campus sign-in)"
+ADMIN_GROUP_NAME = "Syllabrary administrators (from single sign-on)"
 ADMIN_APPS = ["syllabrary", "integrations"]
 
 
@@ -67,7 +67,7 @@ class Identity:
 
 
 def _raw_attributes(sociallogin) -> dict:
-    """What the campus service sent, as {name: [values]} for both protocols."""
+    """What the institutional service sent, as {name: [values]} for both protocols."""
     data = sociallogin.account.extra_data or {}
     if isinstance(data.get("id_token"), dict) or isinstance(data.get("userinfo"), dict):
         # OpenID Connect: claims from the ID token, then the userinfo endpoint.
@@ -137,7 +137,7 @@ def directory_value(sociallogin, raw: dict, identity: Identity) -> str:
 
 
 def refuse(request, title: str, message: str, ask_it: str = "") -> ImmediateHttpResponse:
-    log.warning("Campus sign-in refused: %s", title)
+    log.warning("Single sign-on refused: %s", title)
     response = render(
         request,
         "registration/sso_refused.html",
@@ -190,7 +190,7 @@ def apply_roles(user, identity: Identity) -> None:
     if make_admin != user.is_staff:
         user.is_staff = make_admin
         user.save(update_fields=["is_staff"])
-        log.info("Campus sign-in: %s %s administrator", user.username, "made" if make_admin else "no longer")
+        log.info("Single sign-on: %s %s administrator", user.username, "made" if make_admin else "no longer")
         audit.record("auth.sso_admin_role", user=user, administrator=make_admin)
     if make_admin:
         user.groups.add(group)
@@ -267,7 +267,7 @@ def adopt_email_link(sociallogin, identity: Identity) -> None:
     if len(legacy) != 1:
         return
     old = legacy[0]
-    log.info("Campus sign-in: link for %s moved from its email address to the stable ID", old.user)
+    log.info("Single sign-on: link for %s moved from its email address to the stable ID", old.user)
     audit.record("auth.sso_link_updated", user=old.user, provider=account.provider)
     old.uid = account.uid
     old.save(update_fields=["uid"])
@@ -277,7 +277,7 @@ def adopt_email_link(sociallogin, identity: Identity) -> None:
 def _refuse_admin_link(request, sociallogin, user, setting: str) -> ImmediateHttpResponse:
     account = sociallogin.account if sociallogin is not None else None
     log.warning(
-        "Campus sign-in did not connect to administrator account %r automatically. To connect it by hand: "
+        "Single sign-on did not connect to administrator account %r automatically. To connect it by hand: "
         "Admin, Social accounts, Add: user %r, provider %r, UID %r. Or set %s=true for one sign-in.",
         user.username,
         user.username,
@@ -289,10 +289,10 @@ def _refuse_admin_link(request, sociallogin, user, setting: str) -> ImmediateHtt
         request,
         "This is an administrator account",
         "Your email address belongs to a Syllabrary administrator account. To keep administrator "
-        "accounts safe, campus sign-in does not connect to them on its own.",
-        "Ask another Syllabrary administrator to connect your campus sign-in to this account by hand. "
+        "accounts safe, single sign-on does not connect to them on its own.",
+        "Ask another Syllabrary administrator to connect your single sign-on to this account by hand. "
         'The server log line "did not connect to administrator account" has the values they need, and '
-        'docs/single-sign-on.md ("Administrator accounts and campus sign-in") has the steps. Until then, '
+        'docs/single-sign-on.md ("Administrator accounts and single sign-on") has the steps. Until then, '
         "sign in with your username and password.",
     )
 
@@ -321,7 +321,7 @@ def find_or_create_user(request, identity: Identity, sociallogin=None):
         raise refuse(
             request,
             "No Syllabrary account for you yet",
-            "Campus sign-in worked, but you are not listed as an instructor in the class "
+            "Single sign-on worked, but you are not listed as an instructor in the class "
             "schedule and new accounts are not created automatically.",
             "If you teach a course this term, ask the Syllabrary administrator to add you.",
         )
@@ -345,9 +345,9 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
         if not identity.email:
             raise refuse(
                 request,
-                "Campus sign-in did not send your email address",
+                "Single sign-on did not send your email address",
                 "Syllabrary needs your email address to find your courses.",
-                "Ask campus IT to release the email (mail) attribute to Syllabrary.",
+                "Ask IT staff to release the email (mail) attribute to Syllabrary.",
             )
         if settings.SSO_PROTOCOL == "oidc":
             verified = email_verified(sociallogin)
@@ -355,9 +355,9 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
                 raise refuse(
                     request,
                     "Your email address isn't verified",
-                    "The campus sign-in service says it has not checked that this email address belongs "
+                    "The single sign-on service says it has not checked that this email address belongs "
                     "to you, so Syllabrary can't use it to find your account.",
-                    "Ask campus IT to verify the email address on your account, or to send the "
+                    "Ask IT staff to verify the email address on your account, or to send the "
                     "email_verified claim to Syllabrary.",
                 )
         if not domain_allowed(identity.email):
@@ -370,7 +370,7 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
             raise refuse(
                 request,
                 "Your account isn't allowed to sign in here",
-                "Campus sign-in worked, but your account is not in a group allowed to use Syllabrary.",
+                "Single sign-on worked, but your account is not in a group allowed to use Syllabrary.",
                 "If you teach or support courses, ask the Syllabrary administrator.",
             )
         adopt_email_link(sociallogin, identity)
@@ -395,17 +395,17 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
 
     def on_authentication_error(self, request, provider, error=None, exception=None, extra_context=None):
         if error == AuthError.CANCELLED:
-            messages.info(request, "Campus sign-in was canceled.")
+            messages.info(request, "Single sign-on was canceled.")
             raise ImmediateHttpResponse(redirect("login"))
         reason = (extra_context or {}).get("saml_last_error_reason", "")
-        log.warning("Campus sign-in failed: %s %s %s", error, exception or "", reason)
+        log.warning("Single sign-on failed: %s %s %s", error, exception or "", reason)
         audit.record("auth.sso_failed", request, error=error or "", reason=reason or "")
         raise refuse(
             request,
-            "Campus sign-in didn't finish",
-            "The campus sign-in service did not complete the sign-in. Try again; if it keeps "
-            "happening, the connection between Syllabrary and campus sign-in needs attention.",
-            'Ask the Syllabrary administrator to check the server log for "Campus sign-in failed".',
+            "Single sign-on didn't finish",
+            "The single sign-on service did not complete the sign-in. Try again; if it keeps "
+            "happening, the connection between Syllabrary and single sign-on needs attention.",
+            'Ask the Syllabrary administrator to check the server log for "Single sign-on failed".',
         )
 
 

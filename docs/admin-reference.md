@@ -24,15 +24,15 @@ administrators, read the companion [feature guide](feature-guide.md).
 > **Status.** Syllabrary is an alpha release (v0.9.0-alpha): expect changes
 > before 1.0. The editor, public library,
 > schedule sync (read-only SIS views, Banner 9 class search, or CSV files), compliance dashboard, CVs, LTI 1.3
-> and campus single sign-on (SAML 2.0 and OpenID Connect) work. The Ellucian
+> and single sign-on (SAML 2.0 and OpenID Connect) work. The Ellucian
 > Ethos adapter is planned. LTI has been tested against the saLTIre test
 > platform, not yet against a production LMS, and sign-on has not yet been
-> tested with a live campus identity provider.
+> tested with a live institutional identity provider.
 
 ## Contents
 
 1. [How the pieces fit](#1-how-the-pieces-fit)
-2. [Plan a campus install](#2-plan-a-campus-install)
+2. [Plan your installation](#2-plan-your-installation)
 3. [Install options](#3-install-options)
 4. [Settings reference](#4-settings-reference)
 5. [Connect your course schedule](#5-connect-your-course-schedule)
@@ -59,13 +59,13 @@ as an ordinary Linux service or under Windows IIS.
 | Web app | Faculty editor, public library, admin, compliance dashboard, LTI tool | A Linux or Windows server, or a container platform |
 | Database | Everything: schedule, syllabi, CV PDFs, settings, LTI keys | PostgreSQL (tested on every change), Microsoft SQL Server or MySQL/MariaDB; SQLite for trials only. See [Databases](install/databases.md). |
 | HTTPS proxy | TLS in front of the app | Caddy (included), nginx, IIS, Apache, or a cloud load balancer |
-| SIS adapter | Reads terms, sections and instructors every night, read only | Read-only views of the schedule from campus IT, or access to Banner 9 public class search (CSV exports as a fallback) |
+| SIS adapter | Reads terms, sections and instructors every night, read only | Read-only views of the schedule from IT staff, or access to Banner 9 public class search (CSV exports as a fallback) |
 | LMS (optional) | Opens the right syllabus inside each course | An LTI 1.3 registration by your LMS administrator |
 
 Syllabrary never writes to your SIS or LMS, and it stores no student records.
 There is no file storage to manage: CV PDFs are kept in the database.
 
-## 2. Plan a campus install
+## 2. Plan your installation
 
 Bring this table to your IT department. Each row is a setting or an adapter,
 not a code change.
@@ -76,8 +76,8 @@ not a code change.
 | Database | PostgreSQL (included with the Docker setup), or a database and login from IT | `DATABASE_URL` |
 | Web address | A hostname such as `syllabus.example.edu` and a TLS certificate | `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `DJANGO_BEHIND_HTTPS_PROXY` |
 | Course schedule | Two read-only views of the schedule in the SIS database and an account for them, or approval to read Banner 9's public class search; a nightly CSV export only if neither is possible | `SIS_ADAPTER` and related settings ([section 5](#5-connect-your-course-schedule)) |
-| Instructor directory | A read-only view (or web address) of instructor IDs, campus emails and sign-in IDs, if the schedule lacks them | `INSTRUCTOR_DIRECTORY_*` ([instructor-directory.md](instructor-directory.md)) |
-| Sign-in | Local passwords, campus SSO (SAML 2.0 or OpenID Connect), or both | [Section 6](#6-faculty-accounts-and-sign-in) |
+| Instructor directory | A read-only view (or web address) of instructor IDs, institutional emails and sign-in IDs, if the schedule lacks them | `INSTRUCTOR_DIRECTORY_*` ([instructor-directory.md](instructor-directory.md)) |
+| Sign-in | Local passwords, SSO (SAML 2.0 or OpenID Connect), or both | [Section 6](#6-faculty-accounts-and-sign-in) |
 | LMS | Who registers LTI 1.3 tools, and whether course codes include the term and section ID | [Section 7](#7-connect-your-lms) |
 | Policy text | Approved wording for institution-wide syllabus statements | Admin, Syllabus templates and Shared sections |
 | Departments | Which department and college own each subject or course (a read-only view of the official table from IT, the SIS catalog, or by hand), and who chairs each | [Departments page](departments.md); chairs in Admin, Departments |
@@ -86,7 +86,7 @@ not a code change.
 
 **Sizing.** Syllabrary is light: server-rendered pages and a small database.
 As a rough starting point (not a benchmark), a small VM with 2 vCPU and 4 GB
-RAM should run the app and PostgreSQL for a campus of a few thousand sections. The database
+RAM should run the app and PostgreSQL for a few thousand sections. The database
 grows mainly with CV PDFs (5 MB each at most by default).
 
 ## 3. Install options
@@ -207,22 +207,22 @@ guide; they are listed here so there is one place to look.
 | `TRUSTED_PROXY_COUNT` | `1` | How many reverse proxies in front of the app add to `X-Forwarded-For` (the bundled Caddy, nginx or IIS: `1`; one of those behind a cloud load balancer: `2`). With `DJANGO_BEHIND_HTTPS_PROXY=true`, used to find the visitor's real address for the audit trail and sign-in pauses. `0` ignores the header. |
 | `DJANGO_SSL_REDIRECT` | `false` | `true` to redirect plain HTTP to HTTPS once every page is served over HTTPS. |
 | `DJANGO_HSTS_SECONDS` | `0` | [HSTS](glossary.md#hsts): how long browsers refuse plain HTTP. Start at `3600`, then raise to `31536000` (a year) once everything works. |
-| `DJANGO_HSTS_INCLUDE_SUBDOMAINS` | `false` | Extend HSTS to every subdomain. Turn on only if campus IT confirms every site under this hostname is HTTPS-only. |
+| `DJANGO_HSTS_INCLUDE_SUBDOMAINS` | `false` | Extend HSTS to every subdomain. Turn on only if IT staff confirm every site under this hostname is HTTPS-only. |
 | `DJANGO_HSTS_PRELOAD` | `false` | Allow browsers' built-in HSTS lists. Same caution. |
-| `CSP_POLICY` | built-in | Replaces the [Content Security Policy](glossary.md#csp). Leave unset unless campus IT asks; see [security.md](security.md#browser-security-headers). |
+| `CSP_POLICY` | built-in | Replaces the [Content Security Policy](glossary.md#csp). Leave unset unless IT staff ask; see [security.md](security.md#browser-security-headers). |
 | `CSP_REPORT_ONLY` | `false` | `true` makes browsers only report what the policy would block. |
 
 ### Sessions and sign-in limits
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DJANGO_SESSION_HOURS` | `24` | Hours without activity before a sign-in ends. Under 20 hours counts as a time limit under WCAG 2.2.1, so shorten it only if campus security requires. |
+| `DJANGO_SESSION_HOURS` | `24` | Hours without activity before a sign-in ends. Under 20 hours counts as a time limit under WCAG 2.2.1, so shorten it only if information security requires. |
 | `DJANGO_SESSION_BROWSER_CLOSE` | `false` | `true` also signs people out when they close the browser. |
 | `LOGIN_MAX_FAILURES` | `10` | Failed sign-ins per username before sign-in for that username pauses. Applies to faculty and admin sign-in. `0` turns this limit off. |
-| `LOGIN_MAX_FAILURES_PER_IP` | `50` | Failed sign-ins from one network address, for any usernames, before sign-in from that address pauses. Higher than the per-username limit because many people can share one campus address. `0` turns it off. |
+| `LOGIN_MAX_FAILURES_PER_IP` | `50` | Failed sign-ins from one network address, for any usernames, before sign-in from that address pauses. Higher than the per-username limit because many people can share one institution address. `0` turns it off. |
 | `LOGIN_LOCKOUT_MINUTES` | `15` | The longest pause. Pauses start at 1 minute and double each time, up to this. Counts are kept in the database and forgotten after a day without failures. `manage.py unlock_login USERNAME` ends a pause at once. |
 
-### Campus single sign-on
+### Single sign-on
 
 Off unless `SSO_PROTOCOL` is set. Each setting is explained, with examples,
 in [single-sign-on.md](single-sign-on.md#every-sso-setting).
@@ -230,16 +230,16 @@ in [single-sign-on.md](single-sign-on.md#every-sso-setting).
 | Variable | Default | Purpose |
 |---|---|---|
 | `SSO_PROTOCOL` | none (off) | `saml` or `oidc`. |
-| `SSO_BUTTON_LABEL` | `Sign in with your campus account` | Text on the sign-in button. Connections page. |
+| `SSO_BUTTON_LABEL` | `Sign in with your institutional account` | Text on the sign-in button. Connections page. |
 | `SSO_ALLOWED_EMAIL_DOMAINS` | none | Only these email domains may sign in. Always set it. Connections page (superusers; can't be emptied there). |
-| `SSO_ALLOW_ANY_DOMAIN` | `false` | With campus sign-in on, the app refuses to start while `SSO_ALLOWED_EMAIL_DOMAINS` is empty, unless this is `true`. |
+| `SSO_ALLOW_ANY_DOMAIN` | `false` | With single sign-on turned on, the app refuses to start while `SSO_ALLOWED_EMAIL_DOMAINS` is empty, unless this is `true`. |
 | `SSO_ALLOWED_GROUPS` | none | If set, only people in one of these groups may sign in. Connections page (superusers). |
 | `SSO_ADMIN_GROUPS` | none | People in one of these groups become administrators. Connections page (superusers). |
 | `SSO_AUTO_CREATE_USERS` | `true` | Create accounts for people who match no instructor or account. Connections page (superusers). |
-| `SSO_LINK_SUPERUSERS` | `false` | Let campus sign-in reach a superuser account with the same email. |
-| `SSO_LINK_STAFF_BY_EMAIL` | `false` | Let a first campus sign-in connect to an existing administrator (staff) account with the same email. |
+| `SSO_LINK_SUPERUSERS` | `false` | Let single sign-on reach a superuser account with the same email. |
+| `SSO_LINK_STAFF_BY_EMAIL` | `false` | Let a first sign-in through single sign-on connect to an existing administrator (staff) account with the same email. |
 | `LOCAL_LOGIN` | `everyone` | `admins-only` keeps passwords for superusers only (needs SSO on). |
-| `SSO_SAML_IDP_ENTITY_ID` | none | SAML: the campus sign-in service's entity ID (required for SAML). |
+| `SSO_SAML_IDP_ENTITY_ID` | none | SAML: the single sign-on service's entity ID (required for SAML). |
 | `SSO_SAML_IDP_METADATA_URL` | none | SAML: where to read its metadata. |
 | `SSO_SAML_IDP_SSO_URL`, `SSO_SAML_IDP_CERT` (or `SSO_SAML_IDP_CERT_FILE`) | none | SAML: instead of a metadata URL, its sign-on URL and signing certificate. |
 | `SSO_SAML_IDP_SLO_URL` | none | SAML: optional single logout URL. |
@@ -261,7 +261,7 @@ in [single-sign-on.md](single-sign-on.md#every-sso-setting).
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `SIS_ADAPTER` | `csv` | Where the schedule comes from: `sql` (read-only views campus IT provides; recommended), `banner_ssb` (Banner 9 class search), `csv` (the fallback: files in `SIS_CSV_DIR` or uploaded by hand), or an installed plugin. (`ethos` is planned, not usable yet.) The default `csv` lets a new install start with uploads before a connection exists. |
+| `SIS_ADAPTER` | `csv` | Where the schedule comes from: `sql` (read-only views IT staff provide; recommended), `banner_ssb` (Banner 9 class search), `csv` (the fallback: files in `SIS_CSV_DIR` or uploaded by hand), or an installed plugin. (`ethos` is planned, not usable yet.) The default `csv` lets a new install start with uploads before a connection exists. |
 | `SIS_DATABASE_URL` | none | `sql`: a read-only database account, written like `DATABASE_URL` (`oracle://`, `mssql://`, `postgres://`, `mysql://`). Secret. |
 | `SIS_TERMS_QUERY` | `SELECT * FROM syllabrary_terms` | `sql`: the one `SELECT` that lists terms. |
 | `SIS_SECTIONS_QUERY` | `SELECT * FROM syllabrary_sections` | `sql`: the one `SELECT` that lists sections. |
@@ -281,7 +281,7 @@ in [single-sign-on.md](single-sign-on.md#every-sso-setting).
 
 ### Instructor directory
 
-Campus IT's table of each instructor's SIS ID, email and sign-in ID, read
+The IT department's table of each instructor's SIS ID, email and sign-in ID, read
 after every `sync_sis`. Optional; empty `INSTRUCTOR_DIRECTORY_SOURCE` turns it
 off. Every step is in [instructor-directory.md](instructor-directory.md).
 
@@ -295,7 +295,7 @@ off. Every step is in [instructor-directory.md](instructor-directory.md).
 | `INSTRUCTOR_DIRECTORY_DATABASE_URL` | none | `sql`: a read-only account, written like `DATABASE_URL` (`oracle://`, `mssql://`, `postgres://`, `mysql://`). Secret. |
 | `INSTRUCTOR_DIRECTORY_QUERY` | `SELECT * FROM syllabrary_instructor_directory` | `sql`: the one `SELECT` to run. |
 | `INSTRUCTOR_DIRECTORY_COLUMN_ID`, `INSTRUCTOR_DIRECTORY_COLUMN_EMAIL`, `INSTRUCTOR_DIRECTORY_COLUMN_SSO_ID`, `INSTRUCTOR_DIRECTORY_COLUMN_FIRST_NAME`, `INSTRUCTOR_DIRECTORY_COLUMN_LAST_NAME`, `INSTRUCTOR_DIRECTORY_COLUMN_NAME` | `instructor_id`, `email`, `sso_id`, `first_name`, `last_name`, `name` | The column holding each value, if IT's names differ. Connections page (ID, email and sign-in ID columns: superusers only). |
-| `INSTRUCTOR_DIRECTORY_SSO_VALUE` | `uid` | Which campus sign-in value the sign-in ID column holds: `uid`, `email`, `employee_id`, or an attribute or claim name. Connections page (superusers; the first three only). |
+| `INSTRUCTOR_DIRECTORY_SSO_VALUE` | `uid` | Which single sign-on value the sign-in ID column holds: `uid`, `email`, `employee_id`, or an attribute or claim name. Connections page (superusers; the first three only). |
 | `INSTRUCTOR_DIRECTORY_MATCH_BY_NAME` | `true` | Match by name when nothing better is available and the name is unique on both sides. Connections page (superusers). |
 | `INSTRUCTOR_DIRECTORY_UPDATE_EMAILS` | `true` | Give matched instructors the directory's email. Connections page (superusers). |
 
@@ -331,7 +331,7 @@ to set these up with your IT department.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `EMAIL_HOST` | none | Your campus mail relay (SMTP). Empty: Syllabrary sends no email. |
+| `EMAIL_HOST` | none | Your institution's mail relay (SMTP). Empty: Syllabrary sends no email. |
 | `EMAIL_PORT` | `25` | The relay's port. |
 | `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | none | Only if the relay needs a login. |
 | `EMAIL_USE_TLS`, `EMAIL_USE_SSL` | `false` | STARTTLS (usually port 587) or implicit TLS (usually 465); never both. |
@@ -382,7 +382,7 @@ nobody exports or uploads anything. CSV files are the fallback.
 
 | Your situation | Use | Notes |
 |---|---|---|
-| Campus IT can create read-only views in the SIS database (Banner, Colleague, PeopleSoft, Jenzabar, Anthology Student and others) | `sql` (recommended) | Two views, `syllabrary_terms` and `syllabrary_sections`, and an account that reads only them. Request text and an example Banner view are in [sis-adapters.md](sis-adapters.md#read-only-database-views-sql). |
+| IT staff can create read-only views in the SIS database (Banner, Colleague, PeopleSoft, Jenzabar, Anthology Student and others) | `sql` (recommended) | Two views, `syllabrary_terms` and `syllabrary_sections`, and an account that reads only them. Request text and an example Banner view are in [sis-adapters.md](sis-adapters.md#read-only-database-views-sql). |
 | Banner 9 with public class search open | `banner_ssb` | Reads the same public "Browse Classes" data a visitor sees; needs no database account. **Get written approval from whoever runs that Banner first.** |
 | No direct connection possible (for example a hosted SIS with no database access) | `csv` (fallback) | A nightly export to a folder Syllabrary reads by itself, or files uploaded by hand. [sis-adapters.md](sis-adapters.md#where-to-find-each-value-in-your-sis) lists where each column usually comes from. |
 | Your SIS has an API | write a plugin | A small Python package ([below](#write-your-own-adapter)). An `ethos` adapter for Ellucian Ethos is planned, not usable yet. |
@@ -500,7 +500,7 @@ Without `BANNER_SSB_SNAPSHOT_DIR`, `sync_sis` reads Banner directly (one
 step, with the same retries), and a download that fails saves nothing.
 
 Banner's public search often shows an email for only some instructors; have
-campus IT provide the [instructor directory](instructor-directory.md) (read
+IT staff provide the [instructor directory](instructor-directory.md) (read
 after every sync), or add them once with `import_instructor_emails`
 ([section 6](#6-faculty-accounts-and-sign-in)), before creating faculty logins.
 
@@ -547,10 +547,10 @@ Today there are three ways in:
 |---|---|
 | Administrators | A local username and password (`createsuperuser`, or **Admin, Users**). |
 | Faculty, before SSO | A local login created from the schedule: in **Admin, Instructors**, select instructors and choose **Create logins for selected instructors**. Passwords are shown once; send them through a channel your institution approves. Faculty can change theirs at **Change password**. After repeated failed attempts, sign-in for that username pauses for a while (see `LOGIN_MAX_FAILURES`). |
-| Faculty, through the LMS | With LTI set up, an instructor's first launch asks them to sign in to Syllabrary once (campus sign-in or a password) to connect their LMS account. After that they reach the editor from the **Edit your syllabus** button in their course. An LMS can instead be trusted to match by email; see [lms-lti.md](lms-lti.md#how-instructors-are-matched). |
+| Faculty, through the LMS | With LTI set up, an instructor's first launch asks them to sign in to Syllabrary once (single sign-on or a password) to connect their LMS account. After that they reach the editor from the **Edit your syllabus** button in their course. An LMS can instead be trusted to match by email; see [lms-lti.md](lms-lti.md#how-instructors-are-matched). |
 
 Logins are named after the part of the email before the `@` (for example
-`riley.doe`), so emails make accounts easier to recognize and are how campus sign-on
+`riley.doe`), so emails make accounts easier to recognize and are how single sign-on
 matches people. If your schedule source has no emails, import them:
 
 ```sh
@@ -564,9 +564,9 @@ The file has `external_id,name,email` columns; details are in
 **Single sign-on.** Set `SSO_PROTOCOL=saml` (Shibboleth/InCommon, ADFS,
 Microsoft Entra ID, Okta, Google) or `SSO_PROTOCOL=oidc` (Entra ID, Okta,
 Google, Keycloak) with your identity provider's details, and faculty sign in
-with their campus account. They're matched to the schedule through the
-[instructor directory](instructor-directory.md) if campus IT provides one,
-then by email, then by employee ID; administrators can come from a campus group
+with their institutional account. They're matched to the schedule through the
+[instructor directory](instructor-directory.md) if IT staff provide one,
+then by email, then by employee ID; administrators can come from a identity-provider group
 (`SSO_ADMIN_GROUPS`); and `LOCAL_LOGIN=admins-only` leaves passwords only for
 a break-glass superuser. Step-by-step setup, the request to send your identity
 team and every setting are in [single-sign-on.md](single-sign-on.md).
@@ -634,7 +634,7 @@ In **Admin, Site settings**:
 | Require review | Submitted syllabi wait for a reviewer before going public ([section 11](#11-optional-features)). |
 | Faculty CVs, largest CV PDF | Turns on the optional CV feature ([section 11](#11-optional-features)). |
 | Name for a section ID, section ID explanation | What students call the ID of one class section: `CRN` (the default, as in Banner), `Class Nbr`, `Section ID`... It replaces "CRN" on every page and in exports. The optional explanation appears under the search box. |
-| Learning management system | Your campus LMS. Faculty then see only that LMS's steps for adding a syllabus link; **Other** shows every LMS. |
+| Learning management system | Your institution LMS. Faculty then see only that LMS's steps for adding a syllabus link; **Other** shows every LMS. |
 
 <a id="deeper-changes-with-a-theme-folder"></a>
 ### Deeper changes with a theme folder
@@ -708,7 +708,7 @@ allow-list sanitizer: headings, bold, italic, lists, links (`https`, `http`,
 
 Departments group subject prefixes (for example `ENGL, WRIT`), and can also
 take single courses from other subjects. On Banner they are filled in from the
-course catalog after every schedule sync; campus IT can provide an official
+course catalog after every schedule sync; IT staff can provide an official
 table instead. Manage them on the **Departments** page
 (`/manage/departments/`, linked from **Get started**): place subjects that
 have no department, move a subject or a single course, add, rename, merge,
@@ -905,7 +905,7 @@ Django 5.2 is a long-term-support release with security fixes into 2028.
 - [ ] Admin accounts limited to the people who need them; chairs are not staff.
 - [ ] The compliance CSV export (which holds instructor emails) stays inside the institution.
 - [ ] Backups encrypted (`BACKUP_PASSPHRASE_FILE`) or access-controlled, since they hold the LTI key and CVs.
-- [ ] Logs, including the audit trail, kept where campus IT keeps server logs.
+- [ ] Logs, including the audit trail, kept where IT staff keep server logs.
 - [ ] Someone watches the repository's Dependabot pull requests and security advisories.
 - [ ] Banner class search use approved in writing by whoever runs Banner.
 - [ ] Database accounts for the schedule, directory and department views can read only those views.

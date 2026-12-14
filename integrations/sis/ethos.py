@@ -5,7 +5,7 @@ the starting point for the real adapter.
 
 Ethos exposes schedule data as REST resources, including `academic-periods`,
 `courses`, `sections`, `section-instructors`, `instructional-events` and
-`persons`. Access needs an Ethos application and API key issued by campus IT.
+`persons`. Access needs an Ethos application and API key issued by IT staff.
 
 Not implemented yet: the exact resource versions and field mappings must be
 confirmed against Ellucian's documentation (customer login required) and a test

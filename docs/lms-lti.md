@@ -259,7 +259,7 @@ platforms**.
 Open the link from a test course as an instructor. With no mapping set up,
 the instructor sees **Link this course to your sections**, picks their
 sections, and from then on everyone in that course sees that syllabus. That
-works at any campus with no further setup.
+works at any institution with no further setup.
 
 To link courses automatically instead, look at the platform's admin page in
 Syllabrary. **Course identifiers from the last launch** shows what the LMS
@@ -337,7 +337,7 @@ logins** on the platform's admin page).
 **Off (the default, and recommended).** The first time an instructor opens
 Syllabrary from a course, the page says their LMS account is not connected
 yet and shows a **Sign in to connect your account** button. It opens a new
-tab, where they sign in to Syllabrary the usual way (campus sign-in, or a
+tab, where they sign in to Syllabrary the usual way (single sign-on, or a
 username and password), check the names shown, and press **Connect my
 accounts**. From then on the LMS signs them straight in. The button works for
 15 minutes. Syllabrary refuses to connect the accounts when the email the LMS
@@ -361,7 +361,7 @@ people can edit the email on their own LMS profile, when an LMS
 administrator or an integration sets it wrongly, when a test or sandbox
 course lets someone act as an instructor, or when an address is given to a
 new person later. Turn it on only if your LMS administrator confirms that
-email addresses in the LMS come from the campus directory, can't be changed
+email addresses in the LMS come from the institutional directory, can't be changed
 by their owners, and are never reused.
 
 Accounts linked before this setting existed stay linked. To undo a link,

@@ -15,7 +15,7 @@ cross-listed course, or one another department teaches). Administrators manage
 all of this on the **Departments** page, and any change applies everywhere as
 soon as it is saved.
 
-**Who this page is for:** the Syllabrary administrator, and the campus IT
+**Who this page is for:** the Syllabrary administrator, and the IT
 staff who look after the student information system (SIS). Each step says who
 does it.
 
@@ -23,8 +23,8 @@ does it.
 
 - [Where departments come from](#where-departments-come-from)
 - [The Departments page](#the-departments-page)
-- [Recommended: a live official department table from campus IT](#recommended-a-live-official-department-table-from-campus-it)
-  - [Step 1. Send the request to campus IT](#step-1-send-the-request-to-campus-it)
+- [Recommended: a live official department table from IT staff](#recommended-a-live-official-department-table-from-your-it-department)
+  - [Step 1. Send the request to IT staff](#step-1-send-the-request-to-your-it-department)
   - [Step 2. IT builds the table](#step-2-it-builds-the-table)
   - [Step 3. Put the settings in Syllabrary](#step-3-put-the-settings-in-syllabrary)
   - [Step 4. Test it](#step-4-test-it)
@@ -39,11 +39,11 @@ does it.
 Departments are best kept up to date automatically, by a live connection that
 is read after every nightly schedule sync. You can use these together:
 
-1. **An official department table from campus IT (recommended).** A read-only
+1. **An official department table from IT staff (recommended).** A read-only
    database view (best) or a web address, with one row per subject or per
    course, read directly every night. It is the most accurate source, because
    it comes straight from the SIS's own course records. See
-   [Recommended: a live official department table](#recommended-a-live-official-department-table-from-campus-it).
+   [Recommended: a live official department table](#recommended-a-live-official-department-table-from-your-it-department).
 2. **The SIS course catalog (the default, nothing to set up).** If your
    schedule comes from Banner 9's public class search, Syllabrary reads the
    catalog search after every schedule sync. It names each course's department
@@ -128,21 +128,21 @@ shared text changes because of a move get a new version straight away (or, for
 very many syllabi, when `republish_shared_text` runs; **Site check** says
 when that is needed).
 
-## Recommended: a live official department table from campus IT
+## Recommended: a live official department table from your IT department
 
 The SIS course catalog is a good start, but it decides each subject by
 counting courses, and a public class search can't show everything. For the
-pilot or a go-live, ask campus IT for a live connection to the official table:
+pilot or a go-live, ask IT staff for a live connection to the official table:
 a read-only database view is best, then a web address. Syllabrary reads it
 after every nightly schedule sync, so new subjects and courses are placed with
 no one sending files.
 
-### Step 1. Send the request to campus IT
+### Step 1. Send the request to your IT department
 
 *Who: the Syllabrary administrator.*
 
 Copy this, replace `syllabus.example.edu` with your Syllabrary address, and
-send it to campus IT the way they ask (ticket, form or email). It goes to the
+send it to IT staff the way they ask (ticket, form or email). It goes to the
 team that runs the SIS (Banner, Colleague, PeopleSoft and so on).
 
 > **Subject: Department mapping feed for Syllabrary (syllabus library)**
@@ -183,7 +183,7 @@ team that runs the SIS (Banner, Colleague, PeopleSoft and so on).
 
 ### Step 2. IT builds the table
 
-*Who: campus IT.*
+*Who: IT staff.*
 
 The column names can be different; the administrator tells Syllabrary the real
 names in Step 3. Letter case doesn't matter. A row with no department is
@@ -196,7 +196,7 @@ changes nothing; it refuses any statement that isn't a single `SELECT`, and
 rolls back after reading.
 
 **Example for Banner (Oracle).** This is an example to adapt, not a tested view
-for your campus. Check each table, column and status code with your Banner team.
+for your institution. Check each table, column and status code with your Banner team.
 
 ```sql
 -- EXAMPLE ONLY. One row per course, from each course's latest catalog record.

@@ -4,7 +4,7 @@ PyLTI1p3, the usual Python library, has had no release since November 2022,
 so Syllabrary implements the small part of the 1EdTech LTI 1.3 Core and Deep
 Linking 2.0 specifications it needs: OIDC third-party login, id_token
 validation, and signing a Deep Linking response. Everything here is the same
-for every LMS; per-campus differences live in the LTIPlatform registration.
+for every LMS; differences between institutions live in the LTIPlatform registration.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Campus single sign-on: settings, account matching, roles and the sign-in page."""
+"""Single sign-on: settings, account matching, roles and the sign-in page."""
 
 import os
 import subprocess
@@ -367,14 +367,14 @@ def test_saml_attributes_are_read():
 @pytest.mark.django_db
 def test_sign_in_page_without_sso(client):
     html = client.get(reverse("login")).content.decode()
-    assert "campus account" not in html and 'name="password"' in html
+    assert "institutional account" not in html and 'name="password"' in html
 
 
 @pytest.mark.django_db
 @sso_settings()
 def test_sign_in_page_shows_the_campus_button(client):
     html = client.get(reverse("login") + "?next=/my/").content.decode()
-    assert 'action="/sso/oidc/campus/login/"' in html and "Sign in with your campus account" in html
+    assert 'action="/sso/oidc/campus/login/"' in html and "Sign in with your institutional account" in html
     assert 'name="next" value="/my/"' in html
     assert "Sign in with a username and password" in html
 

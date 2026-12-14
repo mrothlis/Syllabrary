@@ -8,7 +8,7 @@ service, Windows and IIS, cloud platforms) shares them:
   username pauses.
 * Per network address: after LOGIN_MAX_FAILURES_PER_IP failed sign-ins from
   one address, for any usernames, sign-in from that address pauses. Behind a
-  campus NAT many people share one address, so this limit is higher.
+  shared network address (NAT) many people share one address, so this limit is higher.
 
 Pauses are short at first and grow: 1 minute, then 2, 4, 8 ... up to
 LOGIN_LOCKOUT_MINUTES. So someone else guessing at an account (including the
@@ -18,7 +18,7 @@ own pause. After a day with no failures the counters start again. A
 successful sign-in clears the username's counter (not the address's).
 ``manage.py unlock_login USERNAME`` ends a pause at once.
 
-Used by the faculty sign-in page and the admin sign-in page; campus SSO,
+Used by the faculty sign-in page and the admin sign-in page; SSO,
 once set up, does its own throttling.
 """
 
@@ -138,8 +138,8 @@ class ThrottleMixin:
         return cleaned
 
     def confirm_login_allowed(self, user):
-        # With campus sign-in on and LOCAL_LOGIN=admins-only, passwords work
-        # only for superusers: the break-glass account if campus sign-in is down.
+        # With single sign-on turned on and LOCAL_LOGIN=admins-only, passwords work
+        # only for superusers: the break-glass account if single sign-on is down.
         if settings.LOCAL_LOGIN == "admins-only" and not user.is_superuser:
             # Same answer as a wrong password, so the page doesn't reveal
             # whether a password was right. The page itself says to use SSO.

@@ -539,7 +539,7 @@ def test_admin_lists_are_read_only(admin_client):
     assert admin_client.get(reverse("admin:syllabrary_directoryrefresh_changelist")).status_code == 200
 
 
-# --- Campus sign-in ------------------------------------------------------------------------------
+# --- Single sign-on ------------------------------------------------------------------------------
 
 
 @pytest.mark.django_db

@@ -1,6 +1,6 @@
 """Read the class schedule straight from two read-only database views (SIS_ADAPTER=sql).
 
-Campus IT creates two views (or saved queries) in the SIS's reporting
+IT staff create two views (or saved queries) in the SIS's reporting
 database, with the same columns as terms.csv and sections.csv (see
 integrations/sis/columns.py and docs/sis-adapters.md), and gives Syllabrary a
 read-only account that can read only those views. Every sync reads them
@@ -86,7 +86,7 @@ class SQLAdapter(SISAdapter):
         self.sections_query = (sections or "").strip() or DEFAULT_SECTIONS_QUERY
         if not self.url:
             raise ImproperlyConfigured(
-                "SIS_DATABASE_URL is empty. Set it to the read-only database account campus IT gave you "
+                "SIS_DATABASE_URL is empty. Set it to the read-only database account IT staff gave you "
                 "(see docs/sis-adapters.md)."
             )
         self._sections: dict[str, list[SectionRecord]] | None = None

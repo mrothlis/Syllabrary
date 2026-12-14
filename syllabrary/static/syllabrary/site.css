@@ -438,7 +438,7 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .unsaved-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .unsaved-dialog h2 { margin-top: 0; }
 .unsaved-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
-/* Campus sign-in: the password form folds away under the SSO button. */
+/* Single sign-on: the password form folds away under the SSO button. */
 .local-login { margin-top: 1.25rem; border-top: 1px solid var(--line, #ddd); padding-top: 1rem; }
 .local-login summary { cursor: pointer; color: var(--brand); font-weight: 600; margin-bottom: .75rem; }
 

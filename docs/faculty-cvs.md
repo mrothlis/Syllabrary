@@ -61,5 +61,5 @@ upload page explains how to save a tagged PDF and run an accessibility
 checker, and requires faculty to confirm they have done so. Each upload is
 checked automatically for a PDF structure tree (accessibility tags); if none
 is found, the faculty member is warned and the admin list shows it. This check
-cannot prove a PDF is fully accessible, so point faculty to your campus
+cannot prove a PDF is fully accessible, so point faculty to your institution
 accessibility office for anything more.

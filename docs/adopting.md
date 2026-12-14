@@ -44,10 +44,10 @@ installation.
 
 | Option | Good for |
 |---|---|
-| A Linux virtual machine with Docker (recommended, most tested) | Any campus or cloud; one helper command does setup, HTTPS, backups and updates |
-| A Linux server without Docker | Campuses where Docker isn't allowed |
+| A Linux virtual machine with Docker (recommended, most tested) | Any institution or cloud; one helper command does setup, HTTPS, backups and updates |
+| A Linux server without Docker | Institutions where Docker isn't allowed |
 | Windows Server with IIS | Windows-based IT shops |
-| Azure, AWS or Google Cloud | Campuses already using one of these clouds |
+| Azure, AWS or Google Cloud | Institutions already using one of these clouds |
 
 A small virtual machine (2 CPU cores, 4 GB of memory, 40 GB of disk) is
 enough for a few thousand sections. The database can be the one included,
@@ -60,19 +60,19 @@ systems experience. What it says about time:
 - **Installing** on a Linux server with Docker: the guide plans on about two
   hours of hands-on time, plus however long IT takes to provide the server,
   web address and firewall openings.
-- **Campus single sign-on**: about 15 minutes to send the request, a few
+- **Single sign-on**: about 15 minutes to send the request, a few
   days for your identity team, and about 15 minutes to finish.
-- **The instructor directory** (optional, recommended with campus sign-on
-  when the schedule lacks some instructors' emails): a request to campus IT
+- **The instructor directory** (optional, recommended with single sign-on
+  when the schedule lacks some instructors' emails): a request to IT staff
   for a read-only view (or web address), then a few settings and a test
   command. Not timed:
   it depends on how IT provides the table.
 - **The department table** (recommended; with Banner 9, its public course
-  catalog fills departments in until the table is ready): a request to campus IT for a read-only
+  catalog fills departments in until the table is ready): a request to IT staff for a read-only
   view of each course's department and college, then a few settings and a
   test command. Fixing departments by hand on the Departments page takes
   minutes.
-- **Connecting the schedule**: a request to campus IT for two read-only
+- **Connecting the schedule**: a request to IT staff for two read-only
   views (the request and an example view are written for you), then two
   settings and a test command; after that it runs every night. If you use
   Banner 9 class search instead, the first read runs on its own for roughly
@@ -80,7 +80,7 @@ systems experience. What it says about time:
   before a connection exists.
 
 Other work is described in the guides but not timed, because it depends on
-your campus: agreeing the syllabus template and approved policy wording,
+your institution: agreeing the syllabus template and approved policy wording,
 entering departments and chairs, registering the LMS tool (your LMS
 administrator), and getting approvals. **Ongoing**, someone should apply
 updates when a new version is released, check that the nightly backups and
@@ -106,7 +106,7 @@ schedule syncs ran, and be the first contact for faculty questions.
 Syllabrary is free under the [MIT License](https://github.com/mrothlis/syllabrary/blob/main/LICENSE):
 no license fee, no per-user or per-section charge, and you may use, change
 and share it. **What you pay for** is hosting (a small virtual machine, on
-campus or in a cloud) and staff time to install, configure and keep it
+your own servers or in a cloud) and staff time to install, configure and keep it
 updated.
 
 Your institution's review of new software usually still applies to free
@@ -117,7 +117,7 @@ software: ask your contracts or purchasing office what it needs.
 Support is from the community: the documentation, and
 [GitHub issues](https://github.com/mrothlis/syllabrary/issues) answered by
 the maintainers and other users. **There is no vendor, no paid support and
-no service-level agreement (SLA)** yet. Plan for a person on your own campus
+no service-level agreement (SLA)** yet. Plan for a person at your own institution
 who can run the install guides. See
 [SUPPORT.md](https://github.com/mrothlis/syllabrary/blob/main/SUPPORT.md)
 and, for how the project is run and how an institution can help maintain it,
@@ -125,9 +125,9 @@ and, for how the project is run and how an institution can help maintain it,
 
 **Project status.** Syllabrary is an alpha release (version 0.9.0-alpha), so
 expect changes before 1.0. It has been
-tested end to end on fresh Linux servers, but it has not yet run in
-production at a campus. LMS integration has been tested only against a
-public LTI test platform, and campus sign-on not yet with a live campus
+tested end to end on fresh Linux servers, but it has not yet run in production at an
+institution. LMS integration has been tested only against a
+public LTI test platform, and single sign-on not yet with a live institutional
 identity provider. A pilot is the right first step.
 
 ## A suggested pilot
@@ -153,7 +153,7 @@ One department, one term:
    course in the LMS (no LMS setup needed).
 7. **Review** at the end of the term: what share of sections were published
    on time (the compliance dashboard shows it), what faculty and students
-   said, and what IT spent. Then decide whether to add campus sign-on, LTI
+   said, and what IT spent. Then decide whether to add single sign-on, LTI
    and more departments.
 
 ## Offices to involve
@@ -161,7 +161,7 @@ One department, one term:
 - [ ] **IT security office**: security review, data classification, and
       where logs go. Hand them [security.md](security.md).
 - [ ] **Central IT**: the server or cloud account, web address, HTTPS
-      certificate, backups, and later campus sign-on and the LMS link.
+      certificate, backups, and later single sign-on and the LMS link.
 - [ ] **Registrar and the SIS team**: read-only views of the schedule (or,
       if that isn't possible, a nightly export), which terms to load, and
       what students call a section ID.

@@ -6,7 +6,7 @@ rooms, campus, dates and instructor names. No login is used.
 
 Important: these endpoints are not a documented Ellucian API. Before pointing
 this adapter at an institution's Banner, get written approval from whoever
-runs that Banner (campus IT, or the system office for hosted Banner). Keep the
+runs that Banner (IT staff, or the system office for hosted Banner). Keep the
 polite defaults: one request at a time, a pause between requests, and a sync
 no more than a few times a day.
 

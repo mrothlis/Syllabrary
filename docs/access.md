@@ -48,11 +48,11 @@ working by itself; it stays listed, marked "Ended", until someone removes it.
 | A chair or dean should edit or approve | An admin adds a department (chair) or college (dean) grant, "Edit and publish". Being chair alone gives only the dashboard. |
 | The instructor changes in the schedule | Nothing. The next schedule sync gives the syllabus to the new instructor if they can sign in; until then the new instructor can still edit it once they sign in. |
 | An instructor leaves | An admin uses **Reassign syllabi** to move their syllabi to someone else, then turns the old account off. Published versions keep their history. |
-| An adjunct can't use campus sign-in | An admin creates a login for them (**Admin, Instructors, Create logins**). Everything above works for local logins too. |
+| An adjunct can't use single sign-on | An admin creates a login for them (**Admin, Instructors, Create logins**). Everything above works for local logins too. |
 | Access for a limited time | Set "Access ends". Remove it early from the Sharing page or the admin. |
 | An admin fixes something for an instructor | Admins can edit any syllabus. The audit trail records the admin, not the instructor, as the person who made the change. |
 
-The person you share with needs an account first: with campus sign-in, ask
+The person you share with needs an account first: with single sign-on, ask
 them to sign in once; otherwise an admin creates one (**Admin, Users**, or
 **Create logins** for instructors in the schedule).
 

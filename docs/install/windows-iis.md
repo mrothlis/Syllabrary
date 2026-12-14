@@ -54,7 +54,7 @@ Microsoft SQL Server; PostgreSQL and MySQL for Windows also work
 > 5. An **HTTPS certificate** for that address, installed in the server's
 >    certificate store (or as a `.pfx` file with its password).
 >
-> 6. **Email for alerts**: the campus mail relay's name and port (SMTP),
+> 6. **Email for alerts**: your institution's mail relay's name and port (SMTP),
 >    permission for this server to send through it, and an approved sender
 >    address such as `syllabus-noreply@example.edu`.
 
@@ -211,7 +211,7 @@ Syllabrary is running in IIS for syllabus.example.edu.
 
 Open `https://YOUR-ADDRESS/healthz`; **you should see** `ok`.
 
-> **A campus load balancer in front that handles HTTPS?** Skip steps 1 to 3
+> **A load balancer in front that handles HTTPS?** Skip steps 1 to 3
 > and point the load balancer at this server's port 80. Syllabrary already
 > treats every visit as HTTPS (`--url-scheme=https` in `web.config`). Ask IT
 > to allow port 80 on this server only from the load balancer.
@@ -226,7 +226,7 @@ Open `https://YOUR-ADDRESS/healthz`; **you should see** `ok`.
 C:\Syllabrary\deploy\windows\manage.cmd createsuperuser
 ```
 
-Then follow **[Set up Syllabrary for your campus](set-up.md)**. On this
+Then follow **[Set up Syllabrary for your institution](set-up.md)**. On this
 setup, wherever it says `python manage.py`, type
 `C:\Syllabrary\deploy\windows\manage.cmd`.
 
@@ -320,7 +320,7 @@ After a week without problems, raise it to `31536000` (one year).
 
 Ask IT for:
 
-- **TLS settings:** only TLS 1.2 and 1.3 on this server. Most campuses apply
+- **TLS settings:** only TLS 1.2 and 1.3 on this server. Most institutions apply
   this with their Windows Server security baseline.
 - **Windows updates:** this server in the normal monthly patching.
 - **Logs:** Syllabrary's log, including the audit trail of who did what, is
@@ -333,7 +333,7 @@ Ask IT for:
 
 ## 8b. Email alerts
 
-Ask IT for the campus mail relay's name and port, permission for this server
+Ask IT for your institution's mail relay's name and port, permission for this server
 to send through it, and an approved sender address (the request to copy is in
 [Set up email](../site-health.md#set-up-email)). Add their answers to
 `C:\Syllabrary\.env` (`notepad C:\Syllabrary\.env`):

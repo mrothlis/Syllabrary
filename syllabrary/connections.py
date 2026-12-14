@@ -195,8 +195,8 @@ def instructor_directory() -> Connection:
     c = Connection(
         "directory",
         "Instructor directory",
-        info["description"] or "Campus IT's table of instructors",
-        "Each instructor's ID, email and sign-in ID come from campus IT, so campus sign-in finds the right instructor.",
+        info["description"] or "The IT department's table of instructors",
+        "Each instructor's ID, email and sign-in ID come from IT staff, so single sign-on finds the right instructor.",
         doc=_doc("instructor-directory"),
     )
     last = info["last"]
@@ -258,7 +258,7 @@ def departments() -> Connection:
     c = Connection(
         "departments",
         "Departments and colleges",
-        info["description"] or ("Set by hand" if off else "Campus IT's department table"),
+        info["description"] or ("Set by hand" if off else "The official department table"),
         "Which department and college own each subject (or one course), for chairs, the compliance dashboard "
         "and shared syllabus text. The table only fills gaps; choices made on the Departments page always win.",
         doc=_doc("departments"),
@@ -314,7 +314,7 @@ def departments() -> Connection:
     return c
 
 
-# --- Campus sign-in ------------------------------------------------------------------------------
+# --- Single sign-on ------------------------------------------------------------------------------
 
 
 def sso(request=None) -> Connection:
@@ -323,9 +323,9 @@ def sso(request=None) -> Connection:
     check = sitecheck.sso()
     c = Connection(
         "sso",
-        "Campus sign-in",
+        "Single sign-on",
         f"Single sign-on ({settings.SSO_PROTOCOL.upper()})" if settings.SSO_ENABLED else "Single sign-on",
-        "People sign in with their campus account; the sign-in service says who they are and which groups they are in.",
+        "People sign in with their institutional account; the sign-in service says who they are and which groups they are in.",
         status=check.status,
         summary=check.summary,
         doc=_doc("single-sign-on"),
@@ -337,7 +337,7 @@ def sso(request=None) -> Connection:
             c.last = Run(latest.last_login, "Someone signed in", OK)
         elif failed:
             c.last = Run(failed.time, "A sign-in was refused", WARN, failed.username, failed.object_repr)
-        c.summary += f" {SocialAccount.objects.count()} accounts linked to campus sign-in."
+        c.summary += f" {SocialAccount.objects.count()} accounts linked to single sign-on."
         if not conf.value("SSO_ALLOWED_EMAIL_DOMAINS") and not settings.SSO_ALLOW_ANY_DOMAIN:
             c.status, c.problem = FAIL, "No allowed email domains."
         if request is not None:
@@ -353,7 +353,7 @@ def sso(request=None) -> Connection:
                 ]
     # The admin page is there only when sign-in is set up.
     with contextlib.suppress(NoReverseMatch):
-        c.links.append(("Campus sign-in links (admin)", reverse("admin:socialaccount_socialaccount_changelist")))
+        c.links.append(("Single sign-on links (admin)", reverse("admin:socialaccount_socialaccount_changelist")))
     return c
 
 
@@ -406,8 +406,8 @@ def email() -> Connection:
     c = Connection(
         "email",
         "Email",
-        f"Mail relay {settings.EMAIL_HOST}" if settings.EMAIL_HOST else "Your campus mail relay (SMTP)",
-        "Syllabrary sends health alerts (and test emails) out through the campus mail relay.",
+        f"Mail relay {settings.EMAIL_HOST}" if settings.EMAIL_HOST else "Your institution's mail relay (SMTP)",
+        "Syllabrary sends health alerts (and test emails) out through your institution's mail relay.",
         status=check.status,
         summary=check.summary,
         doc=_doc("site-health", "email"),
