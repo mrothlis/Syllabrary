@@ -35,6 +35,12 @@ ask() {  # ask PROMPT DEFAULT -> REPLY
   [ -n "$REPLY" ] || REPLY="${2:-}"
 }
 env_get() { [ -f "$ENV_FILE" ] && sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1 || true; }
+server_tz() {  # the server's own time zone name, or UTC
+  local z
+  z="$(timedatectl show -p Timezone --value 2>/dev/null || true)"
+  [ -n "$z" ] || z="$(readlink /etc/localtime 2>/dev/null | sed -n 's|.*/zoneinfo/||p' || true)"
+  printf '%s' "${z:-UTC}"
+}
 random_string() {
   local s=""
   while [ "${#s}" -lt "$1" ]; do s="$s$(head -c 512 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9')"; done
@@ -253,7 +259,7 @@ cmd_install() {
   say "   later      Set it up later or with your own certificate (see the guide)"
   ask "   HTTPS" "automatic"; https="$REPLY"
   say ""
-  ask "4. Campus time zone" "$(env_get TIME_ZONE | grep . || echo America/New_York)"; tz="$REPLY"
+  ask "4. Time zone (such as America/Chicago or Europe/London)" "$(env_get TIME_ZONE | grep . || server_tz)"; tz="$REPLY"
   [ ! -d /usr/share/zoneinfo ] || [ -f "/usr/share/zoneinfo/$tz" ] || die "\"$tz\" isn't a time zone name."
 
   local kind="local"

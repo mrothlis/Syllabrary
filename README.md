@@ -25,12 +25,12 @@ Free, open-source syllabus authoring and public posting for colleges and univers
 
 <p>
   <a href="docs/feature-guide.md#the-step-by-step-editor"><img src="docs/screenshots/guide/faculty-editor-text.jpg" width="32%" alt="The faculty editor: one syllabus section per step, with help text, a formatting toolbar, a prefilled course description and a list of steps showing progress."></a>
-  <a href="docs/feature-guide.md#campus-wide-compliance"><img src="docs/screenshots/guide/admin-compliance.jpg" width="32%" alt="The compliance dashboard: the share of sections with a published syllabus this term, with totals for every department."></a>
+  <a href="docs/feature-guide.md#institution-wide-compliance"><img src="docs/screenshots/guide/admin-compliance.jpg" width="32%" alt="The compliance dashboard: the share of sections with a published syllabus this term, with totals for every department."></a>
   <a href="docs/feature-guide.md#inside-the-lms"><img src="docs/screenshots/guide/lms-student.jpg" width="32%" alt="A College Algebra syllabus opened inside an LMS course, as a student sees it."></a>
 </p>
 
 *Faculty editor · compliance dashboard · a syllabus inside the LMS. All
-screenshots use a fictional campus.*
+screenshots use a fictional institution.*
 
 ## Why Syllabrary
 
@@ -45,17 +45,17 @@ screenshots use a fictional campus.*
   forward to the new term.
 - **One stable link per section.** Each section has a permanent web address
   that always opens its current syllabus, ready to paste into the LMS.
-- **Your data stays on campus.** You run it on your own server or cloud
+- **Your data stays with you.** You run it on your own server or cloud
   account. It stores no student records and never writes to your SIS or LMS.
 
 ## Who it's for
 
 | You are… | Syllabrary gives you… |
 |---|---|
-| **Registrar or provost** | A public syllabus library and a compliance dashboard by term and department, with CSV export. Start with [For decision makers](docs/adopting.md). |
+| **Registrar or academic leadership** | A public syllabus library and a compliance dashboard by term and department, with CSV export. Start with [For decision makers](docs/adopting.md). |
 | **Faculty** | A guided form, prefilled from the schedule, with policy text already in place, copy-forward of one syllabus or a whole term, and help on every page. See the [feature tour](docs/feature-guide.md#faculty). |
 | **Department chairs** | Their department's progress, shared department wording, and optional review before publishing. Administrators keep the department of every subject and course up to date on one page. |
-| **Campus IT** | One small web app and database, step-by-step guides written for people new to servers, and one helper command for backups and updates. See [Install](docs/INSTALL.md). |
+| **IT staff** | One small web app and database, step-by-step guides written for people new to servers, and one helper command for backups and updates. See [Install](docs/INSTALL.md). |
 | **Students** | Every syllabus in one searchable place, readable on a phone, with past versions kept. |
 
 ## What it does
@@ -79,22 +79,22 @@ screenshots use a fictional campus.*
   with its status and last run, where administrators can run it now or adjust
   its settings (secrets stay on the server), with a CSV upload as the
   fallback where a connection can't be live, plus a data
-  map of every field from each campus system into Syllabrary; a Site check
+  map of every field from each institutional system into Syllabrary; a Site check
   page that shows green, yellow or red for HTTPS, email, backups, syncs and
   other settings; health alerts by email when a
   sync or backup fails or the certificate is about to expire; and a Start a
   new term checklist.
 
-English only for now; translation support is planned. Everything, with
+The interface is in English; translation support is planned. Everything, with
 screenshots, is in the [feature tour](docs/feature-guide.md).
 
 ## Works with your systems
 
 | Area | Works with | Tested |
 |---|---|---|
-| Course schedule ([SIS](docs/glossary.md#sis)) | Live, every night: read-only database views of any SIS that campus IT can query (Banner, Colleague, PeopleSoft, Jenzabar and others), or Banner 9 public class search. Fallback: CSV files from any SIS, read nightly from a folder or uploaded in the browser. Ellucian Ethos is planned. | Database views: automated tests with a stand-in database, not yet a live SIS database. CSV: automated tests and the end-to-end Linux installs. Banner: automated tests with made-up responses |
+| Course schedule ([SIS](docs/glossary.md#sis)) | Live, every night: read-only database views of any SIS that IT staff can query (Banner, Colleague, PeopleSoft, Jenzabar and others), or Banner 9 public class search. Fallback: CSV files from any SIS, read nightly from a folder or uploaded in the browser. Ellucian Ethos is planned. | Database views: automated tests with a stand-in database, not yet a live SIS database. CSV: automated tests and the end-to-end Linux installs. Banner: automated tests with made-up responses |
 | [LMS](docs/glossary.md#lms) | [LTI 1.3](docs/glossary.md#lti-13) with [Deep Linking](docs/glossary.md#deep-linking): D2L Brightspace, Canvas, Moodle, Blackboard, Sakai. A plain link works in any LMS. | LTI only on the saLTIre LTI 1.3 test platform, not yet a production LMS |
-| Sign-in | Local usernames and passwords; campus [SSO](docs/glossary.md#sso) with [SAML 2.0](docs/glossary.md#saml) or [OpenID Connect](docs/glossary.md#oidc-openid-connect) (Shibboleth, ADFS, Entra ID, Okta, Google), with an optional [instructor directory](docs/instructor-directory.md) from campus IT (a read-only database view or web address; a CSV file as a fallback) to match each person to their courses | Automated tests; not yet with a live campus identity provider |
+| Sign-in | Local usernames and passwords; [SSO](docs/glossary.md#sso) with [SAML 2.0](docs/glossary.md#saml) or [OpenID Connect](docs/glossary.md#oidc-openid-connect) (Shibboleth, ADFS, Entra ID, Okta, Google), with an optional [instructor directory](docs/instructor-directory.md) from IT staff (a read-only database view or web address; a CSV file as a fallback) to match each person to their courses | Automated tests; not yet with a live institutional identity provider |
 | Hosting | Linux with [Docker](docs/glossary.md#docker); Linux service without Docker; Windows Server with IIS; Azure; AWS; Google Cloud | Linux with Docker and Linux service: end to end on fresh Ubuntu 24.04 servers. Windows IIS, Azure, AWS and Google Cloud: not yet run on real servers or accounts |
 | Database | PostgreSQL; Microsoft SQL Server; MySQL or MariaDB; SQLite for trials | PostgreSQL on every change; SQL Server 2022 and MySQL 8.4: full test suite run by hand |
 
@@ -108,11 +108,11 @@ to any vendor.
 | Question | Syllabrary | Hosted tools |
 |---|---|---|
 | Hosting | Your institution's own server or cloud account | Varies by vendor; check with each |
-| Licence cost | None (MIT License); you pay for hosting and staff time | Varies by vendor; check with each |
+| License cost | None (MIT License); you pay for hosting and staff time | Varies by vendor; check with each |
 | Source code available | Yes, all of it | Varies by vendor; check with each |
 | Where the data lives | Wherever you install it | Varies by vendor; check with each |
 | LTI 1.3 | Yes, with Deep Linking | Varies by vendor; check with each |
-| Campus single sign-on | Yes, SAML 2.0 and OpenID Connect | Varies by vendor; check with each |
+| Single sign-on | Yes, SAML 2.0 and OpenID Connect | Varies by vendor; check with each |
 | Locked policy text | Yes, by institution, college or department | Varies by vendor; check with each |
 | Public syllabus library | Yes, searchable, with a version archive | Varies by vendor; check with each |
 | Support | Community only: no vendor support and no SLA | Varies by vendor; check with each |
@@ -123,11 +123,11 @@ to any vendor.
 
 **Alpha (v0.9.0-alpha).** This is an early public release: expect rough
 edges, and expect settings and database changes before 1.0. The faculty editor, public library, compliance
-dashboard, nightly schedule sync (read-only SIS views, Banner 9 class search, or CSV files), LTI 1.3 and campus single
+dashboard, nightly schedule sync (read-only SIS views, Banner 9 class search, or CSV files), LTI 1.3 and single
 sign-on work, and the Linux install paths have been tested end to end on
-fresh servers. Syllabrary has not yet run in production at a campus; LTI has
+fresh servers. Syllabrary has not yet run in production at an institution; LTI has
 been tested only against a public test platform, and sign-on not yet with a
-live campus identity provider. A one-department pilot is the right first
+live institutional identity provider. A one-department pilot is the right first
 step, and [For decision makers](docs/adopting.md#a-suggested-pilot) suggests
 one.
 
@@ -173,22 +173,22 @@ Every setting is in the [settings reference](docs/admin-reference.md#4-settings-
 
 1. Ellucian Ethos adapter (Banner, Colleague)
 2. LTI 1.3: test with production LMSs
-3. Campus single sign-on: test with live campus identity providers
+3. Single sign-on: test with live institutional identity providers
 4. PDF export
 5. Translation support
 
 ## Get involved
 
-- **Using Syllabrary at your college, or evaluating it?**
+- **Using Syllabrary at your institution, or evaluating it?**
   [Tell us](https://github.com/mrothlis/syllabrary/issues/new?template=adopting.yml):
   it tells the project which systems to test next.
 - **Contributing**: [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help,
-  with or without writing code. How the code is organised is in
+  with or without writing code. How the code is organized is in
   [docs/architecture.md](docs/architecture.md).
 - **Code of conduct**: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 - **Getting help**: [SUPPORT.md](SUPPORT.md).
-- **How the project is run**: [GOVERNANCE.md](GOVERNANCE.md), including how a
-  college can become a co-maintainer.
+- **How the project is run**: [GOVERNANCE.md](GOVERNANCE.md), including how an
+  institution can become a co-maintainer.
 - **Citing Syllabrary**: GitHub's "Cite this repository" button, from
   [CITATION.cff](CITATION.cff).
 

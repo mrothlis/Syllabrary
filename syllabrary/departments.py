@@ -11,7 +11,7 @@ Where the mapping comes from:
 
 1. **The official department table** (integrations/departments): by default
    the SIS course catalog (for Banner, the public class search), or a table,
-   view or CSV that campus IT provides. :func:`refresh` reads it after every
+   view or CSV that IT staff provide. :func:`refresh` reads it after every
    schedule sync and **only fills gaps**: a subject nobody has placed yet goes
    to the department the table names (created if new), and a course the table
    places somewhere other than its subject gets a course exception, unless an

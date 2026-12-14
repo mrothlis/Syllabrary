@@ -26,7 +26,7 @@ TAGGED_COMPRESSED = (
 @pytest.fixture
 def alex(db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     user = get_user_model().objects.create_user("alex", password="pw-for-tests-only")
     inst = Instructor.objects.get(external_id="900000001")
     inst.user = user

@@ -2,7 +2,7 @@
 
 ``mappings()`` lists every association, down to the field, for the systems
 this site actually uses: the schedule's CSV columns or Banner's field names,
-the instructor directory's column names, the attribute names campus sign-in
+the instructor directory's column names, the attribute names single sign-on
 sends, each LMS connection's course mapping, and what goes out by email. Names
 an administrator changed on the Connections page are shown as they are now.
 
@@ -79,7 +79,7 @@ RECORDS = {
         "User account",
         {"email": "email", "first_name": "first name", "last_name": "last name", "is_staff": "administrator"},
     ),
-    "sign_in_link": ("Campus sign-in link", {"uid": "sign-in ID"}),
+    "sign_in_link": ("Single sign-on link", {"uid": "sign-in ID"}),
     "lms_link": ("LMS course link", {"context_id": "LMS course ID", "sections": "sections"}),
     "lms_user": ("LMS user", {"sub": "LMS user ID", "user": "account"}),
     "syllabus": ("Syllabus", {"content": "content"}),
@@ -259,7 +259,7 @@ def directory_mappings() -> list[Mapping]:
             "Then matched by email. Copied to the instructor when the directory's email is used.",
             ["directory_person.email", "instructor.email"],
         ),
-        "sso_id": ("Campus sign-in looks people up by this first.", ["directory_person.sso_id"]),
+        "sso_id": ("Single sign-on looks people up by this first.", ["directory_person.sso_id"]),
         "first_name": ("Used to match by name, as a last resort.", ["directory_person.first_name"]),
         "last_name": ("", ["directory_person.last_name"]),
         "name": ("", ["directory_person.name"]),
@@ -490,7 +490,7 @@ def systems() -> list[System]:
         System(
             "directory",
             "Instructor directory",
-            "Campus IT's table",
+            "The IT department's table",
             page("directory"),
             mappings=directory_mappings(),
         ),
@@ -503,7 +503,7 @@ def systems() -> list[System]:
         ),
         System(
             "sso",
-            "Campus sign-in",
+            "Single sign-on",
             settings.SSO_PROTOCOL.upper() if settings.SSO_ENABLED else "Not turned on",
             page("sso"),
             mappings=sso_mappings(),

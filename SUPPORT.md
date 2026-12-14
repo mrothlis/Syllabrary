@@ -3,7 +3,7 @@
 Syllabrary is a free, open-source project run by volunteers. There is **no
 paid support and no service-level agreement (SLA)** yet: answers come from
 the maintainers and other people who use it, when they can. Please plan your
-pilot or go-live with that in mind, and keep a person on your own campus who
+pilot or go-live with that in mind, and keep a person at your own institution who
 can run the [install guides](docs/INSTALL.md) and read the logs.
 
 ## Where to ask

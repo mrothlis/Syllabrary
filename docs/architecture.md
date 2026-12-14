@@ -30,7 +30,7 @@ Task Scheduler.
    Scheduled: manage.py sync_sis  <- read-only SIS views, Banner 9 class search, or CSV files (fallback)
               then the instructor directory <- a read-only database view or URL, or a CSV/JSON file (fallback)
               then the department table     <- a view or URL, the SIS course catalog, or a CSV/JSON file (fallback)
-   Optional:  campus identity provider (SAML 2.0 / OpenID Connect)
+   Optional:  institutional identity provider (SAML 2.0 / OpenID Connect)
 ```
 
 ## Code layout
@@ -48,15 +48,15 @@ Task Scheduler.
 | `syllabrary/richtext.py` | The allow-list HTML sanitizer for formatted text |
 | `syllabrary/sync.py`, `importer.py` | Loading the course schedule from an adapter or an upload |
 | `syllabrary/docimport/` | Reading existing Word and PDF syllabi into drafts |
-| `syllabrary/sso.py` | Who someone is after campus sign-in, and which account they get |
-| `syllabrary/directory.py` | The instructor directory: saving campus IT's table, matching it to the schedule, and looking people up at sign-in |
+| `syllabrary/sso.py` | Who someone is after single sign-on, and which account they get |
+| `syllabrary/directory.py` | The instructor directory: saving the IT department's table, matching it to the schedule, and looking people up at sign-in |
 | `syllabrary/departments.py`, `department_views.py` | The department mapping: which department each course belongs to (used by the dashboard, access and shared text), filling gaps from the department table, and the Departments page |
 | `integrations/departments/` | Department table sources: the SIS course catalog, CSV/JSON files or addresses, a database view |
 | `syllabrary/login_throttle.py` | Slowing down password guessing |
 | `syllabrary/security_headers.py` | Content Security Policy and Permissions-Policy |
 | `syllabrary/audit.py`, `log_format.py` | The audit trail and JSON log lines |
 | `syllabrary/health.py` | `/healthz` for load balancers |
-| `syllabrary/sitecheck.py`, `alerts.py`, `mail.py` | The Site check page's checks, the hourly health alerts (`check_health`), and outgoing email through the campus relay |
+| `syllabrary/sitecheck.py`, `alerts.py`, `mail.py` | The Site check page's checks, the hourly health alerts (`check_health`), and outgoing email through the mail relay |
 | `syllabrary/new_term.py`, `health_views.py` | The Start a new term checklist, and the Site check and Start a new term pages |
 | `syllabrary/management/commands/` | Command-line jobs: `sync_sis`, `setup_site`, `import_syllabi`, `prefill_drafts` and others |
 | `syllabrary/management/commands/` | Command-line jobs: `sync_sis`, `sync_directory`, `setup_site`, `import_syllabi`, `prefill_drafts` and others |
@@ -91,7 +91,7 @@ Task Scheduler.
   implemented directly and covered by tests.
 - **Few dependencies.** Django, a database driver, PyJWT, whitenoise, nh3
   (HTML cleaning), django-allauth (single sign-on), python-docx and pypdf
-  (import), gunicorn or waitress. Each one is a package campus IT may have to
+  (import), gunicorn or waitress. Each one is a package IT staff may have to
   review, so new ones need a good reason.
 
 ## Quality checks

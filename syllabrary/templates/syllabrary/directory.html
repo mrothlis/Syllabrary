@@ -4,7 +4,7 @@
 <div class="hero hero-light"><div class="wrap">
 <p class="eyebrow">Administration</p>
 <h1 class="page-title">Instructor directory</h1>
-<p class="lede">Campus IT's table of instructors: each one's ID, email, and the ID campus sign-in sends. Syllabrary matches it to the instructors in the class schedule, so each person who signs in gets their own courses.</p>
+<p class="lede">The IT department's table of instructors: each one's ID, email, and the ID single sign-on sends. Syllabrary matches it to the instructors in the class schedule, so each person who signs in gets their own courses.</p>
 </div></div>
 {% endblock %}
 {% block content %}
@@ -23,7 +23,7 @@
 <section aria-labelledby="waiting-heading" class="sync-block">
   <h2 id="waiting-heading">Instructors to match ({{ review.waiting|length }})</h2>
   {% if review.waiting %}
-  <p>These instructors teach this term or later, but no directory row could be matched to them safely. Until they are matched, campus sign-in finds them only if the schedule has the same email the sign-in service sends. Pick the right row, type their instructor ID from the directory, or mark them as not in the directory (for example a guest instructor).</p>
+  <p>These instructors teach this term or later, but no directory row could be matched to them safely. Until they are matched, single sign-on finds them only if the schedule has the same email the sign-in service sends. Pick the right row, type their instructor ID from the directory, or mark them as not in the directory (for example a guest instructor).</p>
   <div class="table-scroll" role="region" aria-labelledby="waiting-heading" tabindex="0">
   <table class="data-table">
     <thead><tr><th scope="col">Instructor in the schedule</th><th scope="col">Why there's no match</th><th scope="col">Match to</th></tr></thead>
@@ -130,7 +130,7 @@
 <section aria-labelledby="setup-heading" class="sync-block">
   <h2 id="setup-heading">{% if directory.on %}How it is set up{% else %}Setting it up{% endif %}</h2>
   <ol>
-    <li>Ask campus IT for a table with one row per instructor (or per employee) and these columns: <strong>instructor ID</strong> (the ID your student information system uses), <strong>email</strong>, and <strong>sign-in ID</strong> (the value campus sign-in sends to Syllabrary). First and last name help with matching. Best is a live connection: a read-only database view, or a web address that returns JSON or CSV. If neither is possible, IT can drop a CSV file on the server each night instead.</li>
+    <li>Ask IT staff for a table with one row per instructor (or per employee) and these columns: <strong>instructor ID</strong> (the ID your student information system uses), <strong>email</strong>, and <strong>sign-in ID</strong> (the value single sign-on sends to Syllabrary). First and last name help with matching. Best is a live connection: a read-only database view, or a web address that returns JSON or CSV. If neither is possible, IT can drop a CSV file on the server each night instead.</li>
     <li>Set <code>INSTRUCTOR_DIRECTORY_SOURCE</code> and the settings for it in the server's <code>.env</code> file, then restart Syllabrary.</li>
     <li>Run <code>python manage.py sync_directory --check</code> on the server to test it. After that it refreshes with every schedule sync.</li>
   </ol>

@@ -5,7 +5,7 @@
   <div class="wrap">
     <p class="eyebrow">{% if user.is_staff %}All departments{% else %}Your departments: {% for d in departments %}{{ d.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</p>
     <h1 class="page-title">Syllabus compliance</h1>
-    <p class="lede">Which sections have a published syllabus, which are still in progress, and which have none yet. Sections no longer in the course schedule, usually cancelled ones, are left out.</p>
+    <p class="lede">Which sections have a published syllabus, which are still in progress, and which have none yet. Sections no longer in the course schedule, usually canceled ones, are left out.</p>
     {% if user.is_staff %}<p>Someone leaving or a course changing hands? <a href="{% url 'syllabrary:reassign' %}">Reassign syllabi</a>. To let someone else work on a department's syllabi, add an <a href="{% url 'admin:syllabrary_accessgrant_add' %}">access grant</a>. A course in the wrong department? Fix it on the <a href="{% url 'syllabrary:departments' %}">Departments page</a>.</p>{% elif has_actions %}<p>Use Start and Edit in the table to work on syllabi for your departments.</p>{% endif %}
   </div>
 </div>

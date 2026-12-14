@@ -120,7 +120,7 @@ class FakePlatform:
 @pytest.fixture
 def schedule(db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
 
 
 @pytest.fixture
@@ -445,7 +445,7 @@ def test_email_alone_does_not_link_by_default(client, schedule, platform):
     assert not LTIUser.objects.exists()
     link = urlsplit(resp.context["link_account_url"]).path
 
-    # Not signed in yet: the normal sign-in page (campus sign-in or a password), then back here.
+    # Not signed in yet: the normal sign-in page (single sign-on or a password), then back here.
     go = client.get(link)
     assert go.status_code == 302 and go.url.startswith(reverse("login")) and "next=" in go.url
 

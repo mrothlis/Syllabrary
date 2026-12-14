@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}{% load static %}
-{# Syllabrary's admin look: the institution's header colour, the Syllabrary mark and a link back to the site. #}
+{# Syllabrary's admin look: the institution's header color, the Syllabrary mark and a link back to the site. #}
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
 {% block extrahead %}{{ block.super }}

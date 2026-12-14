@@ -90,7 +90,7 @@ def make_pdf(path, lines):
 @pytest.fixture
 def setup(db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     owner = get_user_model().objects.create_user("importer", password="pw-for-tests-only")
     return Term.objects.get(code="202702"), SyllabusTemplate.default(), owner
 
@@ -108,7 +108,7 @@ def test_starter_template_has_the_new_sections(setup):
     keys = [s.key for s in template.sections.order_by("order")]
     for key in ("instructor_info", "ai_use", "accessibility", "title_ix", "schedule"):
         assert key in keys
-    assert keys.index("description") < keys.index("instructor_info") < keys.index("grading")
+    assert keys.index("instructor_info") < keys.index("description") < keys.index("grading")
     assert template.sections.get(key="schedule").required
     for key in ("academic_integrity", "accessibility", "title_ix"):
         assert template.sections.get(key=key).locked
@@ -182,7 +182,7 @@ def test_headings_and_labels_map_to_template_sections(tmp_path):
 def test_numbered_headings_normalize():
     assert normalize("1. Instructor Information") == "instructor information"
     assert normalize("IV) Grading Policy") == "grading policy"
-    assert normalize("Core IMPACTS Statement (if applicable):") == "core impacts statement"
+    assert normalize("Student Support Statement (if applicable):") == "student support statement"
 
 
 def test_custom_aliases_come_first(tmp_path):

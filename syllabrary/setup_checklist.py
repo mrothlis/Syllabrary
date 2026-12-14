@@ -43,12 +43,12 @@ def steps() -> list[Step]:
     return [
         Step(
             "site",
-            "Name your site and add your logo and colour",
+            "Name your site and add your logo and color",
             named,
             " ".join(site_bits)
             if named
             else "The site still says “Your Institution”. Add your institution's name, "
-            "and if you like a logo and header colour.",
+            "and if you like a logo and header color.",
             reverse("admin:syllabrary_sitesettings_change", args=[site.pk]),
             "Open site settings",
         ),
@@ -82,7 +82,7 @@ def steps() -> list[Step]:
             + ("" if sync_on else " No live connection yet: connect your SIS so the schedule updates every night.")
             if terms
             else "Terms, courses, sections and instructors come in every night from your student information "
-            "system (a read-only view campus IT provides, or Banner class search). Until that is set up, or "
+            "system (a read-only view IT staff provide, or Banner class search). Until that is set up, or "
             "for a one-off, you can upload CSV files.",
             reverse("syllabrary:schedule_sync" if sync_on else "syllabrary:import_schedule"),
             "Open Schedule sync" if sync_on else "Connect the schedule",
@@ -91,11 +91,11 @@ def steps() -> list[Step]:
             "logins",
             "Let instructors sign in",
             logins > 0 or settings.SSO_ENABLED,
-            "Campus single sign-on is on."
+            "Single sign-on is on."
             if settings.SSO_ENABLED
             else f"{logins} instructor{'s' if logins != 1 else ''} can sign in."
             if logins
-            else "Turn on campus single sign-on, or create logins for instructors in the admin "
+            else "Turn on single sign-on, or create logins for instructors in the admin "
             "(select instructors, then the “Create logins” action).",
             reverse("admin:syllabrary_instructor_changelist"),
             "Open instructors",

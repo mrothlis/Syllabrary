@@ -36,7 +36,7 @@ SYLLABUS_TAB = """<section aria-labelledby="syllabus">
 @pytest.fixture
 def alex(db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     user = get_user_model().objects.create_user("alex", password="pw-for-tests-only")
     Instructor.objects.filter(external_id="900000001").update(user=user)
     return user
@@ -73,7 +73,7 @@ def test_save_and_continue_goes_to_the_link_only_on_this_site(client, alex):
     resp = client.post(url, {"answer": "<p>New text</p>", "action": "save", "next": target})
     assert resp.url == target
     s.refresh_from_db()
-    assert s.content["description"] == "<p>New text</p>"
+    assert s.content["course_info"] == "<p>New text</p>"
     resp = client.post(url, {"answer": "<p>x</p>", "action": "save", "next": "https://evil.example/"})
     assert resp.url == url
 

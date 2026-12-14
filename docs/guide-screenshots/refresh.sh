@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rebuild the screenshots used in docs/feature-guide.md from a fictional campus.
+# Rebuild the screenshots used in docs/feature-guide.md from a fictional institution.
 # Needs: the dev requirements (pip install -r requirements-dev.txt), Node and
 # Playwright (npm install playwright && npx playwright install chromium).
 # Run from anywhere:  sh docs/guide-screenshots/refresh.sh
@@ -13,7 +13,7 @@ export DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,testserver SIS_SYNC_TIME=02:15
 # Email "works" (printed to the server log) and the certificate check is off, for the Site check picture.
 export EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend DEFAULT_FROM_EMAIL=syllabus-noreply@example.edu
 export ALERT_EMAILS=webadmin@example.edu CERT_WARN_DAYS=0 TIME_ZONE=America/New_York
-# The fictional campus connects live: the schedule, the instructor directory and the department
+# The fictional institution connects live: the schedule, the instructor directory and the department
 # table are read-only views in a made-up SIS reporting database (an SQLite file seed.py writes in
 # $WORK). The address is relative, so pages show its short name; everything runs from $WORK.
 CAMPUS_DB="sqlite:///campus_sis"

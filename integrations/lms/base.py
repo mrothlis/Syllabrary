@@ -2,7 +2,7 @@
 
 Syllabrary connects to learning management systems through LTI 1.3 only
 (1EdTech retired LTI 1.0 to 2.0 in 2022). One generic LTI 1.3 tool serves
-D2L Brightspace, Canvas, Blackboard and Moodle; what differs per campus is
+D2L Brightspace, Canvas, Blackboard and Moodle; what differs per institution is
 how a launch's course maps to SIS sections, so that rule is configured per
 platform registration rather than coded per LMS.
 """
@@ -153,7 +153,7 @@ class PatternMappingRule(CourseMappingRule):
 
 
 class ManualMappingRule(CourseMappingRule):
-    """Always ask the instructor. The fallback every campus can use."""
+    """Always ask the instructor. The fallback every institution can use."""
 
     def sections_for(self, launch: LaunchContext) -> list[SectionKey]:
         return []

@@ -99,8 +99,8 @@ if ($firstTime) {
     $tz = $TimeZone
     if (-not $tz) {
         Say ''
-        Say '3. Campus time zone, as a name like America/New_York or America/Chicago'
-        $tz = Ask '   Time zone' 'America/New_York'
+        Say '3. Time zone, as a name such as America/Chicago, Europe/London or Asia/Singapore'
+        $tz = Ask '   Time zone' 'UTC'
     }
 
     $secret = New-RandomString 64

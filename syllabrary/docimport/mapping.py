@@ -40,9 +40,15 @@ DEFAULT_ALIASES: list[tuple[str, list[str]]] = [
             r"(course )?(crn|section|term|semester)",
         ],
     ),
-    ("core_impacts", [r"core impacts.*", r"impacts statement", r"orienting question", r"career[- ]ready competencies"]),
     ("ai_use", [r".*\b(ai|a\.i\.|artificial intelligence|generative ai|genai|chatgpt)\b.*"]),
-    ("title_ix", [r".*\btitle ix\b.*", r"(sexual )?(harassment|misconduct|discrimination)( policy| statement)?"]),
+    (
+        "title_ix",
+        [
+            r".*\btitle ix\b.*",
+            r"(sexual )?(harassment|misconduct|discrimination)( policy| statement)?",
+            r"non-?discrimination.*",
+        ],
+    ),
     (
         "accessibility",
         [r".*\b(ada|section 504|disabilit(y|ies)|accommodations?)\b.*", r".*\baccessibility( statement)?"],
@@ -149,7 +155,6 @@ REDUNDANT_LABELS = {
     "description": r"(course |catalog )?description.*",
     "attendance": r"(course |class )?attendance( and participation)?( policy)?",
     "ai_use": r"((use of )?(ai|artificial intelligence|generative ai)( use)?( policy| statement)?)",
-    "core_impacts": r"core impacts( statement)?",
     "title_ix": r"title ix( statement| policy)?",
     "academic_integrity": r"academic (honesty|integrity)( statement| policy)?",
     "schedule": r"(tentative |course |class )?(schedule|calendar)",
@@ -282,11 +287,11 @@ def split(blocks: list[Block], aliases: Aliases) -> Mapped:
                 rest = label.group(2).strip().lstrip(":;-\u2013 ")
                 if rest and not _PLACEHOLDER.match(rest):
                     current.blocks.append(Block(block.kind, rest, ordered=block.ordered))
-                if key == SIS:  # only the labelled line itself is schedule data
+                if key == SIS:  # only the labeled line itself is schedule data
                     start(container, "", from_label=True)
                 continue
             if key is None and current.from_label and current.key not in (container, SIS):
-                # An unknown label ends the labelled part. With no known section to return
+                # An unknown label ends the labeled part. With no known section to return
                 # to, the label names the text that follows (it goes to the fallback).
                 start(container, "" if container else label.group(1), from_label=True)
         current.blocks.append(block)

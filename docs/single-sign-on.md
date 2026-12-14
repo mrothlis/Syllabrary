@@ -1,12 +1,12 @@
-# Campus single sign-on (SSO)
+# Single sign-on (SSO)
 
 With single sign-on, faculty, chairs and administrators sign in to Syllabrary
-with the same campus account they use for email and the LMS. Nobody needs a
+with the same institutional account they use for email and the LMS. Nobody needs a
 separate Syllabrary password.
 
 This guide assumes you have a working Syllabrary (see [INSTALL.md](INSTALL.md))
-and that someone else, usually a campus identity or IT security team, runs your
-campus sign-in service. You don't need to know how SSO works inside. You need
+and that someone else, usually an identity or IT security team, runs your
+single sign-on service. You don't need to know how SSO works inside. You need
 to send that team a request, wait for their answer, and copy their answer into
 Syllabrary's settings file.
 
@@ -16,7 +16,7 @@ minutes to finish.
 **Contents**
 
 - [What changes for whom](#what-changes-for-whom)
-- [Step 1. Find out which kind of SSO your campus uses](#step-1-find-out-which-kind-of-sso-your-campus-uses)
+- [Step 1. Find out which kind of SSO your institution uses](#step-1-find-out-which-kind-of-sso-your-institution-uses)
 - [Step 2. Send the request to your identity team](#step-2-send-the-request-to-your-identity-team)
 - [Step 3. Put their answer into Syllabrary's settings](#step-3-put-their-answer-into-syllabrarys-settings)
 - [Step 4. Restart and test](#step-4-restart-and-test)
@@ -34,12 +34,12 @@ minutes to finish.
 | Who | Before SSO | After SSO |
 |---|---|---|
 | Students and the public | Never sign in | Still never sign in. The library stays public. |
-| Faculty | Syllabrary username and password | **Sign in with your campus account** button on the sign-in page. Arriving from the LMS (LTI) works as before. |
-| Chairs | Username and password | Campus account. You still choose chairs in **Admin, Departments**. |
-| Administrators | Username and password | Campus account, if you set up an administrator group ([below](#administrators-and-other-roles)). |
-| Break-glass administrator | Username and password | **Unchanged.** Keep one local administrator account so you can still get in if campus sign-in is down. |
+| Faculty | Syllabrary username and password | **Sign in with your institutional account** button on the sign-in page. Arriving from the LMS (LTI) works as before. |
+| Chairs | Username and password | Institutional account. You still choose chairs in **Admin, Departments**. |
+| Administrators | Username and password | Institutional account, if you set up an administrator group ([below](#administrators-and-other-roles)). |
+| Break-glass administrator | Username and password | **Unchanged.** Keep one local administrator account so you can still get in if single sign-on is down. |
 
-Syllabrary works with both kinds of campus SSO:
+Syllabrary works with both kinds of SSO:
 
 - **SAML 2.0**: Shibboleth and InCommon, Microsoft ADFS, Microsoft Entra ID
   (formerly Azure AD), Okta, Google Workspace, Ping, CAS servers with SAML,
@@ -47,23 +47,23 @@ Syllabrary works with both kinds of campus SSO:
 - **OpenID Connect (OIDC)**: Microsoft Entra ID, Okta, Google, Keycloak, Ping,
   and others.
 
-Signing out of Syllabrary does not sign the person out of their campus account.
-That is normal for campus SSO.
+Signing out of Syllabrary does not sign the person out of their institutional account.
+That is normal for SSO.
 
 > **Before you start at a public institution:** connecting a new application to
-> campus sign-in usually needs approval. Ask your IT department how to request
-> it; many campuses have a form for "new SSO application" or "SAML/OIDC
-> integration". Don't try to connect to the real campus service without it.
+> single sign-on usually needs approval. Ask your IT department how to request
+> it; many institutions have a form for "new SSO application" or "SAML/OIDC
+> integration". Don't try to connect to the real institutional service without it.
 
 ---
 
-## Step 1. Find out which kind of SSO your campus uses
+## Step 1. Find out which kind of SSO your institution uses
 
-Ask your IT help desk: "Do we connect new web applications to campus sign-in
+Ask your IT help desk: "Do we connect new web applications to single sign-on
 with SAML or OpenID Connect, and who handles those requests?" If they say
 both, pick the one they prefer. If you have to choose yourself:
 
-| Your campus sign-in is... | Use |
+| Your single sign-on is... | Use |
 |---|---|
 | Shibboleth, or you're in InCommon | SAML |
 | Microsoft ADFS | SAML |
@@ -90,7 +90,7 @@ Syllabrary address everywhere, and send it the way your IT department asks
 >
 > We are setting up Syllabrary, our syllabus library, at
 > https://syllabus.example.edu. Faculty and staff need to sign in to it with
-> their campus accounts. Students and the public don't sign in.
+> their institutional accounts. Students and the public don't sign in.
 >
 > Our service provider (SP) details:
 >
@@ -104,12 +104,12 @@ Syllabrary address everywhere, and send it the way your IT department asks
 >
 > Please release these attributes:
 >
-> - **Email address** (required), e.g. `mail` /
+> - **Email address** (required), for example `mail` /
 >   `urn:oid:0.9.2342.19200300.100.1.3`
 > - **First name and last name** (`givenName`, `sn`)
 > - **Employee or SIS ID** (optional), if you can release the same ID our
 >   student information system uses for instructors
-> - **Group or affiliation** (optional), e.g. `eduPersonAffiliation`, so we can
+> - **Group or affiliation** (optional), for example `eduPersonAffiliation`, so we can
 >   limit sign-in to faculty and staff, and a group for Syllabrary
 >   administrators if you can make one
 > - A stable person identifier, if you have one (`eduPersonPrincipalName`,
@@ -126,7 +126,7 @@ Syllabrary address everywhere, and send it the way your IT department asks
 >
 > We are setting up Syllabrary, our syllabus library, at
 > https://syllabus.example.edu. Faculty and staff need to sign in to it with
-> their campus accounts. Students and the public don't sign in.
+> their institutional accounts. Students and the public don't sign in.
 >
 > Please register a confidential web application (authorization code flow):
 >
@@ -194,12 +194,12 @@ Every block starts with the same three lines. Change `example.edu` to your
 email domain:
 
 ```sh
-# --- Campus single sign-on ---
+# --- Single sign-on ---
 SSO_ALLOWED_EMAIL_DOMAINS=example.edu
-SSO_BUTTON_LABEL=Sign in with your campus account
+SSO_BUTTON_LABEL=Sign in with your institutional account
 ```
 
-`SSO_ALLOWED_EMAIL_DOMAINS` makes sure only accounts from your campus can sign
+`SSO_ALLOWED_EMAIL_DOMAINS` makes sure only accounts from your institution can sign
 in. Always set it. If staff use more than one domain, list them all separated
 by commas. Subdomains are included automatically. Syllabrary refuses to start
 with SSO turned on and this setting empty, and says so in its log. Only if
@@ -287,7 +287,7 @@ SSO_ATTR_GROUPS=memberOf
 After sign-in is working, a superuser can also change these names (except the
 stable ID, `SSO_ATTR_UID`), the allowed domains and groups, the administrator
 groups, account creation and the button text on the
-[Connections page](connections.md) (**Campus sign-in**), without a restart.
+[Connections page](connections.md) (**Single sign-on**), without a restart.
 Every change is in the audit trail. The protocol, the sign-in service's
 details and the client secret or key stay in the server settings.
 
@@ -308,8 +308,8 @@ Then test:
 
 1. Open a **private (incognito) browser window** and go to your Syllabrary
    address, then **Sign in**.
-2. You should see a **Sign in with your campus account** button. Click it.
-3. Sign in on your campus sign-in page. You come back to **My syllabi**.
+2. You should see a **Sign in with your institutional account** button. Click it.
+3. Sign in on your single sign-on page. You come back to **My syllabi**.
 4. Ask one instructor who teaches this term to try it. They should see their
    own sections under **My syllabi**.
 5. Check your break-glass account still works: in another private window,
@@ -322,7 +322,7 @@ If something goes wrong, see [Troubleshooting](#troubleshooting).
 
 ## Step 5. Turn off passwords for everyone but administrators
 
-Once campus sign-in works, you can stop faculty from using Syllabrary
+Once single sign-on works, you can stop faculty from using Syllabrary
 passwords. Add to `.env`:
 
 ```sh
@@ -331,7 +331,7 @@ LOCAL_LOGIN=admins-only
 
 and restart (`sudo ./syllabrary.sh restart`). Now:
 
-- The sign-in page shows the campus button first, and the password form is
+- The sign-in page shows the single sign-on button first, and the password form is
   folded under **Administrator sign in**.
 - Only **superuser** accounts (the ones made with
   `sudo ./syllabrary.sh create-admin`) can sign in with a password. Everyone
@@ -340,27 +340,27 @@ and restart (`sudo ./syllabrary.sh restart`). Now:
 
 Keep at least one superuser account with a strong password stored somewhere
 safe (a password manager your institution approves). It's your way in if
-campus sign-in is down or misconfigured. To go back, remove the line and
+single sign-on is down or misconfigured. To go back, remove the line and
 restart.
 
 ---
 
 ## How people are matched to their courses
 
-When someone signs in with their campus account, Syllabrary looks for their
+When someone signs in with their institutional account, Syllabrary looks for their
 account in this order:
 
 1. **Someone who signed in with SSO before**: the same account as last time.
 2. **The instructor matched to their row in the
-   [instructor directory](instructor-directory.md)**, if campus IT provides
-   one: the row whose sign-in ID, SIS ID (the employee ID campus sign-in
+   [instructor directory](instructor-directory.md)**, if IT staff provide
+   one: the row whose sign-in ID, SIS ID (the employee ID single sign-on
    sends) or email matches. This is the most reliable way when the schedule
    has no email for some instructors, or a different one.
 3. **An instructor in the course schedule with the same email address**
    (upper/lower case doesn't matter). Their sections are ready for them under
    **My syllabi**. If they had a Syllabrary login already (from an LMS launch
    or **Create logins**), they get that same account, with all their drafts.
-4. **An instructor whose SIS ID equals the employee ID** from campus sign-in,
+4. **An instructor whose SIS ID equals the employee ID** from single sign-on,
    if your identity team releases one. This helps when the schedule has no
    email or a different one.
 5. **An existing Syllabrary account with the same email**, such as a chair or
@@ -371,7 +371,7 @@ account in this order:
    sign-in links them.
 
 That's why instructor emails matter: check them before turning SSO on (see
-[instructor-emails.md](instructor-emails.md)), or better, have campus IT
+[instructor-emails.md](instructor-emails.md)), or better, have IT staff
 provide the [instructor directory](instructor-directory.md), which keeps them
 right automatically.
 
@@ -381,9 +381,9 @@ because anyone could have typed that address. Services that never send the
 claim (Microsoft Entra ID, for one) are not affected. To refuse sign-ins that
 don't send `email_verified` at all, set `SSO_OIDC_REQUIRE_EMAIL_VERIFIED=true`.
 
-### Administrator accounts and campus sign-in
+### Administrator accounts and single sign-on
 
-Steps 2 to 4 above never connect a first campus sign-in to an
+Steps 2 to 4 above never connect a first sign-in through single sign-on to an
 **administrator** account (one with **Staff status**) or a **superuser**
 account. If someone could get an email address that matches an
 administrator's, for example through a reused or misconfigured address, they
@@ -392,14 +392,14 @@ administrator account" and can keep signing in with their username and
 password. The server log has a line containing `did not connect to
 administrator account`, with the values needed to connect it by hand.
 
-To connect an administrator's campus sign-in to their account, use one of these:
+To connect an administrator's single sign-on to their account, use one of these:
 
 - **By hand (recommended).** Sign in as another administrator and open
   **Admin, Social accounts, Add social account**. Choose the person's account
   as **User**, and copy **Provider** and **UID** from the log line. Save. Their
-  next campus sign-in uses that account.
+  next single sign-on uses that account.
 - **With a setting, for a short time.** Add `SSO_LINK_STAFF_BY_EMAIL=true` to
-  the settings file and restart. Ask the person to sign in with the campus
+  the settings file and restart. Ask the person to sign in with the single sign-on
   button once. Remove the line again and restart. Once connected, later
   sign-ins work without the setting.
 
@@ -435,9 +435,9 @@ their account and drafts. Two things to check:
 |---|---|
 | Faculty | Automatic: anyone who signs in can edit their own sections. |
 | Department chair | In **Admin, Departments**, add the person to **Chairs**. They must have signed in once so their account exists. |
-| Administrator | Either give their account **Staff status** in **Admin, Users** by hand, or let a campus group decide (below). |
+| Administrator | Either give their account **Staff status** in **Admin, Users** by hand, or let a identity-provider group decide (below). |
 
-**Administrators from a campus group.** Ask your identity team for a group
+**Administrators from a identity-provider group.** Ask your identity team for a group
 (for example `syllabrary-admins`) and to send group membership. Then:
 
 ```sh
@@ -472,14 +472,14 @@ All go in `.env`. After changing any, run `sudo ./syllabrary.sh restart`.
 | Setting | What it does | Example |
 |---|---|---|
 | `SSO_PROTOCOL` | Turns SSO on: `saml` or `oidc`. Empty or missing means off. | `saml` |
-| `SSO_BUTTON_LABEL` | Text on the sign-in button. | `Sign in with your campus account` |
+| `SSO_BUTTON_LABEL` | Text on the sign-in button. | `Sign in with your institutional account` |
 | `SSO_ALLOWED_EMAIL_DOMAINS` | Only these email domains may sign in (subdomains included). **Always set this.** | `example.edu` |
 | `SSO_ALLOWED_GROUPS` | If set, only people with one of these group/affiliation values may sign in. | `faculty,staff` |
 | `SSO_ADMIN_GROUPS` | People with one of these values become administrators; others lose it at their next sign-in. | `syllabrary-admins` |
 | `SSO_AUTO_CREATE_USERS` | Create accounts for people who match no instructor or account. Default `true`. | `false` |
 | `SSO_ALLOW_ANY_DOMAIN` | Start even though `SSO_ALLOWED_EMAIL_DOMAINS` is empty, letting every email domain in. Default `false`. | `true` |
 | `SSO_LINK_SUPERUSERS` | Let SSO sign in to a superuser account with the same email. Default `false`. | `true` |
-| `SSO_LINK_STAFF_BY_EMAIL` | Let a first SSO sign-in connect to an administrator (staff) account with the same email. Default `false`; see "Administrator accounts and campus sign-in". | `true` |
+| `SSO_LINK_STAFF_BY_EMAIL` | Let a first SSO sign-in connect to an administrator (staff) account with the same email. Default `false`; see "Administrator accounts and single sign-on". | `true` |
 | `LOCAL_LOGIN` | `everyone` (default) or `admins-only` (passwords for superusers only). `admins-only` needs SSO on. | `admins-only` |
 | `INSTRUCTOR_DIRECTORY_SSO_VALUE` | Which sign-in value the [instructor directory](instructor-directory.md)'s sign-in ID column holds: `uid` (default), `email`, `employee_id`, or an attribute or claim name. | `uid` |
 
@@ -487,7 +487,7 @@ All go in `.env`. After changing any, run `sudo ./syllabrary.sh restart`.
 
 | Setting | What it does |
 |---|---|
-| `SSO_SAML_IDP_ENTITY_ID` | **Required.** The campus sign-in service's entity ID. |
+| `SSO_SAML_IDP_ENTITY_ID` | **Required.** The single sign-on service's entity ID. |
 | `SSO_SAML_IDP_METADATA_URL` | Where to read its metadata (re-read every 4 hours, so certificate changes are picked up). |
 | `SSO_SAML_IDP_SSO_URL` | Instead of a metadata URL: its single sign-on URL (HTTP-Redirect binding)... |
 | `SSO_SAML_IDP_CERT` or `SSO_SAML_IDP_CERT_FILE` | ...and its signing certificate (the text, or a path to a file with it). |
@@ -542,8 +542,8 @@ metadata URL (SAML): every address in it should start with `https://`.
 
 ## Troubleshooting
 
-When campus sign-in is refused, Syllabrary shows a page saying why, and writes
-a line starting with `Campus sign-in refused` or `Campus sign-in failed` to its
+When single sign-on is refused, Syllabrary shows a page saying why, and writes
+a line starting with `Single sign-on refused` or `Single sign-on failed` to its
 log. To see the log:
 
 ```sh
@@ -553,20 +553,20 @@ sudo ./syllabrary.sh logs
 
 | What you see | What to do |
 |---|---|
-| No campus button on the sign-in page | `SSO_PROTOCOL` isn't set, or Syllabrary wasn't restarted. |
+| No single sign-on button on the sign-in page | `SSO_PROTOCOL` isn't set, or Syllabrary wasn't restarted. |
 | `RuntimeError: SSO_PROTOCOL=... needs ...` when starting | A required setting is missing. The message names it. |
-| The campus page says the redirect URI or reply URL doesn't match | The address registered with your identity team must match exactly, including `https://`, `/sso/...` and the trailing `/`. Send them the table above again. If Syllabrary shows `http://` addresses, set `DJANGO_BEHIND_HTTPS_PROXY=true`. |
-| "Campus sign-in did not send your email address" | Ask your identity team to release the email attribute/claim. If they send it under an unusual name, set `SSO_ATTR_EMAIL`. |
+| The identity provider's page says the redirect URI or reply URL doesn't match | The address registered with your identity team must match exactly, including `https://`, `/sso/...` and the trailing `/`. Send them the table above again. If Syllabrary shows `http://` addresses, set `DJANGO_BEHIND_HTTPS_PROXY=true`. |
+| "Single sign-on did not send your email address" | Ask your identity team to release the email attribute/claim. If they send it under an unusual name, set `SSO_ATTR_EMAIL`. |
 | "This email address can't sign in here" | The email's domain isn't in `SSO_ALLOWED_EMAIL_DOMAINS`. |
 | "Your account isn't allowed to sign in here" | The person has none of the `SSO_ALLOWED_GROUPS` values. Check the log and what your identity team sends. |
-| "This is an administrator account" | The email belongs to an administrator or superuser account, which campus sign-in doesn't connect to on its own. Use the password, or connect it as described in "Administrator accounts and campus sign-in". |
+| "This is an administrator account" | The email belongs to an administrator or superuser account, which single sign-on doesn't connect to on its own. Use the password, or connect it as described in "Administrator accounts and single sign-on". |
 | "Your email address isn't verified" | OpenID Connect sent `email_verified=false` (or didn't send it, with `SSO_OIDC_REQUIRE_EMAIL_VERIFIED=true`). Ask your identity team. |
-| `ImproperlyConfigured: Campus sign-in (SSO_PROTOCOL) is on, but SSO_ALLOWED_EMAIL_DOMAINS is empty` when starting | Set `SSO_ALLOWED_EMAIL_DOMAINS` to your email domain (or `SSO_ALLOW_ANY_DOMAIN=true`). |
+| `ImproperlyConfigured: Single sign-on (SSO_PROTOCOL) is on, but SSO_ALLOWED_EMAIL_DOMAINS is empty` when starting | Set `SSO_ALLOWED_EMAIL_DOMAINS` to your email domain (or `SSO_ALLOW_ANY_DOMAIN=true`). |
 | "No Syllabrary account for you yet" | `SSO_AUTO_CREATE_USERS=false` and the person isn't an instructor in the schedule. |
-| "Campus sign-in didn't finish", log says `not signed` | Your service doesn't sign the assertion. Ask it to (preferred), or set `SSO_SAML_WANT_ASSERTION_SIGNED=false` and `SSO_SAML_WANT_MESSAGE_SIGNED=true`. |
-| "Campus sign-in didn't finish", log mentions `audience` or `destination` | The entity ID or ACS URL registered with your identity team doesn't match Syllabrary's metadata. Send them the metadata URL again. |
-| "Campus sign-in didn't finish", log mentions `certificate` or `signature validation failed` | The IdP certificate changed. With a metadata URL, restart Syllabrary to re-read it now. With `SSO_SAML_IDP_CERT_FILE`, replace the file with the new certificate. |
-| An instructor sees no sections | Their email in the schedule differs from their campus email. Fix it in **Admin, Instructors**, or import emails ([instructor-emails.md](instructor-emails.md)). Their next sign-in links them. If they already got a new, separate account, link it by choosing that account as the instructor's **User** in **Admin, Instructors**. |
+| "Single sign-on didn't finish", log says `not signed` | Your service doesn't sign the assertion. Ask it to (preferred), or set `SSO_SAML_WANT_ASSERTION_SIGNED=false` and `SSO_SAML_WANT_MESSAGE_SIGNED=true`. |
+| "Single sign-on didn't finish", log mentions `audience` or `destination` | The entity ID or ACS URL registered with your identity team doesn't match Syllabrary's metadata. Send them the metadata URL again. |
+| "Single sign-on didn't finish", log mentions `certificate` or `signature validation failed` | The IdP certificate changed. With a metadata URL, restart Syllabrary to re-read it now. With `SSO_SAML_IDP_CERT_FILE`, replace the file with the new certificate. |
+| An instructor sees no sections | Their email in the schedule differs from their institutional email. Fix it in **Admin, Instructors**, or import emails ([instructor-emails.md](instructor-emails.md)). Their next sign-in links them. If they already got a new, separate account, link it by choosing that account as the instructor's **User** in **Admin, Instructors**. |
 | `check` reports `syllabrary.E001` or `syllabrary.E002` | The SAML libraries `lxml` and `xmlsec` don't match. The Docker image installs a matching pair, so on Docker please report it as a bug. Without Docker: `pip install --force-reinstall --no-cache-dir lxml xmlsec` in Syllabrary's Python environment. |
 
 ---
@@ -575,7 +575,7 @@ sudo ./syllabrary.sh logs
 
 You can try both kinds of SSO on your own computer with
 [Keycloak](https://www.keycloak.org/), a free sign-in server, without touching
-any real campus system. This is how Syllabrary's SSO was tested.
+any real institutional system. This is how Syllabrary's SSO was tested.
 
 1. Start Keycloak (needs Docker):
 
@@ -585,7 +585,7 @@ any real campus system. This is how Syllabrary's SSO was tested.
    ```
 
 2. Open http://localhost:8080, sign in as `admin` / `admin`, and create a
-   realm named `campus`. Add a user with an email address and a password, and
+   realm named `example`. Add a user with an email address and a password, and
    a group `syllabrary-admins` if you want to try administrator groups.
 3. **OIDC:** create a client `syllabrary`, turn on **Client authentication**,
    set the redirect URI to

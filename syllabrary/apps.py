@@ -91,7 +91,7 @@ def check_https_settings(app_configs=None, **kwargs):
     """Warn when a production install doesn't know it is served over HTTPS.
 
     Without DJANGO_BEHIND_HTTPS_PROXY or DJANGO_SSL_REDIRECT, sign-in cookies
-    are not marked Secure and links Syllabrary builds (LTI, campus sign-in)
+    are not marked Secure and links Syllabrary builds (LTI, single sign-on)
     start with http://. Fine on a test server; not for real use.
     """
     from django.conf import settings

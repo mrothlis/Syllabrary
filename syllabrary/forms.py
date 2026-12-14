@@ -194,7 +194,7 @@ class ScheduleImportForm(forms.Form):
     allow_drop = forms.BooleanField(
         label="Mark missing sections as no longer listed, even if many are missing",
         required=False,
-        help_text="Leave this unticked unless the registrar really cancelled many sections. Without it, if "
+        help_text="Leave this unticked unless the registrar really canceled many sections. Without it, if "
         "sections.csv leaves out more than a fifth of a term's listed sections (or all of them), those "
         "sections are kept as they are and you see a warning.",
     )
@@ -301,7 +301,7 @@ class PersonField(forms.CharField):
         if person is None:
             raise forms.ValidationError(
                 f"No one with the username or email “{value}” can sign in to Syllabrary yet. "
-                "With campus sign-in, ask them to sign in once; otherwise ask an administrator to create "
+                "With single sign-on, ask them to sign in once; otherwise ask an administrator to create "
                 "an account for them."
             )
         return person

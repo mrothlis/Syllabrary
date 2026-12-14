@@ -101,7 +101,7 @@ nav:
       - Google Cloud: install/google-cloud.md
       - Databases: install/databases.md
   - Set up and run:
-      - Set up for your campus: install/set-up.md
+      - Set up for your institution: install/set-up.md
       - Administration reference: admin-reference.md
       - Templates and shared sections: templates.md
       - Importing existing syllabi: importing.md

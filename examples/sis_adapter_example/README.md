@@ -42,4 +42,4 @@ From the Syllabrary folder, with Syllabrary's virtual environment active:
    IDs, allowed characters) are in docs/sis-adapters.md.
 4. Raise an exception with a clear message when something fails. Never return
    an empty list for a failure: Syllabrary would think every section had been
-   cancelled.
+   canceled.

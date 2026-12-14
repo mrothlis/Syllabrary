@@ -6,7 +6,7 @@ rooms, campus, dates and instructor names. No login is used.
 
 Important: these endpoints are not a documented Ellucian API. Before pointing
 this adapter at an institution's Banner, get written approval from whoever
-runs that Banner (campus IT, or the system office for hosted Banner). Keep the
+runs that Banner (IT staff, or the system office for hosted Banner). Keep the
 polite defaults: one request at a time, a pause between requests, and a sync
 no more than a few times a day.
 
@@ -153,7 +153,7 @@ def clean_description(text: str) -> str:
 def parse_syllabus_outcomes(text: str) -> str:
     """Learning objectives from Banner's Syllabus tab fragment, one per line ('' if none).
 
-    The fragment has labelled parts ("Learning Objectives:", "Required
+    The fragment has labeled parts ("Learning Objectives:", "Required
     Materials:", "Technical Requirements:"); only the first is used.
     """
     text = re.sub(r"<!--.*?-->", " ", text or "", flags=re.S)

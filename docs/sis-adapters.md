@@ -12,7 +12,7 @@ connection is possible or for a one-off fix.
 
 | `SIS_ADAPTER` | Status | Use it when |
 |---|---|---|
-| `sql` | Working, **recommended** | Campus IT can create two read-only views of the schedule in the SIS's database (or a reporting copy or data warehouse). Works with any SIS whose data IT can query: Ellucian Banner or Colleague, PeopleSoft Campus Solutions, Jenzabar, Anthology Student and others. See [Read-only database views](#read-only-database-views-sql). |
+| `sql` | Working, **recommended** | IT staff can create two read-only views of the schedule in the SIS's database (or a reporting copy or data warehouse). Works with any SIS whose data IT can query: Ellucian Banner or Colleague, PeopleSoft Campus Solutions, Jenzabar, Anthology Student and others. See [Read-only database views](#read-only-database-views-sql). |
 | `banner_ssb` | Working | You run Banner 9 and its public class search is open. Needs no database account; reads public schedule data only. **Get approval from whoever runs that Banner first.** See [Banner 9 class search](#banner-9-class-search-banner_ssb). |
 | `csv` | Working, **fallback** | No direct connection is possible (for example a hosted SIS such as Workday Student with no database access), or you are trying Syllabrary before IT's connection is ready. Your SIS exports two CSV files: ideally a scheduled export that IT drops in a folder every night, which `sync_sis` reads by itself; or files an administrator uploads by hand. See [Fallback: CSV files](#fallback-csv-files-csv). |
 | `ethos` | **Planned, not usable yet** | Will read Ellucian Banner or Colleague through Ethos Integration. Choosing it today stops with a message saying so. Use `sql` or `banner_ssb` instead. |
@@ -36,13 +36,13 @@ Whichever you use, the **Schedule sync** page shows how each run went
 
 ## Read-only database views (`sql`)
 
-Campus IT creates two views (or saved queries) in the SIS database, with the
+IT staff create two views (or saved queries) in the SIS database, with the
 same columns as the [schedule columns](#the-schedule-columns) below, and a
 database account that can read only those two views. Every sync reads them
 afresh. Syllabrary runs one `SELECT` on each and changes nothing: it refuses
 any statement that isn't a single `SELECT`, and rolls back after reading.
 
-### Step 1. Send the request to campus IT
+### Step 1. Send the request to your IT department
 
 *Who: the Syllabrary administrator.* Copy this, replace
 `syllabus.example.edu` with your Syllabrary address, and send it to the team
@@ -74,7 +74,7 @@ that runs the SIS the way they ask (ticket, form or email).
 
 ### Step 2. IT builds the views
 
-*Who: campus IT.*
+*Who: IT staff.*
 
 The column names must match the [schedule columns](#the-schedule-columns)
 (letter case doesn't matter, so Oracle's capitals are fine). Dates can be real
@@ -82,11 +82,11 @@ date columns. Several instructors go in one value separated by `;`, in the
 same order in `instructor_ids`, `instructor_names` and `instructor_emails`.
 
 **Example for Banner (Oracle).** This is an example to adapt, not a tested
-view for your campus. Check each table, column and status code with your
+view for your institution. Check each table, column and status code with your
 Banner team.
 
 ```sql
--- EXAMPLE ONLY. Adapt the term filter and status codes to your campus.
+-- EXAMPLE ONLY. Adapt the term filter and status codes to your institution.
 CREATE OR REPLACE VIEW syllabrary_terms AS
 SELECT stvterm_code       AS code,
        stvterm_desc       AS name,
@@ -218,7 +218,7 @@ Rules that apply to every view and file:
   called in **Admin → Site settings → Name for a section ID**.
 - **Instructor IDs must be stable and unique per person.** Use the SIS's
   person or employee ID, not a name or email if you can avoid it: Syllabrary
-  uses the ID to recognise the same person from term to term. If a row has a
+  uses the ID to recognize the same person from term to term. If a row has a
   name or email but no ID, the import keeps the instructor, uses their email
   (or, without one, their name) as the ID, and logs a warning.
 - **Several instructors** go in one cell, separated by `;`, in the same order
@@ -266,14 +266,14 @@ step.
 
 ### Where to find each value in your SIS
 
-Every SIS names things differently, and campuses customise them. The table
+Every SIS names things differently, and institutions customize them. The table
 below gives the usual names to look for in your reporting tool; **your SIS
 may call them something else**, so check with whoever runs reports there.
 Nothing here has been tested against a live copy of these systems.
 
 | Column | PeopleSoft Campus Solutions | Workday Student | Ellucian Colleague | Jenzabar | Anthology Student |
 |---|---|---|---|---|---|
-| `term_code` | Term (`STRM`, e.g. 2272) | Academic Period (its reference ID) | Term (e.g. 2027SP) | Year and term codes (e.g. 2027 and SP), joined | Term code |
+| `term_code` | Term (`STRM`, for example 2272) | Academic Period (its reference ID) | Term (for example 2027SP) | Year and term codes (for example 2027 and SP), joined | Term code |
 | `crn` | Class Number (`CLASS_NBR`) | Course Section reference ID | Section synonym | Course code with section, or section ID | Class section ID |
 | `subject` | Subject (`SUBJECT`) | Course Subject | Section subject | Subject or department code | Course code prefix |
 | `course_number` | Catalog Nbr (`CATALOG_NBR`) | Course Number | Course number | Course number | Course code number |
@@ -340,7 +340,7 @@ demo (`setup_demo`) uses.
 ### Export recipes (for a scheduled export)
 
 These are outlines, not exact steps: the menus depend on your version and on
-what your campus has turned on. Ask your registrar or SIS reporting team for
+what your institution has turned on. Ask your registrar or SIS reporting team for
 "a daily export of the class schedule with these columns", and show them
 the tables above.
 
@@ -404,7 +404,7 @@ never reads student data.
 
 These are not documented Ellucian API endpoints, so:
 
-- **Ask first.** Get written approval from whoever runs the Banner (campus IT,
+- **Ask first.** Get written approval from whoever runs the Banner (IT staff,
   or the system office if Banner is hosted for you) before turning it on.
   Ask whether they would rather give you
   [read-only views](#read-only-database-views-sql) instead.
@@ -432,9 +432,9 @@ These are not documented Ellucian API endpoints, so:
 - Instructors are identified by email when Banner shows one, otherwise by
   name. (The `bannerId` in the public search is made up per session, not the
   person's real Banner ID.)
-- Banner's public search often hides instructor emails. Have campus IT
+- Banner's public search often hides instructor emails. Have IT staff
   provide the [instructor directory](instructor-directory.md), which is read
-  after every sync and also matches campus sign-in, or add them once with
+  after every sync and also matches single sign-on, or add them once with
   `import_instructor_emails` (see [instructor-emails.md](instructor-emails.md)).
 - After each sync, the public course catalog search (a handful of requests)
   is read to learn each subject's department and college, and any subject
@@ -483,7 +483,7 @@ summary such as `2386 sections: 3 new, 12 changed, 1 no longer listed`.
   method or instructors changed. The section's *SIS changed* time is set,
   and you can filter on it in the admin.
 - **No longer listed** means the section is gone from the SIS, usually
-  because it was cancelled. It is kept, along with any syllabus, but marked
+  because it was canceled. It is kept, along with any syllabus, but marked
   as not listed. If it comes back, it is marked listed again.
 - `python manage.py prune_instructors` deletes instructor records that
   teach nothing and have no login.

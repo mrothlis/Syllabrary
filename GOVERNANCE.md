@@ -1,7 +1,7 @@
 # Governance
 
 Syllabrary is a small open-source project. This page says who makes
-decisions, how, and how a college can take part in running it. It will
+decisions, how, and how an institution can take part in running it. It will
 change as more people and institutions join.
 
 ## Who maintains it
@@ -15,7 +15,7 @@ reports and code of conduct reports.
 
 The project has a single maintainer today. That is a real risk for a college
 deciding whether to adopt it, and the main reason this page explains how to
-become a co-maintainer (below). The code is MIT-licensed, so a college can
+become a co-maintainer (below). The code is MIT-licensed, so an institution can
 always keep running, and changing, its own copy.
 
 ## How decisions are made
@@ -35,13 +35,13 @@ always keep running, and changing, its own copy.
   privately until a fix is released.
 
 With more than one maintainer, a change to this page or to the project's
-licence needs the agreement of every maintainer.
+license needs the agreement of every maintainer.
 
 ## Becoming a co-maintainer
 
 The project especially wants co-maintainers from colleges that run
 Syllabrary, so that it is not dependent on one person and so that decisions
-reflect real campuses. A person (individually, or on behalf of their
+reflect real institutions. A person (individually, or on behalf of their
 institution) can become a maintainer after they have:
 
 1. contributed for a while: reviewed pull requests, answered issues,
@@ -49,9 +49,9 @@ institution) can become a maintainer after they have:
 2. been invited by the existing maintainers, or asked and been agreed by
    them, in a public issue.
 
-If your college wants to help maintain Syllabrary, say so in the
-**We're evaluating / using Syllabrary** issue form, or open an issue. A
-college can also contribute staff time without anyone becoming a maintainer:
+If your institution wants to help maintain Syllabrary, say so in the
+**We're evaluating / using Syllabrary** issue form, or open an issue. An
+institution can also contribute staff time without anyone becoming a maintainer:
 testing releases against its LMS, identity provider or database is one of
 the most useful things it can do.
 

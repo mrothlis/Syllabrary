@@ -1,9 +1,9 @@
-"""The instructor directory: save campus IT's table, match it to the schedule, and use it at sign-in.
+"""The instructor directory: save the IT department's table, match it to the schedule, and use it at sign-in.
 
 The class schedule names instructors, but a public class search may not give
-their real SIS ID or their email. Campus IT provides a table (a CSV file, a
+their real SIS ID or their email. IT staff provide a table (a CSV file, a
 JSON address or a read-only database view; see integrations/directory) with
-each instructor's ID, email and the value campus sign-in sends. A refresh:
+each instructor's ID, email and the value single sign-on sends. A refresh:
 
 1. reads the table and saves it as DirectoryPerson rows (rows that leave the
    table are marked inactive, never deleted; a table that suddenly lost most
@@ -17,9 +17,9 @@ each instructor's ID, email and the value campus sign-in sends. A refresh:
    (INSTRUCTOR_DIRECTORY_UPDATE_EMAILS);
 4. records the run for the Schedule sync page and the audit trail.
 
-Campus sign-in (syllabrary/sso.py) then finds an instructor through the
+Single sign-on (syllabrary/sso.py) then finds an instructor through the
 directory row whose sign-in ID, instructor ID or email matches what the
-campus service sent.
+institutional service sent.
 """
 
 from __future__ import annotations
@@ -427,7 +427,7 @@ def status() -> dict:
     }
 
 
-# --- Campus sign-in ---------------------------------------------------------------------------------
+# --- Single sign-on ---------------------------------------------------------------------------------
 
 
 def person_for_sign_in(sso_value: str = "", employee_id: str = "", email: str = "") -> DirectoryPerson | None:

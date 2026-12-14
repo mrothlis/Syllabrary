@@ -263,9 +263,9 @@ def test_commands_are_audited_without_secrets():
 
     from syllabrary.models import AuditEvent
 
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     event = AuditEvent.objects.filter(event="command.run").latest("id")
-    assert event.details["command"] == "load_usg_template" and event.details["outcome"] == "ok"
+    assert event.details["command"] == "load_starter_template" and event.details["outcome"] == "ok"
     assert event.username.startswith("command:")
 
 

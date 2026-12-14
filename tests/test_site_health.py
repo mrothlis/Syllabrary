@@ -536,7 +536,7 @@ def test_run_all_uses_the_request_host_for_the_certificate(settings, monkeypatch
 @pytest.fixture
 def term_data(db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     return Term.objects.get(code=SPRING)
 
 
@@ -588,7 +588,7 @@ def test_new_term_steps_tick_from_live_data(term_data, settings):
     SharedSection.objects.create(name="Accessibility", section_key="policies", text="<p>Text</p>")
     by_key = {s.key: s for s in new_term.steps(term_data)}
     assert by_key["schedule"].done and not by_key["schedule"].warning
-    assert by_key["logins"].done and "single sign-on" in by_key["logins"].detail
+    assert by_key["logins"].done and "Single sign-on" in by_key["logins"].detail
     assert by_key["progress"].done and f"{len(sections)} of {len(sections)} sections" in by_key["progress"].detail
     assert "1 shared statement in use, last changed" in by_key["shared-text"].detail
     assert by_key["dates"].done == (term_data.start_date is not None and term_data.end_date is not None)

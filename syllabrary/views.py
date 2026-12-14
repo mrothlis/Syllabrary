@@ -919,7 +919,7 @@ def schedule_sync(request):
 
 @staff_member_required
 def instructor_directory(request):
-    """Campus IT's instructor directory: its status, and the instructors an administrator needs to match."""
+    """The IT department's instructor directory: its status, and the instructors an administrator needs to match."""
     if request.method == "POST":
         return _directory_action(request)
     return render(

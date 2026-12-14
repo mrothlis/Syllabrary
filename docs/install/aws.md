@@ -1,6 +1,6 @@
 # Install Syllabrary on Amazon Web Services (AWS)
 
-There are two ways to run Syllabrary on AWS. **Most campuses should use the
+There are two ways to run Syllabrary on AWS. **Most institutions should use the
 first.**
 
 | Way | Choose it when | Guide |
@@ -48,7 +48,7 @@ approval process for cloud services first.
 2. **Name**: `syllabrary`. **Image**: **Ubuntu Server 24.04 LTS**.
    **Instance type**: `t3.medium` (2 vCPU, 4 GB). **Key pair**: create or pick
    one your IT department manages.
-3. **Network settings**: tick **Allow SSH traffic** (from your campus network
+3. **Network settings**: tick **Allow SSH traffic** (from your institutional network
    only, if IT can tell you its range), **Allow HTTPS traffic** and **Allow
    HTTP traffic**.
 4. **Storage**: 40 GB. Choose **Launch instance**.
@@ -72,7 +72,7 @@ address with a load balancer. You need:
   databases and ECS services (ask IT for **AdministratorAccess** in a test
   account, or the specific permissions).
 - An account whose **default VPC** still exists, with public subnets in at
-  least two availability zones. (Ask IT if you're not sure; if your campus
+  least two availability zones. (Ask IT if you're not sure; if your institution
   uses its own VPC, IT will need to adapt the network steps.)
 
 Every command runs in **AWS CloudShell**, a terminal in your browser, so
@@ -225,16 +225,16 @@ library and keeps database changes on updates simple.
 
 ## 8. Use your own web address
 
-Ask whoever runs your campus DNS to point your address (for example
+Ask whoever runs your institution DNS to point your address (for example
 `syllabus.example.edu`) at the load balancer, and request a certificate for
 it in **AWS Certificate Manager** that IT adds to the load balancer's HTTPS
 listener. Your AWS or network team will know which they prefer. Then add the
 address to the `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS`
 settings, separated from the existing value by a comma.
 
-## 9. Set it up for your campus
+## 9. Set it up for your institution
 
-Follow **[Set up Syllabrary for your campus](set-up.md)** (skip its step 1:
+Follow **[Set up Syllabrary for your institution](set-up.md)** (skip its step 1:
 your admin login exists). Where it says `python manage.py`, see
 [Running a command](#running-a-command).
 
@@ -351,7 +351,7 @@ certificate is about to expire, a database update is waiting, or the audit
 trail was changed ([Site check, email and health alerts](../site-health.md)).
 
 Ask IT for a mail relay that accepts **port 587 with a login** (cloud
-platforms block port 25): your campus relay, Microsoft 365 or Google
+platforms block port 25): your mail relay, Microsoft 365 or Google
 Workspace SMTP relay, Amazon SES or similar, plus an approved sender
 address. The request to copy is in [Set up email](../site-health.md#set-up-email).
 Your database's own backups cover the data, so health checks shouldn't

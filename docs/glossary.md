@@ -28,7 +28,7 @@ restore an encrypted backup.
 
 Ellucian Banner, a widely used [SIS](#sis). Syllabrary can read the course
 schedule from Banner 9's public **class search** pages (the same pages a
-visitor sees), with permission from whoever runs Banner at your campus.
+visitor sees), with permission from whoever runs Banner at your institution.
 
 ## CI (continuous integration)
 
@@ -112,14 +112,14 @@ Encrypt, or use one from your IT department.
 
 ## IdP (identity provider)
 
-Your campus sign-in service: the system that checks usernames and passwords
-for campus accounts, such as Shibboleth, Microsoft Entra ID (Azure AD), ADFS,
+Your single sign-on service: the system that checks usernames and passwords
+for institutional accounts, such as Shibboleth, Microsoft Entra ID (Azure AD), ADFS,
 Okta or Google. Syllabrary can use it for [SSO](#sso).
 
 ## Instructor directory
 
-A table campus IT provides with each instructor's [SIS](#sis) ID, email, and
-the ID campus sign-in sends, read live (best from a [read-only view](#read-only-view))
+A table IT staff provide with each instructor's [SIS](#sis) ID, email, and
+the ID single sign-on sends, read live (best from a [read-only view](#read-only-view))
 after every schedule sync. Syllabrary uses
 it to match people who sign in with [SSO](#sso) to their courses. See
 [instructor-directory.md](instructor-directory.md).
@@ -151,12 +151,12 @@ are safe to run more than once.
 
 ## OIDC (OpenID Connect)
 
-One of the two common standards for campus [SSO](#sso), used by Microsoft
+One of the two common standards for [SSO](#sso), used by Microsoft
 Entra ID, Okta, Google and others. The other is [SAML](#saml).
 
 ## Read-only view
 
-A saved query in a database that looks like a table. Campus IT can create
+A saved query in a database that looks like a table. IT staff can create
 views of the class schedule, the instructor directory and the department
 table in the [SIS](#sis) database and give Syllabrary an account that can only
 read them. Syllabrary then reads them directly on every nightly sync: the
@@ -167,18 +167,18 @@ recommended, live way to connect, with no files to export. See
 
 A web server that sits in front of Syllabrary, receives visitors' requests,
 handles [HTTPS](#https-and-tls-certificate), and passes the requests on.
-Syllabrary's Docker setup includes one (Caddy); campuses can use their own,
+Syllabrary's Docker setup includes one (Caddy); institutions can use their own,
 such as nginx, Apache, IIS or a cloud load balancer.
 
 ## SAML
 
-SAML 2.0, one of the two common standards for campus [SSO](#sso), used by
+SAML 2.0, one of the two common standards for [SSO](#sso), used by
 Shibboleth, InCommon, ADFS, Entra ID and others. The other is
 [OIDC](#oidc-openid-connect).
 
 ## SIS
 
-Student information system: the campus system that holds the course schedule
+Student information system: the institutional system that holds the course schedule
 (terms, sections, meeting times, instructors), such as Banner, PeopleSoft
 Campus Solutions, Workday Student, Colleague or Jenzabar. Syllabrary only
 **reads** the schedule from it, best live through [read-only views](#read-only-view)
@@ -186,21 +186,21 @@ or Banner's class search on a nightly sync, and never reads student records.
 
 ## SMTP relay
 
-The campus server that sends email on behalf of other systems. Syllabrary
+Your institution's server that sends email on behalf of other systems. Syllabrary
 hands its emails (today, only health alerts) to it rather than sending them
 to the internet itself. IT tells you its name and port and allows your
 server to use it. See [Site check, email and health alerts](site-health.md#set-up-email).
 
 ## SSO
 
-Single sign-on: people sign in with their usual campus account instead of a
+Single sign-on: people sign in with their usual institutional account instead of a
 separate Syllabrary password. Syllabrary supports [SAML](#saml) and
 [OIDC](#oidc-openid-connect). See [single-sign-on.md](single-sign-on.md).
 
 ## Superuser
 
 An administrator account with every permission, used to set Syllabrary up
-and as a "break-glass" way in if campus sign-in stops working.
+and as a "break-glass" way in if single sign-on stops working.
 
 ## Term code
 
@@ -209,8 +209,8 @@ or `2027SP` elsewhere. It appears in each section's permanent link.
 
 ## Virtual machine (VM)
 
-A server that runs as software on shared hardware, on campus or in a cloud.
-For most campuses, "ask IT for an Ubuntu Server 24.04 virtual machine" is
+A server that runs as software on shared hardware, on your own servers or in a cloud.
+For most institutions, "ask IT for an Ubuntu Server 24.04 virtual machine" is
 the first step of installing Syllabrary.
 
 ## WCAG 2.1 AA

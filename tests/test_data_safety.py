@@ -261,7 +261,7 @@ def test_setup_demo_loads_the_bundled_sample_without_sis_csv_dir(settings):
 @pytest.fixture
 def two_subjects(db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     owner = get_user_model().objects.create_user("owner", password="pw-for-tests-only")
     made = {}
     for section in Section.objects.select_related("course", "term").order_by("crn"):
@@ -368,16 +368,16 @@ def test_republishing_loads_departments_once(two_subjects):
 
 
 def test_template_refresh_keeps_admin_edits_unless_reset(db):
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     section = TemplateSection.objects.get(key="attendance")
     section.title = "Attendance and participation"
     section.save()
     section.delete()  # and one the admin removed comes back
     TemplateSection.objects.filter(key="grading").update(help_text="Our own help.")
-    call_command("load_usg_template", stdout=io.StringIO())
+    call_command("load_starter_template", stdout=io.StringIO())
     assert TemplateSection.objects.get(key="grading").help_text == "Our own help."
     assert TemplateSection.objects.filter(key="attendance").exists()
-    call_command("load_usg_template", "--reset", stdout=io.StringIO())
+    call_command("load_starter_template", "--reset", stdout=io.StringIO())
     assert TemplateSection.objects.get(key="grading").help_text != "Our own help."
 
 

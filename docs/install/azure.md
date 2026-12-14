@@ -44,7 +44,7 @@ for PostgreSQL (step 3 below) and see
 You need:
 
 - An Azure **subscription** where you may create resources (ask IT; many
-  campuses have one for departments), and the **Contributor** role on it or
+  institutions have one for departments), and the **Contributor** role on it or
   on a resource group.
 - Nothing installed on your computer: every command runs in **Azure Cloud
   Shell**, a command window in your browser.
@@ -159,7 +159,7 @@ template each time it starts, only if they're missing.
 1. In the portal, open the **syllabrary** container app, then **Custom
    domains**, **Add custom domain**, with **Managed certificate**.
 2. Enter your address (such as `syllabus.example.edu`). Azure shows two DNS
-   records (a CNAME and a TXT record); ask whoever runs your campus DNS to
+   records (a CNAME and a TXT record); ask whoever runs your institution DNS to
    add them, then choose **Validate** and **Add**. Azure issues and renews
    the certificate.
 3. Tell Syllabrary the new address (keep the Azure one too):
@@ -169,9 +169,9 @@ template each time it starts, only if they're missing.
      --set-env-vars DJANGO_ALLOWED_HOSTS=syllabus.example.edu,$FQDN DJANGO_CSRF_TRUSTED_ORIGINS=https://syllabus.example.edu,https://$FQDN
    ```
 
-## 7. Set it up for your campus
+## 7. Set it up for your institution
 
-Follow **[Set up Syllabrary for your campus](set-up.md)** (skip its step 1:
+Follow **[Set up Syllabrary for your institution](set-up.md)** (skip its step 1:
 your admin login exists). Where it says `python manage.py`, see
 [Running a command](#running-a-command); where it says to change a
 setting, see [Changing a setting](#changing-a-setting).
@@ -300,7 +300,7 @@ certificate is about to expire, a database update is waiting, or the audit
 trail was changed ([Site check, email and health alerts](../site-health.md)).
 
 Ask IT for a mail relay that accepts **port 587 with a login** (cloud
-platforms block port 25): your campus relay, Microsoft 365 or Google
+platforms block port 25): your mail relay, Microsoft 365 or Google
 Workspace SMTP relay, Amazon SES or similar, plus an approved sender
 address. The request to copy is in [Set up email](../site-health.md#set-up-email).
 Your database's own backups cover the data, so health checks shouldn't

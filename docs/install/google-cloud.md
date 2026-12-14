@@ -141,7 +141,7 @@ gcloud run services update syllabrary --region=$REGION --remove-secrets=DJANGO_S
 
 ## 6. Use your own web address
 
-Ask whoever runs your campus DNS and web services which they prefer:
+Ask whoever runs your institution DNS and web services which they prefer:
 
 - **Cloud Run domain mapping**: in the console, open Cloud Run, then
   **Manage custom domains**, and follow the steps (available in some
@@ -159,9 +159,9 @@ gcloud run services update syllabrary --region=$REGION \
 (The `^|^` at the start tells `gcloud` that `|` separates the settings, so
 the commas stay inside each value.)
 
-## 7. Set it up for your campus
+## 7. Set it up for your institution
 
-Follow **[Set up Syllabrary for your campus](set-up.md)** (skip its step 1:
+Follow **[Set up Syllabrary for your institution](set-up.md)** (skip its step 1:
 your admin login exists). Where it says `python manage.py`, see
 [Running a command](#running-a-command); to change a setting:
 
@@ -217,7 +217,7 @@ files, so the schedule should come straight from your SIS: read-only views
 (`SIS_ADAPTER=sql`, with `SIS_DATABASE_URL` stored as a secret like
 `DATABASE_URL`; for Banner, build the image with
 `--build-arg DATABASE_DRIVERS=oracle`) or Banner 9 class search. Set them on
-the app and on this job, as in [Set it up for your campus](#7-set-it-up-for-your-campus) (`gcloud run services update` and `gcloud run jobs update syllabrary-manage`). The
+the app and on this job, as in [Set it up for your institution](#7-set-it-up-for-your-institution) (`gcloud run services update` and `gcloud run jobs update syllabrary-manage`). The
 steps are in [Load your course schedule](set-up.md#3-load-your-course-schedule).
 Uploading CSV files in the browser is the fallback, for a pilot or a one-off
 fix.
@@ -290,7 +290,7 @@ certificate is about to expire, a database update is waiting, or the audit
 trail was changed ([Site check, email and health alerts](../site-health.md)).
 
 Ask IT for a mail relay that accepts **port 587 with a login** (cloud
-platforms block port 25): your campus relay, Microsoft 365 or Google
+platforms block port 25): your mail relay, Microsoft 365 or Google
 Workspace SMTP relay, Amazon SES or similar, plus an approved sender
 address. The request to copy is in [Set up email](../site-health.md#set-up-email).
 Your database's own backups cover the data, so health checks shouldn't

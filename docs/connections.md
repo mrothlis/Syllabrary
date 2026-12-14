@@ -5,19 +5,19 @@ puts every system Syllabrary exchanges data with in one place:
 
 - the **class schedule** from your student information system (a read-only
   database view, Banner class search, or CSV files as a fallback),
-- the **instructor directory** from campus IT (a database view or web
+- the **instructor directory** from IT staff (a database view or web
   address, or a CSV file as a fallback),
-- **departments and colleges** (the official department table from campus IT
+- **departments and colleges** (the official department table from IT staff
   or your SIS catalog; see [Departments](departments.md)),
-- **campus sign-in** (SAML or OpenID Connect),
+- **single sign-on** (SAML or OpenID Connect),
 - your **LMS** (LTI 1.3 connections and plain links),
-- **email** through the campus mail relay, used for health alerts,
+- **email** through your institution's mail relay, used for health alerts,
 - the **scheduled jobs** your server runs.
 
 For each one it shows whether it is working, when it last ran, and the last
 error. From there you can run it now (where that is quick and safe) and change
 the settings that are safe to change from a web page. Each connection is meant
-to run by itself, live from campus systems on the nightly sync; uploading a
+to run by itself, live from institutional systems on the nightly sync; uploading a
 CSV file is there as a fallback, for when no direct connection is possible or
 for a one-off fix. The **data map** shows, field by field, where every
 piece of data comes from and where it goes.
@@ -59,7 +59,7 @@ shows:
   sign-in, email, the health job), the Connections page uses the same test.
 - **Last run**: when the connection last did something and how it went: the
   last schedule sync or upload, directory refresh, department table read or
-  upload, campus sign-in (or refused
+  upload, single sign-on (or refused
   sign-in), LMS launch (or refused launch), alert email, or health check.
 - **Last error**, when the last run failed.
 - Links to the pages that already manage that connection: **Schedule sync**,
@@ -67,7 +67,7 @@ shows:
   setup**, **Site check**, and the admin pages for LTI connections and alert
   history. The Connections page doesn't repeat what those pages do.
 
-The campus sign-in page also lists the addresses your identity team needs
+The single sign-on page also lists the addresses your identity team needs
 (metadata and ACS for SAML, the redirect URI for OpenID Connect).
 
 ## Run now
@@ -96,7 +96,7 @@ official data again.
   back to the Connections page afterwards.
 - **Instructor directory**: upload the directory as one CSV file, with the
   column names set on the same page. This works even when no live source is
-  set up, so you can start with a file from campus IT while they set up the
+  set up, so you can start with a file from IT staff while they set up the
   database view or web address. The file is checked first; if a column is missing or a row is wrong,
   nothing is saved and the page says which row to fix. Then it replaces the
   saved directory, exactly like a refresh, and instructors are matched again.
@@ -135,7 +135,7 @@ How it works:
   old and new value. The page lists recent changes at the bottom.
 - Values are checked before they are saved: term codes, times, email
   addresses and domains, number ranges (Banner requests at least half a second
-  apart), and so on. With campus sign-in on, the allowed email domains can't be
+  apart), and so on. With single sign-on turned on, the allowed email domains can't be
   emptied here.
 
 **On/off switches.** Three connections can be paused from the page:
@@ -145,7 +145,7 @@ How it works:
   directory). The Site check shows the sync as paused rather than late.
   `sync_sis --force` and **Sync now** still sync.
 - **Automatic directory refresh is on** (`INSTRUCTOR_DIRECTORY_ENABLED`). Off:
-  no refresh after each sync. The people already read stay, and campus sign-in
+  no refresh after each sync. The people already read stay, and single sign-on
   keeps using them.
 - **Health alert emails are on** (`HEALTH_ALERTS_ENABLED`). Off: the hourly
   check still runs and the Site check still shows problems, but nobody is
@@ -248,10 +248,10 @@ can reach with the keyboard, and the tables are its full text version.
 | Instructor directory | Match by name; use the directory's email (superusers) | `INSTRUCTOR_DIRECTORY_MATCH_BY_NAME`, `INSTRUCTOR_DIRECTORY_UPDATE_EMAILS` |
 | Departments | Column names for subject, course number, department and college | `DEPARTMENT_SOURCE_COLUMN_*` |
 | Departments | JSON list key | `DEPARTMENT_SOURCE_JSON_KEY` |
-| Campus sign-in | Sign-in button text | `SSO_BUTTON_LABEL` |
-| Campus sign-in | Allowed email domains, allowed groups, administrator groups (superusers) | `SSO_ALLOWED_EMAIL_DOMAINS`, `SSO_ALLOWED_GROUPS`, `SSO_ADMIN_GROUPS` |
-| Campus sign-in | Create accounts for new people (superusers) | `SSO_AUTO_CREATE_USERS` |
-| Campus sign-in | Attribute names for email, names, employee ID and groups (superusers) | `SSO_ATTR_EMAIL`, `SSO_ATTR_FIRST_NAME`, `SSO_ATTR_LAST_NAME`, `SSO_ATTR_FULL_NAME`, `SSO_ATTR_EMPLOYEE_ID`, `SSO_ATTR_GROUPS` |
+| Single sign-on | Sign-in button text | `SSO_BUTTON_LABEL` |
+| Single sign-on | Allowed email domains, allowed groups, administrator groups (superusers) | `SSO_ALLOWED_EMAIL_DOMAINS`, `SSO_ALLOWED_GROUPS`, `SSO_ADMIN_GROUPS` |
+| Single sign-on | Create accounts for new people (superusers) | `SSO_AUTO_CREATE_USERS` |
+| Single sign-on | Attribute names for email, names, employee ID and groups (superusers) | `SSO_ATTR_EMAIL`, `SSO_ATTR_FIRST_NAME`, `SSO_ATTR_LAST_NAME`, `SSO_ATTR_FULL_NAME`, `SSO_ATTR_EMPLOYEE_ID`, `SSO_ATTR_GROUPS` |
 | LMS | Each LTI connection: on or off, course mapping | (stored on the LTI connection) |
 | Email | Health alert emails are on | `HEALTH_ALERTS_ENABLED` |
 | Email | Who gets health alerts; sender address; repeat every (hours) | `ALERT_EMAILS`, `DEFAULT_FROM_EMAIL`, `ALERT_REPEAT_HOURS` |

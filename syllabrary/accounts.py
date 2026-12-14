@@ -1,6 +1,6 @@
 """Local username/password accounts for instructors.
 
-Used when campus single sign-on is not set up yet (test installs, small
+Used when single sign-on is not set up yet (test installs, small
 colleges). With SSO, accounts are created at first sign-in instead.
 """
 

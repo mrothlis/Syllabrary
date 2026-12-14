@@ -2,7 +2,7 @@
 
 This guide walks through everything Syllabrary does, one role at a time:
 students and the public, faculty, department chairs, and administrators. Every
-screenshot comes from **Example University**, a fictional campus with made-up
+screenshot comes from **Example University**, a fictional institution with made-up
 people, courses and policies (see [guide-screenshots/](guide-screenshots/README.md)
 to rebuild them). Technical words are explained in the
 [glossary](glossary.md).
@@ -28,7 +28,7 @@ for every option in depth, see the
 1. **The schedule comes in.** Each night Syllabrary reads terms, sections,
    meeting times, rooms and instructors from the
    [student information system (SIS)](glossary.md#sis), live: from read-only
-   views campus IT provides, or Banner 9's public class search. (CSV files
+   views IT staff provide, or Banner 9's public class search. (CSV files
    are the fallback when no direct connection is possible.)
 2. **Faculty write.** An instructor signs in, picks their sections and fills in
    a guided, step-by-step form. Course details are already filled in.
@@ -210,7 +210,7 @@ for a section. It appears already filled in, and the instructor can change it.
 Sections the institution has locked show the approved text and can't be
 changed. Nothing to do but read it and move on. In the starter template the
 institution policy sections (academic integrity, accessibility and
-accommodations, Title IX) are locked, and their text comes from the shared
+accommodations, nondiscrimination) are locked, and their text comes from the shared
 sections administrators add, so every syllabus gets the same approved wording
 automatically.
 
@@ -219,7 +219,7 @@ automatically.
 ### Shared text plus your own
 
 Some sections combine both: locked text from the institution, college or
-department appears first, labelled with its source, and the instructor can
+department appears first, labeled with its source, and the instructor can
 add their own text below it.
 
 ![Step 14 of 15, Other course policies, showing a Writing support statement provided by the College of Arts and Sciences, followed by an empty "Your text" box with the formatting toolbar.](screenshots/guide/faculty-editor-shared.jpg)
@@ -386,9 +386,9 @@ single courses moved there from other subjects.
 have a published syllabus, and which are in review, still a draft, or not
 started. Filter by term, subject, instructor and status. Published titles link
 to the syllabus. **Download CSV** exports the list, with instructor emails, for
-follow-up. Cancelled sections are left out automatically.
+follow-up. Canceled sections are left out automatically.
 
-![The Syllabus compliance dashboard for the Department of English, Spring 2027: 42% of sections have a published syllabus (3 of 7), a coloured progress bar, counts for published, in review, draft and not started, and a table of seven ENGL sections with their instructor and status.](screenshots/guide/chair-compliance.jpg)
+![The Syllabus compliance dashboard for the Department of English, Spring 2027: 42% of sections have a published syllabus (3 of 7), a colored progress bar, counts for published, in review, draft and not started, and a table of seven ENGL sections with their instructor and status.](screenshots/guide/chair-compliance.jpg)
 
 ## Helpers: TAs, co-authors and department staff
 
@@ -418,7 +418,7 @@ schedule** (or **Schedule sync**, once the schedule comes in automatically),
 ### Get started
 
 **Get started** is a setup checklist for a new site: name the site and add a
-logo and colour, review the syllabus template, add the institution's policy
+logo and color, review the syllabus template, add the institution's policy
 statements, connect the course schedule (live from the SIS, or a CSV upload
 until a connection exists), let instructors sign in, and
 (optionally) connect the LMS. Each item links to the page that does it and
@@ -446,7 +446,7 @@ message ready to copy into an email. See [new-term.md](new-term.md).
 ### Site check and health alerts
 
 **Site check** shows, for each setting and job, green (good), yellow (check
-this), red (needs fixing) or grey (not used): debug mode, the secret key,
+this), red (needs fixing) or gray (not used): debug mode, the secret key,
 allowed web addresses, HTTPS and HSTS, the certificate's expiry date, single
 sign-on, the schedule sync, departments (subjects with no department), email,
 the health alerts job, backups, the audit
@@ -459,7 +459,7 @@ Every hour, the `check_health` job checks the things that can break without
 anyone touching them (the schedule sync, backups, the certificate, database
 updates and the audit trail) and emails the administrators when one goes
 wrong, again each day while it lasts, and once more when it is fixed. Email
-goes through the campus mail relay; setting it up is a one-time request to
+goes through your institution's mail relay; setting it up is a one-time request to
 IT. See [site-health.md](site-health.md).
 
 ![The Site check page on the Example University demo copy: a summary of 10 good, 3 to check, 2 to fix and 2 not used, then one card per check. Debug mode and the secret key are red because the demo runs in development mode; the schedule sync, departments, email, backups and audit trail are green.](screenshots/guide/admin-site-check.jpg)
@@ -468,7 +468,7 @@ IT. See [site-health.md](site-health.md).
 
 **Connections** puts every system Syllabrary exchanges data with on one page:
 the class schedule, the instructor directory, departments and colleges,
-campus sign-in, the LMS, email, and the scheduled jobs. Each card says
+single sign-on, the LMS, email, and the scheduled jobs. Each card says
 whether the connection is working, when it last ran and the last error, with
 links to the pages that already manage it.
 
@@ -493,7 +493,7 @@ and never changed here, and settings that decide who can sign in can be
 changed only by a superuser. Other administrators need the **Can see and
 manage connections** permission. See [connections.md](connections.md).
 
-![The instructor directory's connection page: its status, read from an SQLite database view standing in for campus IT's, with a Refresh now button; a Fallback: upload the instructor directory as a CSV file form; the settings form with each column name; and a read-only table of the server settings, where the database account shows only Set and the authorization header Not set.](screenshots/guide/admin-connection-directory.jpg)
+![The instructor directory's connection page: its status, read from an SQLite database view standing in for the IT department's, with a Refresh now button; a Fallback: upload the instructor directory as a CSV file form; the settings form with each column name; and a read-only table of the server settings, where the database account shows only Set and the authorization header Not set.](screenshots/guide/admin-connection-directory.jpg)
 
 ![The Scheduled jobs page: a table of sync_sis, sync_directory, check_health, record_backup, verify_audit_log and prune_audit_log with what each does, when it runs, its last run and a Check now button for check_health; below it, settings for the nightly sync time and the backup and certificate warnings.](screenshots/guide/admin-connection-jobs.jpg)
 
@@ -506,11 +506,11 @@ attribute or LMS launch value; whether Syllabrary copies it, matches on it or
 lets it decide something; the Syllabrary field it ends up in; and a **Change**
 link to the setting that controls it. The whole map downloads as a CSV file.
 
-![The data map overview: six outside systems on the left (Student information system, Instructor directory, Department table, Campus sign-in, LMS, One-off imports), each joined by colored lines to the Syllabrary records it feeds in the middle (Term, Course, Section, Instructor, Directory person, Department, College, User account, Campus sign-in link, LMS course link, LMS user, Syllabus, Health alert), and Health alert joined to the Mail relay on the right.](screenshots/guide/admin-data-map.jpg)
+![The data map overview: six outside systems on the left (Student information system, Instructor directory, Department table, Single sign-on, LMS, One-off imports), each joined by colored lines to the Syllabrary records it feeds in the middle (Term, Course, Section, Instructor, Directory person, Department, College, User account, Single sign-on link, LMS course link, LMS user, Syllabus, Health alert), and Health alert joined to the Mail relay on the right.](screenshots/guide/admin-data-map.jpg)
 
 ![The data map's field tables filtered to the Instructor record: rows such as the sections view's instructor_ids copied to Instructor: SIS ID, the directory's email column copied to Directory person: email and Instructor: email, and the sign-in email attribute matched to User account: email and Instructor: email, each with a Change link.](screenshots/guide/admin-data-map-fields.jpg)
 
-### Campus-wide compliance
+### Institution-wide compliance
 
 Administrators see every department, with a per-department breakdown.
 
@@ -519,7 +519,7 @@ Administrators see every department, with a per-department breakdown.
 ### Schedule sync
 
 The schedule is meant to come in by itself: a nightly sync reads it live from
-read-only views campus IT provides, or from Banner's class search (or, as a
+read-only views IT staff provide, or from Banner's class search (or, as a
 fallback, from a nightly CSV export). Once it does, the **Schedule sync**
 page shows:
 
@@ -563,12 +563,12 @@ usernames and passwords (shown once).
 ### Instructor directory
 
 Some schedules, such as Banner's public class search, don't give every
-instructor's real ID or campus email. Campus IT can then provide an
+instructor's real ID or institutional email. IT staff can then provide an
 **instructor directory**: a table of each instructor's SIS ID, email, and the
-ID campus sign-in sends, best as a read-only database view or a web address
+ID single sign-on sends, best as a read-only database view or a web address
 (a nightly CSV file is the fallback). Syllabrary reads it after every schedule sync and matches it
 to the schedule, by ID, then email, then a name only one person has.
-Matched instructors get the directory's email, and campus sign-in uses the
+Matched instructors get the directory's email, and single sign-on uses the
 directory to give each person their own courses.
 
 The **Instructor directory** page (linked from **Schedule sync**) shows when
@@ -599,10 +599,10 @@ changes. Every grant and move is in the audit trail. See
 ### Branding and switches
 
 **Admin, Site settings** holds the institution name, site title, logo and its
-alt text, header colour, footer, and switches for review before publishing,
+alt text, header color, footer, and switches for review before publishing,
 faculty sharing and faculty CVs.
 
-![The Site settings form showing Example University's name, title, colour and footer, with the Require review and Faculty CVs checkboxes.](screenshots/guide/admin-site-settings.jpg)
+![The Site settings form showing Example University's name, title, color and footer, with the Require review and Faculty CVs checkboxes.](screenshots/guide/admin-site-settings.jpg)
 
 ### The syllabus template
 
@@ -627,7 +627,7 @@ locked or as editable starting text.
 
 The **Departments** page (from **Get started**, or the link on **Schedule
 sync**) shows which department and college each subject and course belongs
-to. The best source is campus IT's official table, read live from a
+to. The best source is the IT department's official table, read live from a
 database view (or web address) after every schedule sync. On Banner,
 departments also fill themselves in from the course catalog until then. A
 CSV file, dropped nightly or uploaded by an administrator, is the fallback. The sync
@@ -708,8 +708,8 @@ syllabi and the people reading them:
 - Everything works by keyboard. The formatting toolbar is a single Tab stop
   (arrow keys move between buttons; Alt+F10 jumps to it).
 - Tables faculty build get proper column headers; wide tables scroll in a
-  labelled region on small screens.
-- Text contrast of 4.5:1 or more, including the institution's header colour,
+  labeled region on small screens.
+- Text contrast of 4.5:1 or more, including the institution's header color,
   which the admin warns about.
 - The editor works without JavaScript; faculty type plain text and blank
   lines become paragraphs.
@@ -738,7 +738,7 @@ syllabi and the people reading them:
 | Co-instructors edit the same syllabus | Faculty | Automatic, from the schedule |
 | Share one syllabus (edit drafts, or edit and publish; optional end date) | Faculty, admins | **Sharing**, Admin, Access grants |
 | Department and college editors and approvers | Admins | Admin, Access grants |
-| Department mapping: subjects and single courses per department, merge and retire, subjects with no department, differences from IT's official table (database view or web address, Banner catalog, or a CSV as a fallback) | Admins, campus IT | **Departments**, `sync_departments` |
+| Department mapping: subjects and single courses per department, merge and retire, subjects with no department, differences from IT's official table (database view or web address, Banner catalog, or a CSV as a fallback) | Admins, IT staff | **Departments**, `sync_departments` |
 | Reassign syllabi; ownership follows the instructor of record | Admins, schedule sync | **Reassign syllabi** |
 | Nightly schedule sync from read-only SIS views or Banner 9 class search; CSV files (nightly or uploaded) as the fallback | Admins | **Schedule sync** (or **Import schedule**), `sync_sis` |
 | Sync status: last run, result, changes, next run | Admins | **Schedule sync** |
@@ -747,11 +747,11 @@ syllabi and the people reading them:
 | Every connection in one place: status, last run, run now, adjustable settings (secrets never shown), CSV upload as a fallback | Admins, IT | **Connections** |
 | Data map: every field from each outside system to Syllabrary, as a picture and tables | Admins, IT | **Connections**, Data map |
 | Health alerts by email (failed sync or backup, expiring certificate, audit trail) | Admins, IT | `check_health`, hourly |
-| Instructor directory from campus IT (database view or web address; CSV file as a fallback), matched to the schedule and used at sign-in | Admins, campus IT | **Instructor directory**, `sync_directory` |
+| Instructor directory from IT staff (database view or web address; CSV file as a fallback), matched to the schedule and used at sign-in | Admins, IT staff | **Instructor directory**, `sync_directory` |
 | Bulk import of existing Word and PDF syllabi | Admins | `import_syllabi` |
 | LTI 1.3 launch and Deep Linking | Students, faculty, LMS admins | **LMS setup**, Admin, LMS connections |
 | Branding and theme overrides | Admins | Site settings, `THEME_DIR` |
 | Local usernames and passwords (no IT integration needed) | Faculty, admins | Admin, Instructors |
-| Campus single sign-on (SAML 2.0 or OpenID Connect) | Everyone who signs in | [single-sign-on.md](single-sign-on.md) |
+| Single sign-on (SAML 2.0 or OpenID Connect) | Everyone who signs in | [single-sign-on.md](single-sign-on.md) |
 | Audit trail of sign-ins, publishing and admin changes | Admins, IT security | Admin, Audit events |
-| Language | Everyone | English only for now; translation support is planned |
+| Language | Everyone | English only; translation support is planned |

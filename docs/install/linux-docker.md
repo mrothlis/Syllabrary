@@ -14,7 +14,7 @@ Plan on about **two hours** of hands-on time, plus however long your IT
 department takes to give you a server and a web address.
 
 Syllabrary contains nothing specific to any one institution. Your name, logo,
-colours, policy wording and connections are all settings, so you never change
+colors, policy wording and connections are all settings, so you never change
 the code.
 
 > **Only want a quick look?** You can try Syllabrary on your own Windows or
@@ -36,7 +36,7 @@ the code.
 - [Part 10. Give faculty their logins](#part-10-give-faculty-their-logins)
 - [Part 11. Import existing syllabi (optional)](#part-11-import-existing-syllabi-optional)
 - [Part 12. Link syllabi from your LMS](#part-12-link-syllabi-from-your-lms)
-- [Part 13. Campus single sign-on (SSO)](#part-13-campus-single-sign-on-sso)
+- [Part 13. Single sign-on (SSO)](#part-13-single-sign-on-sso)
 - [Part 14. Schedule nightly backups and syncs](#part-14-schedule-nightly-backups-and-syncs)
 - [Part 15. Backups and restoring](#part-15-backups-and-restoring)
 - [Part 16. Updating to a new version](#part-16-updating-to-a-new-version)
@@ -94,7 +94,7 @@ IT. You can copy this list into an email or a ticket.
 >    certificate for the web address above as two PEM files: the certificate
 >    (with its intermediate certificates) and its private key, without a
 >    password.
-> 7. **Email for alerts**: the name and port of the campus mail relay
+> 7. **Email for alerts**: the name and port of your institution's mail relay
 >    (SMTP), permission for this server to send through it, and an approved
 >    sender address such as `syllabus-noreply@example.edu`. Syllabrary uses
 >    it only to email its administrators when something goes wrong.
@@ -115,7 +115,7 @@ You will also want these, which are decisions rather than IT tasks:
   the team that runs the SIS (ask at the same time as the schedule views), so
   chairs see exactly their department's courses. Banner's public course
   catalog fills departments in until it is ready. The request to send is in
-  [departments.md](../departments.md#step-1-send-the-request-to-campus-it).
+  [departments.md](../departments.md#step-1-send-the-request-to-your-it-department).
 
 ### 0.3 What you need on your own computer
 
@@ -127,7 +127,7 @@ Only a **terminal**, the program you use to type commands to the server:
 
 ### 0.4 How to read this guide
 
-- Text in a grey box like this is a command:
+- Text in a gray box like this is a command:
 
   ```sh
   echo hello
@@ -207,9 +207,10 @@ sudo apt install -y git curl nano
 
 ### 2.3 Set the server's time zone
 
-Nightly jobs run by the server's clock, so set it to your campus time zone.
-Replace `America/New_York` if you are elsewhere (for example
-`America/Chicago`, `America/Denver`, `America/Los_Angeles`):
+Nightly jobs run by the server's clock, so set it to your institution's time
+zone. Replace `America/New_York` with your own zone name, for example
+`America/Chicago`, `Europe/London`, `Africa/Johannesburg`, `Asia/Singapore`
+or `Australia/Sydney` (`timedatectl list-timezones` lists them all):
 
 ```sh
 sudo timedatectl set-timezone America/New_York
@@ -220,7 +221,7 @@ timedatectl
 
 ### 2.4 Turn on the server's firewall (skip if IT manages it for you)
 
-Ask IT first: some campuses manage firewalls elsewhere and prefer you leave
+Ask IT first: some institutions manage firewalls elsewhere and prefer you leave
 this alone. If they say go ahead, run these **in this order**. The first line
 keeps your SSH connection open, so don't skip it.
 
@@ -295,7 +296,7 @@ internet; see [Troubleshooting](#the-server-cant-download-anything).
 sudo ./syllabrary.sh configure
 ```
 
-It asks three questions. Type your answer and press **Enter**, or just press
+It asks three questions. Type your answer and press **Enter**, or press
 **Enter** to accept the suggestion shown in `[brackets]`.
 
 ### Question 1: Web address
@@ -313,14 +314,15 @@ HTTPS gives your site the padlock, and LMSs and browsers expect it. Pick one:
 | Answer | Choose it when | What you need |
 |---|---|---|
 | `automatic` | Your site will be on the public internet. **Recommended.** | The web address is in public DNS pointing at this server, and ports 80 and 443 are open to the internet. A free certificate comes from Let's Encrypt and renews itself. |
-| `own-certificate` | IT gave you certificate files, or the server is only reachable on campus. | Two files, copied in [step 5.1](#51-only-for-own-certificate-copy-in-your-certificate-files). |
+| `own-certificate` | IT gave you certificate files, or the server is only reachable on your internal network. | Two files, copied in [step 5.1](#51-only-for-own-certificate-copy-in-your-certificate-files). |
 | `test-certificate` | You want to try the server before the real certificate is ready. | Nothing. Browsers show a warning ("Your connection is not private") that you click past. **Not for real use.** |
-| `none` | Your campus puts its own web server or load balancer in front, and it handles HTTPS. | Then you are also asked whether that web server is on another computer. See [Appendix C](#c3-an-existing-web-server-or-load-balancer-in-front). |
+| `none` | Your institution puts its own web server or load balancer in front, and it handles HTTPS. | Then you are also asked whether that web server is on another computer. See [Appendix C](#c3-an-existing-web-server-or-load-balancer-in-front). |
 
 ### Question 3: Time zone
 
-Your campus time zone, such as `America/New_York`. Press Enter to accept the
-suggestion if it's right.
+Your institution's time zone, such as `America/New_York` or `Europe/London`.
+The suggestion is the server's own time zone (set in step 2.3); press Enter to
+accept it if it's right.
 
 **You should see:**
 
@@ -350,7 +352,7 @@ encrypted. Do this now, before going on:
 
 1. Show the passphrase: `sudo cat /opt/syllabrary/backup-passphrase`
 2. Copy the line it prints into your institution's password manager (or
-   wherever your IT department keeps secrets), labelled "Syllabrary backup
+   wherever your IT department keeps secrets), labeled "Syllabrary backup
    passphrase". It must be stored **off this server**: if the server is
    lost, the backups can only be opened with this passphrase. You can
 run `configure` again at any time to change your answers: it suggests your
@@ -455,7 +457,7 @@ Syllabrary now starts by itself whenever the server restarts.
 sudo ./syllabrary.sh create-admin
 ```
 
-It asks for a **username** (for example your campus username), an **email
+It asks for a **username** (for example your usual username), an **email
 address** (optional; press Enter to skip) and a **password**, twice. Nothing
 shows while you type the password. Use a long, strong one: this login can
 change everything.
@@ -469,8 +471,7 @@ grading, policies and so on). Syllabrary loaded a starter template the first
 time it started, so there is nothing to do here; you will edit it in Part 8.
 The starter lists the sections most published syllabi carry, with no policy
 wording from any institution: you will rename, add and remove sections to
-match your own rules. (Institutions in the University System of Georgia can
-use the optional USG example instead; see docs/templates.md.)
+match your own rules.
 
 ### 7.3 Sign in
 
@@ -503,8 +504,8 @@ as you finish them, with a link to each one.
      1 MB) or a **Logo URL** for a logo already on a web server, such as
      your main website. Then **Logo alt text**: what a screen reader says,
      such as "Example University logo". It is required when there's a logo.
-   - **Primary colour** for the header. Click the colour box to pick one.
-     White text sits on it, so pick a dark colour; the hint under the box
+   - **Primary color** for the header. Click the color box to pick one.
+     White text sits on it, so pick a dark color; the hint under the box
      shows the contrast and says whether it is enough (at least 4.5:1).
    - **Footer text**, such as a contact line or a link to your accessibility
      statement.
@@ -514,7 +515,7 @@ as you finish them, with a link to each one.
    - **Name for a section ID**: what your students call the number of one
      class section. Leave `CRN` if you use Banner; otherwise, for example,
      `Class Nbr` or `Section ID`. **Section ID explanation** is optional.
-   - **Learning management system**: your campus LMS, so faculty see only
+   - **Learning management system**: your institution LMS, so faculty see only
      its steps for adding a syllabus link (or **Other** for all of them).
 
    Choose **Save**. Open the home page to see the result.
@@ -570,7 +571,7 @@ Whichever way you choose, the columns are the same; they are listed in
 
 1. **Ask IT for the views.** Send the team that runs your SIS the
    ready-made request in
-   [sis-adapters.md, Step 1](../sis-adapters.md#step-1-send-the-request-to-campus-it).
+   [sis-adapters.md, Step 1](../sis-adapters.md#step-1-send-the-request-to-your-it-department).
    It asks for two read-only views, `syllabrary_terms` and
    `syllabrary_sections`, and an account that can read only those. The same
    page has an example Banner view for them. They tell you the database
@@ -705,7 +706,7 @@ If a download fails, the sync uses the last complete copy and reports the
 error. To add a term later, sync it once with `--term`.
 
 Banner's public search usually shows an email for only some instructors (on
-one campus, 66 of 400). Part 10 shows how to add the rest; do it before
+one institution, 66 of 400). Part 10 shows how to add the rest; do it before
 creating faculty logins.
 
 ### 9.3 Fallback: files in a folder, synced nightly
@@ -737,7 +738,7 @@ sudo ./syllabrary.sh sync
 The sync changes only the terms listed in `terms.csv`. If a file leaves out
 more than a fifth of a term's sections (or all of them), it keeps them listed
 and prints a `Warning:` line saying so. If those sections really were
-cancelled, run `sudo ./syllabrary.sh sync --allow-drop`. A mistake in a file
+canceled, run `sudo ./syllabrary.sh sync --allow-drop`. A mistake in a file
 (a missing column, a date Syllabrary can't read, a CRN listed twice in one
 term) stops the sync with a message naming the file, row and column, and
 nothing is saved. Files that use semicolons instead of commas between
@@ -771,7 +772,7 @@ listed** and upload again.
 
 ## Part 10. Give faculty their logins
 
-Until campus single sign-on is available ([Part 13](#part-13-campus-single-sign-on-sso)),
+Until single sign-on is available ([Part 13](#part-13-single-sign-on-sso)),
 faculty sign in with a Syllabrary username and password, or through the LMS.
 
 ### 10.1 Add instructor emails (if your schedule lacks them)
@@ -779,7 +780,7 @@ faculty sign in with a Syllabrary username and password, or through the LMS.
 Logins are named after the email address (for example `riley.doe` for
 `riley.doe@example.edu`), and emails are how SSO will match people later.
 If your schedule had no emails, the best fix is the
-[instructor directory](../instructor-directory.md) from campus IT (a
+[instructor directory](../instructor-directory.md) from IT staff (a
 read-only view read after every sync; see Part 13). As a one-off fallback,
 get a CSV from HR or the registrar with the columns `external_id,name,email`
 (details in [instructor-emails.md](../instructor-emails.md)). Copy it to the
@@ -885,26 +886,26 @@ LTI needs HTTPS, so set it up after Part 6 is working on your real address.
 
 ---
 
-## Part 13. Campus single sign-on (SSO)
+## Part 13. Single sign-on (SSO)
 
-Syllabrary can use your campus sign-in (SAML 2.0 for Shibboleth/InCommon,
+Syllabrary can use your single sign-on (SAML 2.0 for Shibboleth/InCommon,
 ADFS, Microsoft Entra ID, Okta or Google; or OpenID Connect for Entra ID,
 Okta, Google and others), so faculty don't need a Syllabrary password. It is
 optional: until it's set up, faculty use the passwords from Part 10 or arrive
 from the LMS (Part 12).
 
-Setting it up means sending a request to your campus identity team, waiting
+Setting it up means sending a request to your institutional identity team, waiting
 for their answer, and pasting it into `.env`. Every step, including the
 request to copy and send, is in **[single-sign-on.md](../single-sign-on.md)**.
 
 Before you start:
 
-- Make sure instructor emails in Syllabrary (Part 10.1) match campus email
+- Make sure instructor emails in Syllabrary (Part 10.1) match institutional email
   addresses: that is how people are matched to their courses.
 - Keep your local administrator account from Part 7. It's your way in if
-  campus sign-in is ever down.
-- If your schedule doesn't have every instructor's campus email (Banner's
-  public class search often doesn't), ask campus IT for the **instructor
+  single sign-on is ever down.
+- If your schedule doesn't have every instructor's institutional email (Banner's
+  public class search often doesn't), ask IT staff for the **instructor
   directory** at the same time: a table of each instructor's SIS ID, email
   and sign-in ID, best as a read-only database view (or a web address) that
   Syllabrary reads directly. **[instructor-directory.md](../instructor-directory.md)**
@@ -914,7 +915,7 @@ Before you start:
   It is read after every nightly sync (Part 14); test it with
   `sudo ./syllabrary.sh manage sync_directory --check`.
 
-Don't put a campus sign-in page in front of the whole site with your web
+Don't put a single sign-on page in front of the whole site with your web
 server: the public library must stay open to students and visitors without
 signing in.
 
@@ -1069,7 +1070,7 @@ A backup on the same server is lost if the server is. Do at least one:
 ### 15.3 Restore a backup
 
 This **replaces** everything currently in Syllabrary with the backup. It
-first makes a safety backup of the current data, just in case.
+first makes a safety backup of the current data.
 
 ```sh
 sudo ./syllabrary.sh restore
@@ -1246,7 +1247,7 @@ Work through this list before announcing the site.
 
 **Content**
 
-- [ ] Site settings: name, title, logo and alt text, colour, footer.
+- [ ] Site settings: name, title, logo and alt text, color, footer.
 - [ ] Template reviewed; approved policy wording added and locked.
 - [ ] Colleges, departments, chairs and shared sections entered; **Departments** shows no subject without a department.
 - [ ] Current and next term schedules loaded; nightly sync on, if used.
@@ -1302,7 +1303,7 @@ resolve host`, `Connection timed out`, or `failed to solve ... pip install`:
 the server can't reach the internet. Send IT the list of addresses in
 [Part 0.2](#02-what-to-ask-your-it-department-for), item 3.
 
-If your campus requires an **outbound web proxy**, give it to Docker. Replace
+If your institution requires an **outbound web proxy**, give it to Docker. Replace
 `PROXY-ADDRESS:PORT` with what IT tells you:
 
 ```sh
@@ -1321,7 +1322,7 @@ sudo systemctl restart docker
 2. Check that the web address points at this server. On your computer, run
    `nslookup syllabus.example.edu` (your address); the IP address it shows
    must be the server's. If not, ask IT to fix the DNS record.
-3. Ask IT whether ports 80 and 443 are open to you, both on the campus
+3. Ask IT whether ports 80 and 443 are open to you, both on the internal
    firewall and, if you did Part 2.4, with `sudo ufw status`.
 
 **"Bad Request (400)"**: the address you typed isn't the one in the
@@ -1341,7 +1342,7 @@ Re-run `configure` with the right address and HTTPS choice, then
 - With `automatic`, run `sudo ./syllabrary.sh logs caddy` and look for
   `challenge failed` or `could not get certificate`. Let's Encrypt must
   reach your server from the internet on ports 80 and 443 at your web
-  address. If your server is on campus only, it can't; ask IT for a
+  address. If your server is reachable only on your internal network, it can't; ask IT for a
   certificate and switch to `own-certificate` (run `configure` again).
   Let's Encrypt also limits how many attempts you get per week, so fix the
   cause before restarting many times.
@@ -1512,7 +1513,7 @@ files that come with Syllabrary; a real install connects to your SIS instead
    Run the installer with the suggested options. On Windows, restart when
    asked. Then open Docker Desktop and wait until it says **Engine running**
    (bottom left). Whether Docker Desktop is free for you depends on your
-   organisation's size and use; read [Docker's licence FAQ](https://www.docker.com/pricing/faq/)
+   organization's size and use; read [Docker's license FAQ](https://www.docker.com/pricing/faq/)
    or ask IT whether your institution has a subscription. (No Docker
    Desktop on Windows? Use the
    [Windows PC appendix](windows-iis.md#appendix-try-it-on-a-windows-10-or-11-pc-no-iis-no-docker)
@@ -1583,7 +1584,7 @@ delete the `syllabrary` folder.
 
 ## Appendix B. Common settings
 
-These are the settings most campuses change. **Every** setting, including
+These are the settings most institutions change. **Every** setting, including
 logging, sessions, security headers and all the single sign-on options, is
 in the [settings reference](../admin-reference.md#4-settings-reference), and
 [`.env.example`](https://github.com/mrothlis/syllabrary/blob/main/.env.example)
@@ -1631,11 +1632,11 @@ isn't in the file, add a new line `NAME=value`.
 | `POSTGRES_PASSWORD` | The database password. Set once when the database is first created; **changing it later breaks the connection**. |
 | `DATABASE_URL` | How the app finds the database. Contains the same password. To use a database run by IT instead, see [Appendix C](#c1-a-database-run-by-your-it-department). |
 
-### Campus
+### Institution
 
 | Setting | What it means |
 |---|---|
-| `TIME_ZONE` | Campus time zone, such as `America/New_York`. Used for dates and times shown on the site. |
+| `TIME_ZONE` | Your institution's time zone, such as `America/New_York`. Used for dates and times shown on the site. |
 | `SYLLABRARY_INSTITUTION_NAME` | Your institution's name, such as `Example University`, shown on every page. It is used only while the site still says "Your Institution"; after that, change it in the admin under **Site settings**. |
 
 ### Course schedule
@@ -1662,9 +1663,9 @@ isn't in the file, add a new line `NAME=value`.
 | `LOGIN_MAX_FAILURES_PER_IP` | `50` | Wrong passwords allowed from one network address, for any usernames, before sign-in from there pauses. |
 | `LOGIN_LOCKOUT_MINUTES` | `15` | The longest pause. Pauses start at 1 minute and double each time. |
 | `TRUSTED_PROXY_COUNT` | `1` | How many proxies stand in front of the app. Leave at `1` with the bundled Caddy; `2` if Caddy is itself behind a load balancer. |
-| `SSO_PROTOCOL`, `LOCAL_LOGIN` and other `SSO_*` | (off) | Campus single sign-on. Every setting is explained in [single-sign-on.md](../single-sign-on.md#every-sso-setting). |
+| `SSO_PROTOCOL`, `LOCAL_LOGIN` and other `SSO_*` | (off) | Single sign-on. Every setting is explained in [single-sign-on.md](../single-sign-on.md#every-sso-setting). |
 | `BACKUP_KEEP` | `14` | How many backups `syllabrary.sh backup` keeps. |
-| `EMAIL_HOST`, `EMAIL_PORT`, `DEFAULT_FROM_EMAIL` | none, `25`, none | Your campus mail relay and the approved sender address ([Part 14.1](#141-email-alerts-when-something-goes-wrong)). |
+| `EMAIL_HOST`, `EMAIL_PORT`, `DEFAULT_FROM_EMAIL` | none, `25`, none | Your institution's mail relay and the approved sender address ([Part 14.1](#141-email-alerts-when-something-goes-wrong)). |
 | `ALERT_EMAILS` | the superusers | Who gets health alerts, comma-separated. |
 | `SYLLABRARY_SITE_URL` | none | Your site's address, for links in alerts and the certificate check. |
 | `BACKUP_MAX_AGE_HOURS`, `CERT_WARN_DAYS` | `26`, `21` | When health alerts warn about an old backup or an expiring certificate ([all settings](../site-health.md#settings)). |
@@ -1698,7 +1699,7 @@ Each has its own guide; see [all the ways to install](../INSTALL.md).
 
 ### C.3 An existing web server or load balancer in front
 
-If campus HTTPS is handled by your own nginx, Apache, IIS, F5 or cloud load
+If HTTPS is handled by your own nginx, Apache, IIS, F5 or cloud load
 balancer, run `configure` with HTTPS `none`:
 
 - If that web server is **on the same server**, answer `no` to "another

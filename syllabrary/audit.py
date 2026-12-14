@@ -6,7 +6,7 @@ Every event is written two ways:
 
        audit event=syllabus.published user=jsmith ip=10.1.2.3 object="ENGL 1101, Spring 2027" id=412 version=2
 
-   Logs go to standard output (and LOG_FILE, if set), so campus IT can keep
+   Logs go to standard output (and LOG_FILE, if set), so IT staff can keep
    them with other server logs or send them to a log system (SIEM).
 
 2. A row in the database (``AuditEvent``), which administrators can search
@@ -161,7 +161,7 @@ def _logged_in(sender, request, user, **kwargs):
     if request is not None:
         path = request.path or ""
         if path.startswith("/sso/"):
-            how = "campus sign-in"
+            how = "single sign-on"
         elif path.startswith("/lti/"):
             how = "LMS link"
     record("auth.login", request, user=user, method=how)

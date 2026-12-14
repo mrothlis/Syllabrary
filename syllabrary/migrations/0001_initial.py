@@ -54,7 +54,7 @@ class Migration(migrations.Migration):
                     "primary_color",
                     models.CharField(
                         default="#1d3c6e",
-                        help_text="Header colour. White text is drawn on it, so pick a dark colour (contrast 4.5:1 or more).",
+                        help_text="Header color. White text is drawn on it, so pick a dark color (contrast 4.5:1 or more).",
                         max_length=7,
                         validators=[syllabrary.models.validate_hex_color],
                     ),

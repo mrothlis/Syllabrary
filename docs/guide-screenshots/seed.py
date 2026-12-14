@@ -1,4 +1,4 @@
-"""Build a fictional campus for the guide screenshots.
+"""Build a fictional institution for the guide screenshots.
 
 Run through refresh.sh, which points DATABASE_URL at a throwaway SQLite file.
 Every name, course, email and policy here is made up. Writes manifest.json
@@ -43,14 +43,14 @@ from syllabrary.sync import sync  # noqa: E402
 
 PASSWORD = "guide-screenshots-only"
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp())
-# The fictional campus's SIS reporting database: read-only views of the schedule, the instructor
-# directory and the department table, as campus IT would provide them. refresh.sh points the
+# The fictional institution's SIS reporting database: read-only views of the schedule, the instructor
+# directory and the department table, as IT staff would provide them. refresh.sh points the
 # SIS_DATABASE_URL, INSTRUCTOR_DIRECTORY_DATABASE_URL and DEPARTMENT_SOURCE_DATABASE_URL at it.
 CAMPUS_DB = OUT / "campus_sis"
 
 
 def campus_table(name: str, header: list[str], rows) -> None:
-    """(Re)create one table in the fictional campus database, every column text."""
+    """(Re)create one table in the fictional institutional database, every column text."""
     import sqlite3
 
     con = sqlite3.connect(CAMPUS_DB)
@@ -303,11 +303,11 @@ def main() -> None:
         "as your own, or using unauthorized help on an exam, violates the Example University Honor Code.</p>",
     )
     SharedSection.objects.create(
-        name="Nondiscrimination and Title IX",
+        name="Nondiscrimination and harassment",
         section_key="title_ix",
         mode=SharedSection.Mode.LOCKED,
         text="<p>Example University does not discriminate on the basis of sex, race, disability or any other "
-        "protected status. To report a concern, contact the Example University Title IX Office.</p>",
+        "protected status. To report a concern, contact the Example University Equal Opportunity Office.</p>",
     )
     SharedSection.objects.create(
         name="Accessibility and accommodations",
@@ -577,7 +577,7 @@ def add_health() -> None:
 
 
 def add_directory() -> None:
-    """A made-up instructor directory view from campus IT, read once, for the Instructor directory screenshot.
+    """A made-up instructor directory view from IT staff, read once, for the Instructor directory screenshot.
 
     Everyone matches by ID except Jordan Demo, who has two rows with that name and neither email.
     """

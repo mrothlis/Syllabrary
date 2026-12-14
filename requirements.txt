@@ -15,7 +15,7 @@ nh3>=0.3,<0.4
 # For importing existing syllabi (manage.py import_syllabi).
 python-docx>=1.1
 pypdf>=5
-# Campus single sign-on (SAML 2.0 and OpenID Connect). The saml extra adds
+# Single sign-on (SAML 2.0 and OpenID Connect). The saml extra adds
 # python3-saml, which needs xmlsec and lxml built against the same libxml2;
 # the published wheels for Linux, Windows and macOS match. See docs/single-sign-on.md.
 django-allauth[socialaccount,saml]>=65.13,<66

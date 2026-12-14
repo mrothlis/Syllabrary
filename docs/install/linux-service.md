@@ -68,7 +68,8 @@ It asks four questions (press Enter to accept a suggestion in `[brackets]`):
 3. **HTTPS**: `automatic` gets a free Let's Encrypt certificate now (the
    address must be in public DNS pointing here, with ports 80 and 443 open
    to the internet). `later` skips it; see [step 4](#4-turn-on-https).
-4. **Time zone**, such as `America/New_York`.
+4. **Time zone**, as an IANA name such as `America/Chicago` or
+   `Europe/London`. The suggestion is the server's own time zone.
 
 It then installs Python, nginx and (for `local`) PostgreSQL; creates a
 `syllabrary` system account; installs Syllabrary's Python packages into
@@ -126,7 +127,7 @@ Skip this if the installer said `HTTPS is on.`
 
   **You should see** `syntax is ok` and `test is successful`.
 
-- **A campus load balancer or web server in front that handles HTTPS**:
+- **A load balancer or web server in front that handles HTTPS**:
   point it at this server's port 80. Then tell Syllabrary that visitors
   arrive over HTTPS. Open the web server settings:
 
@@ -147,7 +148,7 @@ Open `https://YOUR-ADDRESS/healthz`; **you should see** `ok`.
 sudo syllabrary-manage createsuperuser
 ```
 
-Then follow **[Set up Syllabrary for your campus](set-up.md)**. On this
+Then follow **[Set up Syllabrary for your institution](set-up.md)**. On this
 setup, wherever it says `python manage.py`, type `sudo syllabrary-manage`.
 To change a setting:
 
@@ -306,7 +307,7 @@ certificate is about to expire, a database update is waiting, or someone
 changed the audit trail. Installed before this version? Run
 `sudo deploy/linux/syllabrary-service.sh update` to add it.
 
-It needs email. Ask IT for the campus mail relay's name and port, permission
+It needs email. Ask IT for your institution's mail relay's name and port, permission
 for this server to send through it, and an approved sender address (the
 request to copy is in [Set up email](../site-health.md#set-up-email)). Then
 add their answers to `/opt/syllabrary/.env`:
@@ -404,7 +405,7 @@ database, so going back needs both.
 | "502 Bad Gateway" | Syllabrary isn't running. Check its log (above), fix what it says (often the database address in `.env`), then `sudo systemctl restart syllabrary`. |
 | "Bad Request (400)" | The address you typed isn't in `DJANGO_ALLOWED_HOSTS` in `.env`. Add it, then restart. |
 | "CSRF verification failed" when signing in | HTTPS isn't on yet, or you used `http://`. Finish [step 4](#4-turn-on-https). |
-| certbot fails | Let's Encrypt must reach this server on ports 80 and 443 at its public address. On a campus-only server, use a certificate from IT instead. |
+| certbot fails | Let's Encrypt must reach this server on ports 80 and 443 at its public address. On a server reachable only on your internal network, use a certificate from IT instead. |
 | `nginx: [emerg] ... Address already in use` | Another web server (often Apache) uses port 80: `sudo systemctl disable --now apache2`, then `sudo systemctl restart nginx`. |
 | `healthz` says `database unavailable` | See [Checking the connection](databases.md#checking-the-connection). |
 | Signing in, sync and disk problems | The same as [the Docker guide's troubleshooting](linux-docker.md#signing-in), using `sudo syllabrary-manage` for commands. |

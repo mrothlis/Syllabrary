@@ -2,7 +2,7 @@
 
 It lists the sections most published syllabi carry. It holds no policy
 wording from any institution or state: the institution policy sections
-(academic integrity, accessibility, nondiscrimination and Title IX) are
+(academic integrity, accessibility, nondiscrimination and harassment) are
 locked, so faculty can't edit them, and they show the text administrators add
 under Shared syllabus text. Every syllabus then carries the same approved wording.
 
@@ -95,10 +95,11 @@ SECTIONS = [
     ),
     (
         "title_ix",
-        "Nondiscrimination and Title IX",
+        "Nondiscrimination and harassment",
         K.POLICY,
-        "Your institution's nondiscrimination and Title IX (sexual misconduct) statement, with reporting options "
-        "and contacts. Administrators: add the approved statement as institution-wide locked shared text.",
+        "Your institution's nondiscrimination, harassment and sexual misconduct statement, with reporting options "
+        "and contacts, including any statement the law requires where you are (in the United States, for "
+        "example, Title IX). Administrators: add the approved statement as institution-wide locked shared text.",
     ),
     (
         "student_support",

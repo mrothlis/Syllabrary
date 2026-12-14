@@ -7,7 +7,7 @@ cookies a framed page would need to keep someone signed in.
 
 An LMS account is tied to a Syllabrary login (an LTIUser) the first time an
 instructor uses it. By default that takes one normal sign-in to Syllabrary
-(campus sign-in or a password), which proves the person owns both accounts.
+(single sign-on or a password), which proves the person owns both accounts.
 A platform with trust_email_for_linking on links by the LMS email instead,
 for the Instructor role only and never to an administrator account.
 """
@@ -504,8 +504,8 @@ def link_account(request, token):
     """Link an LMS account to a Syllabrary login by signing in to Syllabrary once.
 
     The launch gives an unlinked instructor this link, signed and valid for
-    15 minutes. They open it in a new tab, sign in the usual way (campus
-    sign-in or a password), confirm, and from then on their LMS account opens
+    15 minutes. They open it in a new tab, sign in the usual way (single
+    sign-on or a password), confirm, and from then on their LMS account opens
     their Syllabrary login. Administrator accounts are linked only by hand,
     in the admin (LTI users).
     """

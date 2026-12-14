@@ -83,6 +83,13 @@ env_get() {  # env_get NAME -> value from .env, or empty
   sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1
 }
 
+server_tz() {  # the server's own time zone name, or UTC
+  local z
+  z="$(timedatectl show -p Timezone --value 2>/dev/null || true)"
+  [ -n "$z" ] || z="$(readlink /etc/localtime 2>/dev/null | sed -n 's|.*/zoneinfo/||p' || true)"
+  printf '%s' "${z:-UTC}"
+}
+
 dc() { docker compose "$@"; }
 
 app_running() { [ -n "$(dc ps --status running -q app 2>/dev/null)" ]; }
@@ -244,15 +251,15 @@ cmd_configure() {
   esac
 
   [ -n "$tz" ] || tz="$(env_get TIME_ZONE)"
-  [ -n "$tz" ] || tz="America/New_York"
+  [ -n "$tz" ] || tz="$(server_tz)"
   if [ "$assume_yes" = no ]; then
-    say "3. Time zone of your campus, as a name like America/New_York, America/Chicago,"
-    say "   America/Denver, America/Los_Angeles or Europe/London."
+    say "3. Your institution's time zone, as a name such as America/Chicago, Europe/London,"
+    say "   Africa/Nairobi, Asia/Singapore or Australia/Sydney."
     ask "   Time zone" "$tz"; tz="$REPLY"
     say ""
   fi
   if [ -d /usr/share/zoneinfo ] && [ ! -f "/usr/share/zoneinfo/$tz" ]; then
-    die "\"$tz\" isn't a time zone name. Examples: America/New_York, America/Chicago."
+    die "\"$tz\" isn't a time zone name. Examples: America/Chicago, Europe/London, Asia/Singapore."
   fi
 
   local hosts origins profiles="" app_port="127.0.0.1:8000" proxy=true redirect=true
@@ -318,7 +325,7 @@ DJANGO_DEBUG=false
 POSTGRES_PASSWORD=$dbpass
 DATABASE_URL=postgres://syllabrary:$dbpass@db:5432/syllabrary
 
-# --- Campus ---
+# --- Institution ---
 TIME_ZONE=$tz
 
 # --- Course schedule and other settings ---
@@ -736,7 +743,7 @@ print(get_user_model().objects.filter(is_superuser=True).count(), SyllabusTempla
       if [ "$code" = "200" ] && [ "$(env_get HTTPS_MODE)" = "test-certificate" ]; then
         ok "https://$host works (test certificate: browsers will show a warning)"
       elif [ "$code" = "200" ] && [ "$(env_get HTTPS_MODE)" = "own-certificate" ]; then
-        note "https://$host works, but this server doesn't trust its certificate. That's fine if your campus uses its own certificate authority; otherwise make sure certificate.pem includes the intermediate certificates."
+        note "https://$host works, but this server doesn't trust its certificate. That's fine if your institution uses its own certificate authority; otherwise make sure certificate.pem includes the intermediate certificates."
       elif [ "$code" = "200" ]; then
         bad "https://$host answers, but its certificate isn't trusted yet. See: sudo ./syllabrary.sh logs caddy"
       else

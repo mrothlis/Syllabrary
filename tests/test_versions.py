@@ -21,6 +21,7 @@ from syllabrary.versions import SHARED_TEXT_NOTE, compare
 from tests.test_sis import SAMPLE
 
 FULL = {
+    "instructor_info": "<p>Office hours: Tuesdays 2-4 pm.</p>",
     "description": "<p>A composition course.</p>",
     "learning_outcomes": "Write clearly\nRevise drafts",
     "required_materials": "None",
@@ -34,7 +35,7 @@ FULL = {
 @pytest.fixture
 def alex(db):
     sync(CSVAdapter(directory=SAMPLE))
-    call_command("load_usg_template")
+    call_command("load_starter_template")
     user = get_user_model().objects.create_user("alex", password="pw-for-tests-only")
     Instructor.objects.filter(external_id="900000001").update(user=user)
     return user
@@ -305,9 +306,9 @@ def test_refreshing_the_template_makes_one_version_not_one_per_section(published
         TemplateSection.objects.filter(template=published.template, key=key).update(title=f"Old {key}")
     versions.republish_for_shared_text()  # published under the old titles
     assert published.versions.count() == 2
-    call_command("load_usg_template")  # keeps admin edits: nothing changes
+    call_command("load_starter_template")  # keeps admin edits: nothing changes
     assert published.versions.count() == 2
-    call_command("load_usg_template", "--reset")
+    call_command("load_starter_template", "--reset")
     published.refresh_from_db()
     assert published.versions.count() == 3
     assert published.current_version().note == SHARED_TEXT_NOTE

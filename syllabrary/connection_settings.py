@@ -64,7 +64,7 @@ def _domains(values: list[str]) -> None:
         raise ValidationError(f"Not an email domain: {', '.join(bad[:5])}. Write it like example.edu.")
     if not values and getattr(settings, "SSO_ENABLED", False) and not getattr(settings, "SSO_ALLOW_ANY_DOMAIN", False):
         raise ValidationError(
-            "With campus sign-in on, at least one domain is required, so only your own accounts get in. "
+            "With single sign-on turned on, at least one domain is required, so only your own accounts get in. "
             "(Allowing every domain is a server-only setting, SSO_ALLOW_ANY_DOMAIN.)"
         )
 
@@ -195,8 +195,8 @@ def _department_column(field_name: str, default: str, label: str, help_text: str
 def _directory_column(field_name: str, default: str) -> Setting:
     labels = {
         "ID": ("Instructor ID column", "Holds the ID your SIS uses for each instructor (required)."),
-        "EMAIL": ("Email column", "Holds each instructor's campus email address."),
-        "SSO_ID": ("Sign-in ID column", "Holds the value campus sign-in sends (see Sign-in ID holds, below)."),
+        "EMAIL": ("Email column", "Holds each instructor's institutional email address."),
+        "SSO_ID": ("Sign-in ID column", "Holds the value single sign-on sends (see Sign-in ID holds, below)."),
         "FIRST_NAME": ("First name column", ""),
         "LAST_NAME": ("Last name column", ""),
         "NAME": ("Full name column", "Used when there are no first and last name columns."),
@@ -296,7 +296,7 @@ EDITABLE: list[Setting] = [
         "directory",
         "Automatic directory refresh is on",
         "Off stops the refresh after each schedule sync. The people already read stay, "
-        "and campus sign-in keeps using them. Refresh now and CSV upload on this page work either way.",
+        "and single sign-on keeps using them. Refresh now and CSV upload on this page work either way.",
         kind="bool",
         default=True,
     ),
@@ -310,7 +310,7 @@ EDITABLE: list[Setting] = [
         "INSTRUCTOR_DIRECTORY_SSO_VALUE",
         "directory",
         "Sign-in ID holds",
-        "Which value campus sign-in sends is in the sign-in ID column. For any other SAML attribute or OIDC "
+        "Which value single sign-on sends is in the sign-in ID column. For any other SAML attribute or OIDC "
         "claim, set INSTRUCTOR_DIRECTORY_SSO_VALUE in the server settings.",
         kind="choice",
         choices=SSO_VALUE_CHOICES,
@@ -363,15 +363,15 @@ EDITABLE: list[Setting] = [
         "Empty when the JSON is the list itself.",
         max_length=100,
     ),
-    # --- Campus sign-in (superusers only) -------------------------------------------------
+    # --- Single sign-on (superusers only) -------------------------------------------------
     Setting(
         "SSO_BUTTON_LABEL",
         "sso",
         "Sign-in button text",
-        "What the campus sign-in button says.",
+        "What the single sign-on button says.",
         max_length=100,
         required=True,
-        default="Sign in with your campus account",
+        default="Sign in with your institutional account",
     ),
     Setting(
         "SSO_ALLOWED_EMAIL_DOMAINS",
@@ -387,7 +387,7 @@ EDITABLE: list[Setting] = [
         "SSO_ALLOWED_GROUPS",
         "sso",
         "Allowed groups",
-        "If any are listed, only people campus sign-in puts in at least one of these groups or affiliations "
+        "If any are listed, only people single sign-on puts in at least one of these groups or affiliations "
         "can sign in. Empty: everyone at the allowed domains.",
         kind="list",
         sign_in=True,

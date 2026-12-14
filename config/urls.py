@@ -20,7 +20,7 @@ urlpatterns = [
     path("", include("syllabrary.urls")),
 ]
 
-# Campus single sign-on, through django-allauth. Only the SAML / OpenID Connect
+# Single sign-on, through django-allauth. Only the SAML / OpenID Connect
 # endpoints are used; allauth's own account pages (sign-up, password reset,
 # email management) send people to the normal sign-in page instead.
 sso_urlpatterns = [

@@ -25,11 +25,11 @@ from . import richtext
 
 def validate_hex_color(value: str) -> None:
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", value or ""):
-        raise ValidationError("Enter a colour as #RRGGBB.")
+        raise ValidationError("Enter a color as #RRGGBB.")
 
 
 def contrast_with_white(value: str) -> float:
-    """WCAG contrast ratio between a #RRGGBB colour and white."""
+    """WCAG contrast ratio between a #RRGGBB color and white."""
 
     def channel(c: int) -> float:
         s = c / 255
@@ -84,7 +84,7 @@ class SiteSettings(models.Model):
         max_length=7,
         default="#1d3c6e",
         validators=[validate_hex_color],
-        help_text="Header colour. White text is drawn on it, so pick a dark colour (contrast 4.5:1 or more).",
+        help_text="Header color. White text is drawn on it, so pick a dark color (contrast 4.5:1 or more).",
     )
     footer_text = models.TextField(blank=True)
     require_review = models.BooleanField(
@@ -167,7 +167,7 @@ class SiteSettings(models.Model):
             raise ValidationError(
                 {
                     "primary_color": f"White text on {color} has a contrast of {contrast_with_white(color):.1f}:1; "
-                    "WCAG needs at least 4.5:1. Choose a darker colour."
+                    "WCAG needs at least 4.5:1. Choose a darker color."
                 }
             )
 
@@ -311,7 +311,7 @@ class Instructor(models.Model):
         on_delete=models.SET_NULL,
         help_text="Linked login account, if any.",
     )
-    # The instructor directory (campus IT's table of instructor ID, email and sign-in ID).
+    # The instructor directory (the IT department's table of instructor ID, email and sign-in ID).
     DIRECTORY_LINKS = [
         ("", "Not matched yet"),
         ("id", "Matched by instructor ID"),
@@ -1387,7 +1387,7 @@ class ScheduleSyncRun(models.Model):
 
     @property
     def pill(self) -> str:
-        """The status pill colour on the Schedule sync page."""
+        """The status pill color on the Schedule sync page."""
         if self.stopped or self.status == self.FAILED:
             return "none"
         return {self.OK: "published", self.WARNING: "submitted"}.get(self.status, "draft")
@@ -1478,7 +1478,7 @@ class TermChecklistItem(models.Model):
 
 
 class DirectoryPerson(models.Model):
-    """One row of the instructor directory: campus IT's authoritative table of instructors.
+    """One row of the instructor directory: the IT department's authoritative table of instructors.
 
     Refreshed with the schedule sync from the source in INSTRUCTOR_DIRECTORY_SOURCE
     (a CSV or JSON file or URL, or a read-only database view). Rows that leave
@@ -1495,7 +1495,7 @@ class DirectoryPerson(models.Model):
         max_length=255,
         blank=True,
         db_index=True,
-        help_text="The value campus sign-in sends for this person (see INSTRUCTOR_DIRECTORY_SSO_VALUE).",
+        help_text="The value single sign-on sends for this person (see INSTRUCTOR_DIRECTORY_SSO_VALUE).",
     )
     first_name = models.CharField(max_length=150, blank=True)
     last_name = models.CharField(max_length=150, blank=True)

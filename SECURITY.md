@@ -47,4 +47,5 @@ listed under the repository's **Security** tab, **Advisories**.
 
 See [docs/security.md](docs/security.md): what it stores, who can do what,
 security headers, the audit trail, backups, dependencies, the container,
-student privacy and answers for security questionnaires (HECVAT).
+privacy and data protection, and answers for security questionnaires such as
+the HECVAT.

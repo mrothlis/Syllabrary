@@ -22,12 +22,12 @@ file) is no longer shown. Use this for institution policy statements.
 The toolbar offers headings (shown as level 3 and 4, below the section title),
 bold, italic, bulleted and numbered lists, links (`https:`, `http:` and
 `mailto:` only) and tables with a heading row. Pasted text from Word or a web
-page keeps only those. Everything else (styles, colours, images, scripts) is
+page keeps only those. Everything else (styles, colors, images, scripts) is
 removed by an allow-list sanitizer when it is saved and again when it is shown.
 
 Accessibility: the toolbar is one Tab stop (arrow keys move between buttons;
 Alt+F10 jumps to it from the text), Tab always leaves the text area, table
-headings get `scope="col"`, and wide tables scroll inside a labelled region on
+headings get `scope="col"`, and wide tables scroll inside a labeled region on
 small screens. Without JavaScript, faculty type plain text and blank lines
 become paragraphs.
 
@@ -62,7 +62,7 @@ including published ones. Turn a shared section off with **Active** to stop
 using it without deleting it.
 
 In the starter template, **Academic integrity**, **Accessibility and
-disability services** and **Nondiscrimination and Title IX** are locked: add
+disability services** and **Nondiscrimination and harassment** are locked: add
 the approved statements as institution-wide locked shared sections and they
 appear on every syllabus automatically. Until you do, faculty see a note that
 the text is coming. **Student support and mental health resources** and
@@ -77,10 +77,10 @@ colleges and universities (setting `SYLLABRARY_STARTER_TEMPLATE`, default
 order: course information, instructor information (required), course
 description, learning outcomes, required materials, course schedule
 (required), grading, attendance and participation, academic integrity†,
-accessibility and disability services†, nondiscrimination and Title IX†,
+accessibility and disability services†, nondiscrimination and harassment†,
 student support and mental health resources, use of AI tools, other course
 policies, and changes to the syllabus († locked; text comes from shared
-sections). It contains no policy wording from any institution, state or
+sections). It contains no policy wording from any institution, jurisdiction or
 system: edit titles, help text and which sections are required in
 **Admin → Syllabus templates** to match your own rules.
 
@@ -90,19 +90,6 @@ order, required and locked) and never removes sections you added. To put back
 the original titles, help text and settings, run it with `--reset`. That
 undoes your edits to those sections, and published syllabi in current terms
 get a new version if their section titles change.
-
-## University System of Georgia example
-
-`python manage.py load_usg_template` creates an optional example template for
-institutions in the University System of Georgia, following USG Academic &
-Student Affairs Handbook 2.8.1 (check it against the current handbook). To
-load it instead of the generic starter on a new install, set
-`SYLLABRARY_STARTER_TEMPLATE=usg`. Sections, in order: course description,
-instructor information*, learning outcomes, required materials, grading,
-attendance, use of AI*, academic integrity†, accessibility and
-accommodations*†, Title IX*†, Core IMPACTS*, additional policies* and course
-schedule (* optional, † locked). Running it again, and `--reset`, work the
-same way as for the starter template.
 
 ## Learning outcomes
 

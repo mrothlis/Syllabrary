@@ -6,7 +6,7 @@
   there's no terminal to run createsuperuser in.
 - Loads a starter syllabus template if there is no template at all.
   SYLLABRARY_STARTER_TEMPLATE picks it: generic (the default, a neutral
-  template), usg (the University System of Georgia example) or false (none).
+  template) or false (none).
 - Sets the institution name from SYLLABRARY_INSTITUTION_NAME (or
   --institution) while the site still shows the placeholder "Your
   Institution". A name changed in the admin is never overwritten.
@@ -21,7 +21,7 @@ from django.core.management.base import BaseCommand
 
 from syllabrary.models import SiteSettings, SyllabusTemplate
 
-STARTER_COMMANDS = {"generic": "load_starter_template", "true": "load_starter_template", "usg": "load_usg_template"}
+STARTER_COMMANDS = {"generic": "load_starter_template", "true": "load_starter_template"}
 OFF = {"0", "false", "no", "off", "none"}
 
 
@@ -54,8 +54,8 @@ class Command(BaseCommand):
         if command is None and choice not in OFF:
             # A warning, not an error: this runs at every start, and a typo must not stop the site.
             self.stderr.write(
-                f"SYLLABRARY_STARTER_TEMPLATE={choice!r} is not recognised, so no starter template was loaded. "
-                "Use generic, usg or false."
+                f"SYLLABRARY_STARTER_TEMPLATE={choice!r} is not recognized, so no starter template was loaded. "
+                "Use generic or false."
             )
         if command and not SyllabusTemplate.objects.exists():
             call_command(command, stdout=self.stdout)

@@ -75,7 +75,7 @@ def database_settings(
         config["ENGINE"] = "mssql"
         config.setdefault("OPTIONS", {}).setdefault("python_driver", "mssql_python")
     if config.get("ENGINE") == "django.db.backends.oracle" and config.get("HOST"):
-        # Django treats NAME as an Oracle SID when HOST is set; campus databases are
+        # Django treats NAME as an Oracle SID when HOST is set; institutional databases are
         # nearly always reached by service name, so use an Easy Connect string.
         config["NAME"] = f"{config['HOST']}:{config.get('PORT') or 1521}/{config.get('NAME') or ''}"
         config["HOST"] = config["PORT"] = ""
