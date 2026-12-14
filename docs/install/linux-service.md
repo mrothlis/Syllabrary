@@ -68,7 +68,8 @@ It asks four questions (press Enter to accept a suggestion in `[brackets]`):
 3. **HTTPS**: `automatic` gets a free Let's Encrypt certificate now (the
    address must be in public DNS pointing here, with ports 80 and 443 open
    to the internet). `later` skips it; see [step 4](#4-turn-on-https).
-4. **Time zone**, such as `America/New_York`.
+4. **Time zone**, as an IANA name such as `America/Chicago` or
+   `Europe/London`. The suggestion is the server's own time zone.
 
 It then installs Python, nginx and (for `local`) PostgreSQL; creates a
 `syllabrary` system account; installs Syllabrary's Python packages into

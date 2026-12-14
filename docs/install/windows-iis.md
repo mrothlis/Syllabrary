@@ -165,7 +165,8 @@ It asks three questions:
    `mssql://LOGIN:PASSWORD@SQLSERVER-NAME:1433/syllabrary`
    (see [Databases](databases.md) for symbols in passwords and encryption
    options).
-3. **Time zone**, such as `America/New_York`.
+3. **Time zone**, as an IANA name such as `America/Chicago`, `Europe/London`
+   or `Asia/Singapore`. Press Enter to accept the suggested `UTC`.
 
 It then creates a Python environment in `C:\Syllabrary\venv`, installs
 Syllabrary and the database driver, writes the settings file
