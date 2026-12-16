@@ -9,8 +9,8 @@ abstract: >-
   library with one stable link per section, and links from the LMS.
 authors:
   - name: Syllabrary contributors
-version: 0.9.0-alpha
-date-released: 2026-12-10
+version: 0.9.1-alpha
+date-released: 2026-12-16
 license: MIT
 repository-code: "https://github.com/mrothlis/syllabrary"
 url: "https://github.com/mrothlis/syllabrary"

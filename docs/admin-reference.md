@@ -21,7 +21,7 @@ you never need to change the code.
 To see what each feature looks like for faculty, chairs, students and
 administrators, read the companion [feature guide](feature-guide.md).
 
-> **Status.** Syllabrary is an alpha release (v0.9.0-alpha): expect changes
+> **Status.** Syllabrary is an alpha release (v0.9.1-alpha): expect changes
 > before 1.0. The editor, public library,
 > schedule sync (read-only SIS views, Banner 9 class search, or CSV files), compliance dashboard, CVs, LTI 1.3
 > and single sign-on (SAML 2.0 and OpenID Connect) work. The Ellucian

@@ -127,7 +127,7 @@ who can run the install guides. See
 and, for how the project is run and how an institution can help maintain it,
 [GOVERNANCE.md](https://github.com/mrothlis/syllabrary/blob/main/GOVERNANCE.md).
 
-**Project status.** Syllabrary is an alpha release (version 0.9.0-alpha), so
+**Project status.** Syllabrary is an alpha release (version 0.9.1-alpha), so
 expect changes before 1.0. It has been
 tested end to end on fresh Linux servers, but it has not yet run in production at an
 institution. LMS integration has been tested only against a
