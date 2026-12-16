@@ -12,12 +12,21 @@ from syllabrary.models import Heartbeat
 
 
 class Command(BaseCommand):
-    help = "Record that a backup just finished (or failed, with --failed)."
+    help = "Record a backup, its offsite copy, or a restore test (failed, with --failed)."
 
     def add_arguments(self, parser):
         parser.add_argument("--note", default="", help="A short note shown on the Site check page, e.g. the file name.")
-        parser.add_argument("--failed", action="store_true", help="Record that the backup failed.")
+        parser.add_argument("--failed", action="store_true", help="Record that it failed.")
+        what = parser.add_mutually_exclusive_group()
+        what.add_argument("--offsite", action="store_true", help="Record the offsite copy of a backup instead.")
+        what.add_argument("--verified", action="store_true", help="Record a restore test (verify-backup) instead.")
 
     def handle(self, *args, **options):
-        Heartbeat.beat(Heartbeat.BACKUP, ok=not options["failed"], detail=options["note"])
-        self.stdout.write("Recorded a failed backup." if options["failed"] else "Recorded the backup.")
+        if options["offsite"]:
+            key, name = Heartbeat.BACKUP_OFFSITE, "offsite copy"
+        elif options["verified"]:
+            key, name = Heartbeat.BACKUP_VERIFIED, "restore test"
+        else:
+            key, name = Heartbeat.BACKUP, "backup"
+        Heartbeat.beat(key, ok=not options["failed"], detail=options["note"])
+        self.stdout.write(f"Recorded a failed {name}." if options["failed"] else f"Recorded the {name}.")

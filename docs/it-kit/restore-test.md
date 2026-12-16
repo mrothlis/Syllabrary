@@ -1,7 +1,10 @@
 # Restore test checklist (once a year)
 
-A backup is only proven when it restores. Do this on the **test copy** (or a
-throwaway server), never on production. About an hour.
+The server already proves the backup file restores every month
+(`verify-backup`, into a scratch database). This yearly test proves the
+**whole path people would really use**: the off-server copy, the passphrase
+in the vault, and a person following the steps. Do it on the **test copy**
+(or a throwaway server), never on production. About an hour.
 
 | | Step | Done |
 |---|---|---|

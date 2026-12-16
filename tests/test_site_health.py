@@ -235,6 +235,69 @@ def test_sso_check(settings):
 
 
 @pytest.mark.django_db
+def test_sso_secret_expiry(settings):
+    # alert_checks (what check_health emails about) now watches sso too.
+    assert any(c.key == "sso" for c in sitecheck.alert_checks())
+    """The Site check warns before the SSO client secret expires, instead of sign-in breaking by surprise."""
+    settings.SSO_ENABLED, settings.SSO_PROTOCOL, settings.LOCAL_LOGIN = True, "oidc", "everyone"
+    settings.SSO_SECRET_EXPIRES = timezone.localdate() + timedelta(days=365)
+    check = sitecheck.sso()
+    assert check.status == "ok" and "expires" in check.summary
+    settings.SSO_SECRET_EXPIRES = timezone.localdate() + timedelta(days=20)
+    check = sitecheck.sso()
+    assert check.status == "warn" and check.alert and "20 days" in check.summary
+    settings.SSO_SECRET_EXPIRES = timezone.localdate() - timedelta(days=1)
+    check = sitecheck.sso()
+    assert check.status == "fail" and check.alert and "expired" in check.summary
+
+
+@pytest.mark.django_db
+def test_offsite_backup_check(settings):
+    settings.BACKUP_OFFSITE_DEST = ""
+    assert sitecheck.offsite_backups().status == "info"
+    settings.BACKUP_OFFSITE_DEST = "/mnt/backups"
+    assert sitecheck.offsite_backups().status == "warn"  # set up, none made yet
+    Heartbeat.beat(Heartbeat.BACKUP_OFFSITE, detail="to /mnt/backups")
+    check = sitecheck.offsite_backups()
+    assert check.status == "ok" and "/mnt/backups" in check.summary
+    Heartbeat.objects.filter(key="backup_offsite").update(last=timezone.now() - timedelta(hours=30))
+    assert sitecheck.offsite_backups().status == "fail"
+    Heartbeat.beat(Heartbeat.BACKUP_OFFSITE, ok=False, detail="share not mounted")
+    check = sitecheck.offsite_backups()
+    assert check.status == "fail" and "share not mounted" in check.summary
+    # A copy that keeps arriving even though the setting was cleared still shows.
+    settings.BACKUP_OFFSITE_DEST = ""
+    Heartbeat.beat(Heartbeat.BACKUP_OFFSITE, detail="to /mnt/backups")
+    assert sitecheck.offsite_backups().status == "ok"
+
+
+@pytest.mark.django_db
+def test_restore_test_check():
+    check = sitecheck.restore_test()
+    assert check.status == "warn" and not check.alert  # never ran: shown, not emailed
+    Heartbeat.beat(Heartbeat.BACKUP_VERIFIED, detail="syllabrary-2026.tar.gz: 60 tables restored")
+    check = sitecheck.restore_test()
+    assert check.status == "ok" and "60 tables" in check.summary
+    Heartbeat.objects.filter(key="backup_verified").update(last=timezone.now() - timedelta(days=41))
+    assert sitecheck.restore_test().status == "warn"
+    Heartbeat.beat(Heartbeat.BACKUP_VERIFIED, ok=False, detail="loading the backup failed")
+    check = sitecheck.restore_test()
+    assert check.status == "fail" and check.alert and "cannot be restored" in check.summary
+
+
+@pytest.mark.django_db
+def test_record_backup_offsite_and_verified():
+    call_command("record_backup", "--offsite", "--note", "to offsite:syllabrary")
+    beat = Heartbeat.get(Heartbeat.BACKUP_OFFSITE)
+    assert beat.ok and beat.detail == "to offsite:syllabrary"
+    call_command("record_backup", "--verified", "--failed", "--note", "scratch database never became ready")
+    beat = Heartbeat.get(Heartbeat.BACKUP_VERIFIED)
+    assert not beat.ok
+    with pytest.raises(CommandError):
+        call_command("record_backup", "--offsite", "--verified")
+
+
+@pytest.mark.django_db
 def test_sync_check(settings):
     settings.SIS_ADAPTER = "csv"
     settings.SIS_SYNC_TIME = ""

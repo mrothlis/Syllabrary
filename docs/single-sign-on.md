@@ -180,6 +180,13 @@ Syllabrary address everywhere, and send it the way your IT department asks
 
 ## Step 3. Put their answer into Syllabrary's settings
 
+> **The short way, for OpenID Connect (Entra ID, Okta, Google, Keycloak):**
+> on a server installed with the Docker guide, run
+> `sudo ./syllabrary.sh sso`. It asks for the tenant or issuer, client ID,
+> client secret, allowed email domain and the secret's expiry date, writes
+> all of the settings below, restarts, and tells you how to test. The rest
+> of this step is the same thing by hand (and the only way for SAML).
+
 Open the settings file. On a server installed with the [Linux server with Docker guide](install/linux-docker.md) (other setups: see [Changing a setting](install/set-up.md#running-a-command-on-your-setup)):
 
 ```sh
@@ -247,6 +254,11 @@ SSO_PROTOCOL=oidc
 SSO_OIDC_ISSUER=https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0
 SSO_OIDC_CLIENT_ID=11111111-1111-1111-1111-111111111111
 SSO_OIDC_CLIENT_SECRET=paste-the-client-secret-value-here
+# When the client secret expires (its page in the Azure portal shows the date).
+# Entra ID client secrets last at most two years; the Site check page and the
+# health alert emails then warn 30 days ahead, instead of sign-in suddenly
+# breaking when the secret runs out.
+SSO_SECRET_EXPIRES=2028-12-01
 ```
 
 ### OpenID Connect: Okta
@@ -481,6 +493,7 @@ All go in `.env`. After changing any, run `sudo ./syllabrary.sh restart`.
 | `SSO_LINK_SUPERUSERS` | Let SSO sign in to a superuser account with the same email. Default `false`. | `true` |
 | `SSO_LINK_STAFF_BY_EMAIL` | Let a first SSO sign-in connect to an administrator (staff) account with the same email. Default `false`; see "Administrator accounts and single sign-on". | `true` |
 | `LOCAL_LOGIN` | `everyone` (default) or `admins-only` (passwords for superusers only). `admins-only` needs SSO on. | `admins-only` |
+| `SSO_SECRET_EXPIRES` | When the OIDC client secret or SAML signing certificate expires. The Site check page warns 30 days ahead and administrators are emailed, so sign-in doesn't break by surprise. | `2028-12-01` |
 | `INSTRUCTOR_DIRECTORY_SSO_VALUE` | Which sign-in value the [instructor directory](instructor-directory.md)'s sign-in ID column holds: `uid` (default), `email`, `employee_id`, or an attribute or claim name. | `uid` |
 
 ### SAML

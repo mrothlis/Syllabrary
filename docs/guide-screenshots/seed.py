@@ -568,6 +568,8 @@ def add_health() -> None:
     from syllabrary.models import Heartbeat, Term, TermChecklistItem
 
     Heartbeat.beat(Heartbeat.BACKUP, detail="syllabrary-nightly.tar.gz.enc")
+    Heartbeat.beat(Heartbeat.BACKUP_OFFSITE, detail="to backup-share:/syllabrary")
+    Heartbeat.beat(Heartbeat.BACKUP_VERIFIED, detail="syllabrary-nightly.tar.gz.enc: 64 tables restored")
     Heartbeat.beat(Heartbeat.HEALTH_CHECK)
     count, problems = verify_chain()
     Heartbeat.beat(Heartbeat.AUDIT_VERIFIED, ok=not problems, detail=f"{count} events, chain intact")

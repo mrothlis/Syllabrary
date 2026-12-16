@@ -10,6 +10,9 @@ which says how to fix it. Pin this next to your on-call list.
 |---|---|---|---|
 | **Schedule sync** | Last night's course schedule sync failed or didn't run | Open **Schedule sync** in the admin for the reason. Usually the SIS view's password or address changed: fix the setting, then `sudo ./syllabrary.sh sync`. | Today. Syllabi still work; new sections are missing. |
 | **Backups** | The nightly backup failed or is late | `sudo ./syllabrary.sh check` on the server; usually a full disk (delete old backups or add disk), then `sudo ./syllabrary.sh backup`. | Today. |
+| **Offsite backup copies** | Copying the backup offsite failed or stopped | Is the share mounted (or the rclone remote reachable)? Then `sudo ./syllabrary.sh backup` to copy one now. | Today. Backups still exist on the server. |
+| **Backup restore test** | The monthly restore test failed: the newest backup may not restore | `sudo ./syllabrary.sh verify-backup` for the message. Until it passes, treat backups as broken. | Today. |
+| **Single sign-on** | The SSO client secret or certificate expires within 30 days (or already did) | Register a new secret with your identity team, then `sudo ./syllabrary.sh sso` (or update `.env`) and set the new `SSO_SECRET_EXPIRES`. | Before it expires, or sign-in breaks. |
 | **HTTPS certificate** | The certificate expires within 21 days or isn't trusted | Automatic certificates: `sudo ./syllabrary.sh logs caddy`. Your own certificate: install the renewed files. | Before it expires. |
 | **Database is up to date** | A database update wasn't applied | `sudo ./syllabrary.sh restart` | Today; some pages may fail. |
 | **Audit trail** | Someone changed audit records directly in the database | Tell your information security office **now**. Don't fix anything first. | At once. |

@@ -15,6 +15,10 @@ BACKUP_KEEP="${BACKUP_KEEP:-}"
 # (AES-256) and only that passphrase can restore it. Keep a copy of the
 # passphrase somewhere safe OFF this server, or the backups are useless.
 BACKUP_PASSPHRASE_FILE="${BACKUP_PASSPHRASE_FILE:-}"
+# Optional: where each backup is also copied as it is made, so losing this
+# server doesn't lose the backups. A mounted folder (another disk, an SMB/NFS
+# share) or an rclone remote such as "offsite:syllabrary-backups".
+BACKUP_OFFSITE_DEST="${BACKUP_OFFSITE_DEST:-}"
 CRON_FILE="/etc/cron.d/syllabrary"
 LOG_FILE="/var/log/syllabrary.log"
 
@@ -49,15 +53,20 @@ Everyday
   demo             Load fictional sample data and logins (test installs only)
 
 Keeping it safe
-  backup           Save the database and settings to backups/
+  backup           Save the database and settings to backups/ (and copy the backup
+                   offsite, when BACKUP_OFFSITE_DEST in .env says where)
+  verify-backup [FILE]
+                   Restore the newest backup (or FILE) into a scratch database and
+                   check it, proving the backups work. The real database is not
+                   touched. schedule-jobs runs this monthly
   restore FILE [--with-files]
                    Put back a backup made by "backup" (replaces the database). With
                    --with-files, also put back the data folder, and save the backup's
                    settings as .env.from-backup for you to compare with .env
   schedule-jobs [--updates MODE]
                    Run a backup every night, a health check every hour, updates every
-                   Sunday (MODE: all, fixes, security or off; see "update --auto"), and
-                   a schedule sync if you want one
+                   Sunday (MODE: all, fixes, security or off; see "update --auto"),
+                   a restore test monthly, and a schedule sync if you want one
   update [--to vX.Y.Z | --patches-only | --auto]
                    Back up, switch to the newest released version (or the one named),
                    restart and run the smoke test. If the new version doesn't pass,
@@ -75,6 +84,11 @@ Keeping it safe
                    and emails administrators what it did
   rollback         Undo the last update: put back the version and database from before it
   smoke-test       Check that the running site works (pages, database, security headers)
+  sso              Set up single sign-on (Microsoft Entra ID or another OpenID
+                   Connect provider): answers a few questions, writes the settings
+                   and prints exactly what to register with your identity team
+  support-bundle   Collect logs, versions and health results (settings redacted)
+                   into one file to attach when asking for help
 
 Removing
   uninstall        Delete Syllabrary's containers and database from this server
@@ -269,6 +283,7 @@ print(get_user_model().objects.filter(is_superuser=True).count())" 2>/dev/null |
   fi
   say "  2. Follow the Get started page. It lists what is left (the schedule, single"
   say "     sign-on, the LMS) and who usually does each part."
+  say "     For single sign-on, \"sudo ./syllabrary.sh sso\" walks you through it."
   if [ -n "$(env_get BACKUP_PASSPHRASE_FILE)" ]; then
     say "  3. Copy the backup passphrase to a safe place now:  sudo cat $(env_get BACKUP_PASSPHRASE_FILE)"
   fi
@@ -713,7 +728,107 @@ cmd_backup() {
   LAST_BACKUP="$file"
   # Tell Syllabrary, for its Site check page and health alerts (never fails the backup).
   if app_running; then dc exec -T app python manage.py record_backup --note "$(basename "$file")" >/dev/null 2>&1 || true; fi
-  say "Copy backups to another place too (another server or storage), in case this server is lost."
+  if [ -n "$BACKUP_OFFSITE_DEST" ]; then
+    offsite_copy "$file"
+  else
+    say "Copy backups to another place too (another server or storage), in case this server is lost."
+    say "Set BACKUP_OFFSITE_DEST in .env and this command does it for you."
+  fi
+}
+
+# offsite_copy FILE: copy a finished backup to BACKUP_OFFSITE_DEST. An existing
+# folder (another disk, a mounted SMB/NFS share) is copied to directly;
+# otherwise a value with a ":" is used as an rclone remote.
+# A failed copy never fails the backup itself; it is recorded, and the Site
+# check page and health alerts say so.
+offsite_copy() {
+  local file="$1" dest="$BACKUP_OFFSITE_DEST" problem=""
+  if [ -d "$dest" ]; then
+    if ! cp "$file" "$dest/" 2>/dev/null; then
+      problem="Couldn't write the backup to $dest. Is it full, or read-only?"
+    else
+      # Keep the same number of backups offsite as locally.
+      ls -1t "$dest"/syllabrary-*.tar.gz* 2>/dev/null | tail -n +"$((BACKUP_KEEP + 1))" | while read -r old; do rm -f "$old"; done
+    fi
+  else
+    case "$dest" in
+      *:*)
+        if ! command -v rclone >/dev/null 2>&1; then
+          problem="BACKUP_OFFSITE_DEST looks like an rclone remote ($dest), but rclone isn't installed (sudo apt install rclone)."
+        elif ! rclone copyto "$file" "$dest/$(basename "$file")" >/dev/null 2>&1; then
+          problem="rclone couldn't copy the backup to $dest. Check: rclone lsd ${dest%%:*}:"
+        fi
+        ;;
+      *)
+        problem="BACKUP_OFFSITE_DEST ($dest) isn't a folder. Is the share mounted?"
+        ;;
+    esac
+  fi
+  if [ -n "$problem" ]; then
+    say "WARNING: the backup was saved on this server, but the offsite copy failed:"
+    say "  $problem"
+    if app_running; then dc exec -T app python manage.py record_backup --offsite --failed --note "$problem" >/dev/null 2>&1 || true; fi
+    return 0
+  fi
+  say "Offsite copy saved: $dest/$(basename "$file")"
+  if app_running; then dc exec -T app python manage.py record_backup --offsite --note "to $dest" >/dev/null 2>&1 || true; fi
+}
+
+# Restore the newest backup (or the named one) into a throwaway database and
+# check what came out, proving the backups can actually be restored. The real
+# database is never touched. schedule-jobs runs this monthly; the result shows
+# on the Site check page, and health alerts email administrators when it fails.
+cmd_verify_backup() {
+  need_docker; need_env
+  local file="${1:-}"
+  if [ -z "$file" ]; then
+    file="$(ls -1t "$BACKUP_DIR"/syllabrary-*.tar.gz* 2>/dev/null | head -n 1 || true)"
+    [ -n "$file" ] || die "There are no backups in $BACKUP_DIR yet. Make one first: sudo ./syllabrary.sh backup"
+  fi
+  [ -f "$file" ] || [ ! -f "$BACKUP_DIR/$file" ] || file="$BACKUP_DIR/$file"
+  [ -f "$file" ] || die "Can't find $file"
+  say "Restore test: putting $(basename "$file") into a scratch database. The real database is not touched."
+  local work image name=syllabrary-restore-test problem="" detail="" tables=0 migrations=0
+  work="$(mktemp -d)"
+  image="$(sed -n 's/^ *image: *\(postgres:[^ ]*\).*/\1/p' "$HERE/docker-compose.yml" | head -n 1)"
+  [ -n "$image" ] || image="postgres:17"
+  if ! unpack_backup "$file" "$work"; then
+    problem="the backup file couldn't be read"
+  else
+    docker rm -f "$name" >/dev/null 2>&1 || true
+    if ! docker run -d --name "$name" -e POSTGRES_USER=verify -e POSTGRES_PASSWORD=verify -e POSTGRES_DB=verify "$image" >/dev/null 2>&1; then
+      problem="the scratch database ($image) couldn't start"
+    else
+      local ready=no
+      for _ in $(seq 1 30); do
+        if docker exec "$name" pg_isready -U verify >/dev/null 2>&1; then ready=yes; break; fi
+        sleep 2
+      done
+      if [ "$ready" = no ]; then
+        problem="the scratch database never became ready"
+      elif ! docker exec -i "$name" psql -U verify -d verify -v ON_ERROR_STOP=1 -q < "$work/database.sql" >/dev/null 2>"$work/load-errors"; then
+        problem="loading the backup into the scratch database failed: $(tail -n 1 "$work/load-errors" 2>/dev/null | cut -c1-200)"
+      else
+        tables="$(docker exec "$name" psql -U verify -d verify -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'" 2>/dev/null | tr -d '[:space:]')"
+        migrations="$(docker exec "$name" psql -U verify -d verify -tAc "SELECT count(*) FROM django_migrations" 2>/dev/null | tr -d '[:space:]')"
+        if [ "${tables:-0}" -lt 20 ] 2>/dev/null || [ "${migrations:-0}" -lt 1 ] 2>/dev/null; then
+          problem="the restored database looks wrong (${tables:-0} tables, ${migrations:-0} database updates applied)"
+        else
+          detail="$(basename "$file"): $tables tables restored"
+        fi
+      fi
+    fi
+    docker rm -f "$name" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$work"
+  if [ -n "$problem" ]; then
+    say "FAILED: $problem"
+    say "Until this is fixed, assume the backups cannot be restored. See docs/site-health.md."
+    if app_running; then dc exec -T app python manage.py record_backup --verified --failed --note "$problem" >/dev/null 2>&1 || true; fi
+    return 1
+  fi
+  say "OK: the backup restores cleanly ($detail)."
+  if app_running; then dc exec -T app python manage.py record_backup --verified --note "$detail" >/dev/null 2>&1 || true; fi
 }
 
 cmd_restore() {
@@ -843,10 +958,25 @@ cmd_schedule_jobs() {
     esac
     shift
   done
+  if [ -t 0 ] && [ -z "$BACKUP_OFFSITE_DEST" ]; then
+    say "Backups are saved to $BACKUP_DIR on this server. If this server is lost,"
+    say "they are lost with it. Each backup can also be copied somewhere else as it"
+    say "is made: a mounted folder (another disk, an SMB or NFS share), or an rclone"
+    say "remote such as offsite:syllabrary-backups (cloud storage; see rclone.org)."
+    ask "Copy backups where? (a folder, an rclone remote, or blank to skip)" ""
+    if [ -n "$REPLY" ]; then
+      BACKUP_OFFSITE_DEST="$REPLY"
+      [ ! -f "$ENV_FILE" ] || env_set BACKUP_OFFSITE_DEST "$BACKUP_OFFSITE_DEST"
+      say "Each backup will be copied to $BACKUP_OFFSITE_DEST from now on."
+    fi
+    say ""
+  fi
   if [ "$sync" = ask ]; then
     say "Every night at 1:30 AM this server will back up Syllabrary to $BACKUP_DIR"
-    say "(keeping the newest $BACKUP_KEEP), and every hour it will check Syllabrary's health"
-    say "and email administrators about problems (once email is set up)."
+    say "(keeping the newest $BACKUP_KEEP), every hour it will check Syllabrary's health"
+    say "and email administrators about problems (once email is set up), and on the"
+    say "first of each month it will restore the newest backup into a scratch database"
+    say "to prove the backups work."
     say ""
     say "Should it also load the course schedule from your SIS every night at 2:15 AM?"
     say "Say yes once the schedule settings work (sudo ./syllabrary.sh sync)."
@@ -886,6 +1016,8 @@ cmd_schedule_jobs() {
     # Sundays: whatever AUTO_UPDATES allows. It also tells the Site check page which
     # release is newest, so it runs even when AUTO_UPDATES is off.
     printf '30 3 * * 0 root %q update --auto >> %s 2>&1\n' "$HERE/syllabrary.sh" "$LOG_FILE"
+    # Monthly: restore the newest backup into a scratch database and check it.
+    printf '40 4 1 * * root %q verify-backup >> %s 2>&1\n' "$HERE/syllabrary.sh" "$LOG_FILE"
   } > "$CRON_FILE"
   chmod 644 "$CRON_FILE"
   say "Scheduled (automatic updates: $updates). The jobs write what they did to $LOG_FILE"
@@ -1231,6 +1363,134 @@ cmd_rollback() {
   die "The rollback didn't finish. See \"Going back to an earlier version\" in docs/install/linux-docker.md."
 }
 
+# Set up single sign-on by answering a few questions. Writes the SSO_* settings,
+# prints exactly what to register with the identity team, restarts and says how
+# to test. Microsoft Entra ID gets its own shortcuts; any OpenID Connect
+# provider works; SAML is pointed at the guide (it needs files, not answers).
+cmd_sso() {
+  need_env
+  [ -t 0 ] || die "sso asks questions, so run it yourself in a terminal. To script it, set the SSO_* lines in .env (docs/single-sign-on.md)."
+  local host protocol issuer client_id secret domains expires current
+  host="$(first_host)"; [ -n "$host" ] && [ "$host" != "localhost" ] || host="syllabus.example.edu"
+  current="$(env_get SSO_PROTOCOL)"
+  say "Single sign-on lets people use their institutional account (and its MFA)"
+  say "instead of a Syllabrary password. Full guide: docs/single-sign-on.md"
+  [ -z "$current" ] || say "(Single sign-on is set up already ($current). Your answers replace those settings; press Ctrl-C to keep them.)"
+  say ""
+  say "Which kind? Your identity team knows. Microsoft Entra ID, Okta, Google and"
+  say "Keycloak all do \"oidc\" (OpenID Connect); \"saml\" is the older standard."
+  ask "Kind (oidc/saml)" "${current:-oidc}"; protocol="$REPLY"
+  case "$protocol" in
+    saml)
+      say ""
+      say "SAML needs your identity team's metadata (an XML address or file) rather than"
+      say "answers typed here. Follow docs/single-sign-on.md step 3 (SAML); give your"
+      say "identity team this address for responses:"
+      say "  ACS: https://$host/sso/saml/campus/acs/"
+      say "When they tell you the signing certificate's expiry date, record it so the"
+      say "Site check page warns before sign-in breaks:"
+      ask "Certificate expires (YYYY-MM-DD, blank to skip)" ""
+      [ -z "$REPLY" ] || env_set SSO_SECRET_EXPIRES "$REPLY"
+      return 0
+      ;;
+    oidc) ;;
+    *) die "Answer oidc or saml." ;;
+  esac
+  say ""
+  say "Register Syllabrary with your identity provider first. For Microsoft Entra ID:"
+  say "  1. entra.microsoft.com  >  App registrations  >  New registration"
+  say "  2. Name: Syllabrary. Supported account types: this organization only."
+  say "  3. Platform: Web. Redirect URI (exactly, with the ending /):"
+  say "       https://$host/sso/oidc/campus/login/callback/"
+  say "  4. After it is created: Certificates & secrets  >  New client secret."
+  say "     Copy the secret VALUE right away (it is shown once) and note its expiry."
+  say "  5. You need: the Directory (tenant) ID and the Application (client) ID,"
+  say "     both on the app's Overview page, and that secret value."
+  say "For Okta, Google or another provider, create an OIDC web application with the"
+  say "same redirect URI; you need its issuer address, client ID and client secret."
+  say ""
+  ask "Microsoft Entra tenant ID (or, for another provider, the full issuer address)" ""
+  issuer="$REPLY"
+  [ -n "$issuer" ] || die "Nothing was changed."
+  case "$issuer" in
+    http://*|https://*) ;;
+    *) issuer="https://login.microsoftonline.com/$issuer/v2.0" ;;
+  esac
+  ask "Application (client) ID" ""; client_id="$REPLY"
+  [ -n "$client_id" ] || die "Nothing was changed."
+  printf 'Client secret (typing stays hidden): '
+  read -rs secret; printf '\n'
+  [ -n "$secret" ] || die "Nothing was changed."
+  say ""
+  say "Only people whose email is at your institution should be able to sign in."
+  ask "Allowed email domain(s), comma-separated" "${host#*.}"
+  domains="$REPLY"
+  [ -n "$domains" ] || die "An allowed domain is needed. (To really allow every domain, set SSO_ALLOW_ANY_DOMAIN=true in .env yourself.)"
+  ask "When does the client secret expire? (YYYY-MM-DD, on the secret's page; blank to skip the warning)" ""
+  expires="$REPLY"
+  env_set SSO_PROTOCOL oidc
+  env_set SSO_OIDC_ISSUER "$issuer"
+  env_set SSO_OIDC_CLIENT_ID "$client_id"
+  env_set SSO_OIDC_CLIENT_SECRET "$secret"
+  env_set SSO_ALLOWED_EMAIL_DOMAINS "$domains"
+  [ -z "$expires" ] || env_set SSO_SECRET_EXPIRES "$expires"
+  say ""
+  say "Settings written. Restarting Syllabrary..."
+  cmd_restart
+  say ""
+  say "Test it now, BEFORE telling anyone: open https://$host/ in a private browser"
+  say "window and use the new sign-in button. If it fails, the fixes for every common"
+  say "error are in docs/single-sign-on.md (Troubleshooting); your password sign-in"
+  say "still works throughout."
+  say "Once it works, consider limiting passwords to administrators only:"
+  say "  set LOCAL_LOGIN=admins-only in .env, then sudo ./syllabrary.sh restart"
+}
+
+# Collect what a helper needs to see into one file: versions, container state,
+# recent logs, health results, the update ledger, and the settings WITH EVERY
+# SECRET REMOVED. Logs can still name people (sign-ins, email addresses), so
+# read the file before sending it anywhere.
+cmd_support_bundle() {
+  need_docker
+  local work out stamp
+  stamp="$(date +%Y-%m-%d-%H%M)"
+  work="$(mktemp -d)"
+  out="$HERE/support-bundle-$stamp.tar.gz"
+  {
+    printf 'Syllabrary support bundle, made %s on %s\n\n' "$(date)" "$(hostname)"
+    version_info
+    printf '\nuname: %s\n' "$(uname -a)"
+    printf 'docker: %s\n' "$(docker --version 2>/dev/null || echo 'not installed')"
+    printf '\nDisk space:\n'; df -h "$HERE" 2>/dev/null || true
+    printf '\nMemory:\n'; free -h 2>/dev/null || true
+  } > "$work/system.txt"
+  dc ps > "$work/containers.txt" 2>&1 || true
+  for part in app db caddy; do
+    dc logs --tail 400 "$part" > "$work/log-$part.txt" 2>&1 || true
+  done
+  if [ -f "$ENV_FILE" ]; then
+    sed -E 's/^([A-Za-z0-9_]*(SECRET|PASSWORD|PASSPHRASE|TOKEN|KEY)[A-Za-z0-9_]*)=.+/\1=[hidden]/' "$ENV_FILE" > "$work/settings-redacted.env"
+  fi
+  [ ! -f "$CRON_FILE" ] || cp "$CRON_FILE" "$work/scheduled-jobs.txt"
+  [ ! -f "$UPDATE_STATE" ] || cp "$UPDATE_STATE" "$work/last-update.txt"
+  [ ! -f "$BACKUP_DIR/last-update-report.txt" ] || cp "$BACKUP_DIR/last-update-report.txt" "$work/last-update-report.txt"
+  ls -lt "$BACKUP_DIR"/syllabrary-*.tar.gz* > "$work/backups.txt" 2>&1 || true
+  if app_running; then
+    dc exec -T app python manage.py check_health --no-email > "$work/health.txt" 2>&1 || true
+    dc exec -T app python manage.py smoke_test > "$work/smoke-test.txt" 2>&1 || true
+  else
+    printf 'The app was not running when this bundle was made.\n' > "$work/health.txt"
+  fi
+  tar -C "$work" -czf "$out" .
+  rm -rf "$work"
+  say "Support bundle saved: $out ($(du -h "$out" | cut -f1))"
+  say ""
+  say "It holds NO passwords or secrets (they are replaced with [hidden]), but the"
+  say "logs can mention people's names and addresses. Open it and look before you"
+  say "send it: tar -tzf $(basename "$out") lists the files inside."
+  say "Attach it when you ask for help: https://github.com/mrothlis/syllabrary/issues"
+}
+
 cmd_uninstall() {
   need_docker
   say "This deletes Syllabrary's containers, its database and its HTTPS certificates"
@@ -1354,6 +1614,7 @@ summary() {
 [ -n "$BACKUP_KEEP" ] || BACKUP_KEEP="$(env_get BACKUP_KEEP)"
 case "$BACKUP_KEEP" in ''|*[!0-9]*) BACKUP_KEEP=14 ;; esac
 [ -n "$BACKUP_PASSPHRASE_FILE" ] || BACKUP_PASSPHRASE_FILE="$(env_get BACKUP_PASSPHRASE_FILE)"
+[ -n "$BACKUP_OFFSITE_DEST" ] || BACKUP_OFFSITE_DEST="$(env_get BACKUP_OFFSITE_DEST)"
 UPDATE_STATE="$BACKUP_DIR/last-update.txt"
 set_image
 
@@ -1374,11 +1635,14 @@ case "$CMD" in
   sync)           cmd_sync "$@" ;;
   demo)           cmd_demo ;;
   backup)         cmd_backup ;;
+  verify-backup)  cmd_verify_backup "$@" ;;
   restore)        cmd_restore "$@" ;;
   schedule-jobs)  cmd_schedule_jobs "$@" ;;
   update)         cmd_update "$@" ;;
   rollback)       cmd_rollback ;;
   smoke-test)     cmd_smoke_test "$@" ;;
+  sso)            cmd_sso ;;
+  support-bundle) cmd_support_bundle ;;
   uninstall)      cmd_uninstall ;;
   *) usage; die "Unknown command: $CMD" ;;
 esac; exit "$?"  # on the same line, so an update that replaces this file can't run stray lines

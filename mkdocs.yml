@@ -101,6 +101,7 @@ nav:
       - AWS: install/aws.md
       - Google Cloud: install/google-cloud.md
       - Databases: install/databases.md
+      - Moving to a new server: install/server-move.md
   - Set up and run:
       - Set up for your institution: install/set-up.md
       - Administration reference: admin-reference.md

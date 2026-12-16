@@ -949,6 +949,12 @@ from the LMS (Part 12).
 Setting it up means sending a request to your institutional identity team, waiting
 for their answer, and pasting it into `.env`. Every step, including the
 request to copy and send, is in **[single-sign-on.md](../single-sign-on.md)**.
+For Microsoft Entra ID (or any OpenID Connect provider), a guided command
+asks the few questions, writes the settings and restarts for you:
+
+```
+sudo ./syllabrary.sh sso
+```
 
 Before you start:
 
@@ -979,7 +985,12 @@ signing in.
 sudo ./syllabrary.sh schedule-jobs
 ```
 
-It asks whether to also sync the course schedule every night. Answer `yes`
+It first asks **where to copy backups offsite** (skip with Enter if IT
+already backs up the whole server): a mounted folder such as an SMB share, or
+an rclone remote for cloud storage. With it set, every backup is copied there
+as it is made, and the Site check page says when a copy fails.
+
+It then asks whether to also sync the course schedule every night. Answer `yes`
 once `sudo ./syllabrary.sh sync` works by hand (Part 9.1, 9.2 or 9.3). This
 is what keeps the schedule, the instructor directory and the department
 table live. Answer `no` only while you are still uploading files by hand
@@ -1006,7 +1017,9 @@ past one: it emails you to do it (Part 16). The **Updates** line on the
 **You should see** `Scheduled (automatic updates: all). The jobs write what
 they did to /var/log/syllabrary.log`. The backup runs at 1:30 AM, the audit
 clean-up at 1:50 AM, the sync at 2:15 AM and the Sunday update at 3:30 AM,
-server time.
+server time. On the first of each month at 4:40 AM, the newest backup is
+restored into a scratch database and checked (`verify-backup`), proving the
+backups actually restore; a failed test is emailed.
 Run the command again any time to change your answers.
 
 If you said yes to the sync, add `SIS_SYNC_TIME=02:15` to `.env` and run
@@ -1119,7 +1132,14 @@ put the saved passphrase in a file there first and add the same line to `.env`.
 
 A backup on the same server is lost if the server is. Do at least one:
 
-- **Best:** ask IT to include `/opt/syllabrary/backups/` in the server's
+- **Best:** set `BACKUP_OFFSITE_DEST` in `.env` (`schedule-jobs` asks for it)
+  and every backup copies itself there as it is made — to a mounted folder
+  (another disk, an SMB/NFS share your storage team gives you) or an
+  [rclone](https://rclone.org) remote for cloud storage, such as Azure Blob
+  (`sudo apt install rclone`, `sudo rclone config`, then
+  `BACKUP_OFFSITE_DEST=offsite:syllabrary-backups`). The **Site check** page
+  and the hourly health alerts say when a copy fails or stops arriving.
+- **Or** ask IT to include `/opt/syllabrary/backups/` in the server's
   regular backups.
 - **Or** copy one off by hand. On the server:
 
@@ -1184,10 +1204,22 @@ an older version is fine: Syllabrary updates the database when it starts. For
 a backup from a newer version, the message gives the command that switches
 this server to that version first.
 
-**Test a restore** once before you go live, so you know it works and how
-long it takes.
+**Test a restore** before you go live — and keep testing, because a backup
+nobody has restored is a hope, not a backup:
+
+```sh
+sudo ./syllabrary.sh verify-backup
+```
+
+It restores the newest backup into a scratch database (the real one is not
+touched), checks what came out, and reports on the **Site check** page.
+`schedule-jobs` runs it monthly; a failed test is emailed to administrators.
 
 ### 15.4 Move to a new server (or recover from a lost one)
+
+For a planned move (hardware refresh, new VM), the full step-by-step
+runbook, tested in the project's CI, is **[server-move.md](server-move.md)**.
+The short version:
 
 1. On the new server, follow Parts 1 to 6. Use the same web address.
 2. Copy your backup file to the new server's `/opt/syllabrary/backups/`
@@ -1390,6 +1422,17 @@ sudo ./syllabrary.sh logs app
 sudo ./syllabrary.sh logs caddy
 sudo ./syllabrary.sh logs db
 ```
+
+**Asking for help?** Collect everything a helper needs into one file:
+
+```sh
+sudo ./syllabrary.sh support-bundle
+```
+
+It gathers versions, container state, recent logs, health results and your
+settings **with every secret removed**, into one `.tar.gz` to attach to a
+[GitHub issue](https://github.com/mrothlis/syllabrary/issues). Logs can still
+mention names and addresses, so look inside before sending it.
 
 ### Running commands
 

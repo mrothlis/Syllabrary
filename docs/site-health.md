@@ -114,6 +114,9 @@ within a few minutes. If it doesn't:
 |---|---|
 | [Schedule sync](#check-sync) | The last automatic sync failed or never finished, or one is overdue (needs `SIS_SYNC_TIME`, or two syncs a day apart). |
 | [Backups](#check-backups) | The last backup Syllabrary heard about failed, or is older than `BACKUP_MAX_AGE_HOURS` (26 hours). |
+| [Offsite backup copies](#check-offsite) | Copying a backup to `BACKUP_OFFSITE_DEST` failed, or no copy has arrived lately. |
+| [Backup restore test](#check-restore-test) | The monthly `verify-backup` restore test failed or is overdue. |
+| [Single sign-on](#check-sso) | The SSO client secret or certificate (`SSO_SECRET_EXPIRES`) expires within 30 days, or already has. |
 | [HTTPS certificate](#check-certificate) | It expires within `CERT_WARN_DAYS` (21 days), or browsers would reject it. |
 | [Database updates](#check-migrations) | A database update (migration) hasn't been applied. |
 | [Audit trail](#check-audit) | Once a day it verifies the audit trail's hash chain; alerted if an event was changed or removed in the database. |
@@ -246,7 +249,11 @@ from the server (common when the server can't see its own public address).
 ### Single sign-on
 
 Green when [single sign-on](single-sign-on.md) is on; gray when people sign
-in with Syllabrary passwords.
+in with Syllabrary passwords. When `SSO_SECRET_EXPIRES` is set (the date the
+OIDC client secret or SAML certificate expires; `syllabrary.sh sso` asks for
+it), the check turns yellow 30 days ahead and red once the date passes, and
+administrators are emailed — so SSO sign-in never breaks by surprise when an
+Entra ID client secret quietly runs out.
 
 <a id="check-sync"></a>
 ### Schedule sync
@@ -304,6 +311,25 @@ fails.
 Green when a backup was recorded within `BACKUP_MAX_AGE_HOURS` (26); red when
 the last one is older or failed; yellow when none was ever recorded; gray
 when the check is off. See [Backups Syllabrary can see](#backups-syllabrary-can-see).
+
+<a id="check-offsite"></a>
+### Offsite backup copies
+
+Backups in the server's own `backups/` folder are lost with the server. With
+`BACKUP_OFFSITE_DEST` set (a mounted folder or an rclone remote), each backup
+is copied there as it is made: green when the newest copy is fresh, red when
+a copy failed or stopped arriving, and administrators are emailed. Gray when
+the setting is unset — then this check is the reminder to set it.
+
+<a id="check-restore-test"></a>
+### Backup restore test
+
+A backup nobody has ever restored is a hope, not a backup. `syllabrary.sh
+verify-backup` restores the newest backup into a scratch database and checks
+what came out — the real database is never touched. `schedule-jobs` runs it
+monthly. Green when the last test passed recently; red (and emailed) when it
+failed — until that is fixed, assume the backups cannot be restored; yellow
+when it has never run or is overdue.
 
 <a id="check-audit"></a>
 ### Audit trail

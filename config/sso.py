@@ -17,6 +17,7 @@ This module only builds settings. It must not import Django models.
 
 from __future__ import annotations
 
+import datetime
 import os
 from pathlib import Path
 
@@ -115,6 +116,17 @@ def _bool(env, name: str, default: bool = False) -> bool:
     return env.get(name, str(default)).strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _date(env, name: str) -> datetime.date | None:
+    """The value of ``name`` as a date, or None when unset."""
+    raw = env.get(name, "").strip()
+    if not raw:
+        return None
+    try:
+        return datetime.date.fromisoformat(raw)
+    except ValueError:
+        raise RuntimeError(f"{name} must be a date written as YYYY-MM-DD, not {raw!r}.") from None
+
+
 def _pem_body(text: str) -> str:
     """A certificate or key as python3-saml wants it: the PEM text, or just its base64."""
     return text.strip()
@@ -177,6 +189,11 @@ def build(env=os.environ) -> dict:
         "SSO_OIDC_REQUIRE_EMAIL_VERIFIED": _bool(env, "SSO_OIDC_REQUIRE_EMAIL_VERIFIED", False),
         # With SSO on, SSO_ALLOWED_EMAIL_DOMAINS must be set unless this is true.
         "SSO_ALLOW_ANY_DOMAIN": _bool(env, "SSO_ALLOW_ANY_DOMAIN", False),
+        # When the client secret (OIDC) or signing certificate (SAML) expires,
+        # as YYYY-MM-DD. The Site check page and health alerts then warn 30 days
+        # ahead, instead of sign-in breaking by surprise. Entra ID client
+        # secrets expire after at most two years.
+        "SSO_SECRET_EXPIRES": _date(env, "SSO_SECRET_EXPIRES"),
         "LOCAL_LOGIN": local_login,
     }
     if local_login == "admins-only" and not protocol:

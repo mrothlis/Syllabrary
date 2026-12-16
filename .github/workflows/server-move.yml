@@ -1,0 +1,89 @@
+name: Server move
+
+# The server-move runbook (docs/install/server-move.md) end to end: install on
+# one "server", load data, back up, verify the backup restores, then bring the
+# same site up in a second folder standing in for the new server — restore the
+# backup there, carry the secret key over, and prove the data arrived. Also
+# exercises verify-backup and /healthz on a real install.
+
+on:
+  push:
+    branches: [main]
+    paths: ["syllabrary.sh", "docker-compose.yml", "Dockerfile", "docs/install/server-move.md", ".github/workflows/server-move.yml"]
+  pull_request:
+    paths: ["syllabrary.sh", "docker-compose.yml", "Dockerfile", "docs/install/server-move.md", ".github/workflows/server-move.yml"]
+  schedule:
+    - cron: "37 6 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  move:
+    name: Back up on the old server, restore on the new one
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install on the old server and load data
+        run: |
+          sudo ./syllabrary.sh configure --yes
+          sudo ./syllabrary.sh start
+          sudo ./syllabrary.sh demo
+          count="$(sudo ./syllabrary.sh manage shell -c 'from syllabrary.models import Syllabus; print(Syllabus.objects.count())' | tail -n 1)"
+          echo "OLD_COUNT=$count" >> "$GITHUB_ENV"
+          test "$count" -gt 0
+
+      - name: The health endpoint answers without signing in
+        run: |
+          curl -fsS http://localhost:8000/healthz | grep -x ok
+
+      - name: Back up, and prove the backup restores (verify-backup)
+        run: |
+          sudo ./syllabrary.sh backup
+          sudo ./syllabrary.sh verify-backup
+          # A corrupted backup must FAIL the test, not pass it.
+          printf 'not a backup' | sudo tee /tmp/broken.tar.gz >/dev/null
+          if sudo ./syllabrary.sh verify-backup /tmp/broken.tar.gz; then
+            echo "verify-backup passed a corrupted file"; exit 1
+          fi
+
+      - name: Stop the old server (the move has begun)
+        run: |
+          file="$(sudo ls -1t backups/syllabrary-*.tar.gz | head -n 1)"
+          sudo cp "$file" /tmp/moved-backup.tar.gz
+          sudo cp .env /tmp/old.env
+          sudo ./syllabrary.sh stop
+
+      - name: Install on the new server and restore the backup
+        run: |
+          sudo mkdir -p /srv && sudo chown "$USER" /srv
+          git clone -q . /srv/new-server
+          cd /srv/new-server
+          sudo ./syllabrary.sh configure --yes
+          sudo ./syllabrary.sh start
+          sudo ./syllabrary.sh restore /tmp/moved-backup.tar.gz --with-files
+          # The runbook's step: carry the old secret key over, then restart.
+          old_key="$(sudo sed -n 's/^DJANGO_SECRET_KEY=//p' .env.from-backup)"
+          sudo sed -i "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=$old_key|" .env
+          sudo ./syllabrary.sh restart
+
+      - name: The data arrived and the new server passes its checks
+        run: |
+          cd /srv/new-server
+          sudo ./syllabrary.sh smoke-test
+          count="$(sudo ./syllabrary.sh manage shell -c 'from syllabrary.models import Syllabus; print(Syllabus.objects.count())' | tail -n 1)"
+          echo "old=$OLD_COUNT new=$count"
+          test "$count" = "$OLD_COUNT"
+          curl -fsS http://localhost:8000/healthz | grep -x ok
+
+      - name: Logs on failure
+        if: failure()
+        run: |
+          sudo docker ps -a || true
+          sudo ./syllabrary.sh logs app || true
+          cd /srv/new-server 2>/dev/null && sudo ./syllabrary.sh logs app || true

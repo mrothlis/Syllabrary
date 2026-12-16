@@ -306,7 +306,14 @@ so protect them like the database:
   [Part 15 of the Docker guide](install/linux-docker.md#151a-encrypt-your-backups-recommended).
 - Other installs: back up the database with the platform's tools and keep
   backups on encrypted, access-controlled storage.
-- Test a restore before go-live and after major upgrades.
+- Backups in the server's own `backups/` folder are lost with the server. Set
+  `BACKUP_OFFSITE_DEST` (a mounted folder or an rclone remote) and each
+  backup is also copied there as it is made; the Site check page and health
+  alerts say when a copy fails or stops arriving.
+- Test a restore before go-live and after major upgrades —
+  `sudo ./syllabrary.sh verify-backup` does it for you, into a scratch
+  database, without touching the real one. `schedule-jobs` runs it monthly,
+  and a failed test is emailed to administrators.
 - Each backup made by `syllabrary.sh` or the Linux service tells Syllabrary
   it finished (`manage.py record_backup`), so the Site check page and the
   hourly health alerts warn when backups stop. Other backup tools can run

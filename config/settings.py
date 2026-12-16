@@ -315,6 +315,11 @@ SITE_URL = os.environ.get("SYLLABRARY_SITE_URL", "").strip().rstrip("/")
 # which the bundled backup commands run) is older than this. 0: don't check,
 # for example when your database platform does the backups.
 BACKUP_MAX_AGE_HOURS = int(os.environ.get("BACKUP_MAX_AGE_HOURS", "26"))
+# Where syllabrary.sh backup copies each backup after saving it locally: a
+# mounted folder (another disk, an SMB/NFS share) or an rclone remote such as
+# "offsite:syllabrary-backups". Empty: backups stay on this server only, and
+# the Site check page reminds you to copy them elsewhere.
+BACKUP_OFFSITE_DEST = os.environ.get("BACKUP_OFFSITE_DEST", "").strip()
 # Warn this many days before the HTTPS certificate expires. 0: don't check.
 CERT_WARN_DAYS = int(os.environ.get("CERT_WARN_DAYS", "21"))
 # Where the Site check page links for help. Point it at your own copy of the docs if you keep one.

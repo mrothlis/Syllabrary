@@ -257,6 +257,7 @@ in [single-sign-on.md](single-sign-on.md#every-sso-setting).
 | `SSO_OIDC_SCOPES` | `openid,email,profile` | OpenID Connect: scopes to ask for. |
 | `SSO_OIDC_TOKEN_AUTH_METHOD` | the library's default | OpenID Connect: `client_secret_post` or `client_secret_basic`, only if your service requires one. |
 | `SSO_OIDC_REQUIRE_EMAIL_VERIFIED` | `false` | OpenID Connect: refuse sign-ins that don't send `email_verified=true`. An explicit `false` is always refused. |
+| `SSO_SECRET_EXPIRES` | unset | When the OIDC client secret or SAML signing certificate expires (`YYYY-MM-DD`). The Site check page and health alerts warn 30 days ahead, before sign-in breaks. `syllabrary.sh sso` asks for it. |
 | `SSO_ATTR_UID`, `SSO_ATTR_EMAIL`, `SSO_ATTR_FIRST_NAME`, `SSO_ATTR_LAST_NAME`, `SSO_ATTR_FULL_NAME`, `SSO_ATTR_EMPLOYEE_ID`, `SSO_ATTR_GROUPS` | common names | Attribute or claim names to look for, only if your identity team uses names not in the defaults. Connections page (superusers), except `SSO_ATTR_UID`. |
 
 ### Course schedule
@@ -345,6 +346,7 @@ to set these up with your IT department.
 | `ALERT_REPEAT_HOURS` | `24` | A problem that lasts is emailed again after this many hours. Connections page. |
 | `SYLLABRARY_SITE_URL` | first allowed host | The site's address, such as `https://syllabus.example.edu`, for links in emails and the certificate check. |
 | `BACKUP_MAX_AGE_HOURS` | `26` | Alert when the newest recorded backup is older. `0` when your database platform does the backups. Connections page (Scheduled jobs). |
+| `BACKUP_OFFSITE_DEST` | unset | Where `syllabrary.sh backup` also copies each backup: a mounted folder (another disk, an SMB/NFS share) or an rclone remote such as `offsite:syllabrary-backups`. Unset, backups stay on the server only and the Site check page reminds you. |
 | `CERT_WARN_DAYS` | `21` | Alert this many days before the HTTPS certificate expires. `0` turns the check off. Connections page (Scheduled jobs). |
 | `SYLLABRARY_DOCS_URL` | this documentation site | Where the Site check page's help links go. |
 

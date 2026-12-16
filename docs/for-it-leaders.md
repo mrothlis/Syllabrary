@@ -74,10 +74,11 @@ and paste commands, not a Linux, Python or database expert:
   the web address, HTTPS, the time zone, the first administrator, the mail
   relay. It ends by checking every part and saying how to fix anything that
   isn't right.
-- **Routine work runs itself**: backups (encrypted), the hourly health
-  check, the nightly schedule sync, and weekly updates with automatic
-  rollback. People hear about it only by email, and only when something
-  needs them.
+- **Routine work runs itself**: backups (encrypted, copied offsite when you
+  name a place), a monthly restore test that proves the backups actually
+  restore, the hourly health check, the nightly schedule sync, and weekly
+  updates with automatic rollback. People hear about it only by email, and
+  only when something needs them.
 - **Health at a glance**: the admin home page says "Site health: all good"
   or how many things need a look, and **Site check** says what each one is
   and how to fix it, including the last update.
@@ -161,7 +162,7 @@ them as a starting point and plan some slack for the first term.
 | Schedule connection: two read-only views and an account | 2 to 6 | A database administrator's time. Banner's public class search instead: under 1 hour plus approval. |
 | Single sign-on registration and testing | 2 to 4 | Optional for a pilot. |
 | Mail relay for alerts | 0.5 to 1 | The setup command asks for it and sends a test email. |
-| Backups copied off the server | 1 to 2 | To your backup storage. |
+| Backups copied off the server | 0.5 to 2 | Name a mounted share or cloud remote once (`BACKUP_OFFSITE_DEST`) and every backup copies itself; the health alerts say when a copy fails. |
 | A test copy | 1 to 3 | Strongly recommended. |
 | LMS | 0 to 4 | 0 for plain links (the pilot default); 2 to 4 for LTI 1.3. |
 | **Total** | **8 to 24** | **3 to 6** for a minimal pilot: one server (or Deploy to Azure), local logins with two-factor codes, plain LMS links. |
@@ -170,9 +171,9 @@ them as a starting point and plan some slack for the first term.
 
 | Period | Hours of IT time | What |
 |---|---|---|
-| Each month | About 1 | Confirm backups are copied off; glance at the Site check page; reboot for OS updates in your normal window. Patches install themselves. |
+| Each month | Under 1 | Glance at the Site check page (it watches the offsite copies and the automatic monthly restore test for you); reboot for OS updates in your normal window. Patches install themselves. |
 | Each term | 0.5 to 2 | With automatic updates on: refresh test and glance at Site check. Without, or for a release left for a person: install it on test, then on production. |
-| Each year | 2 to 3 | A full restore test; review administrators; check supported versions. |
+| Each year | 1 to 2 | Review administrators; check supported versions. (Restore tests run monthly by themselves.) |
 | Unplanned | Varies | Acting on an alert (a failed sync usually means a view or password changed; the [alert card](it-kit/alert-card.md) says what each email means). Security fixes install themselves the next Sunday with automatic updates on, or in about 30 minutes by hand. |
 
 The functional owner spends more time than IT: setting up the template and
@@ -202,7 +203,7 @@ information. It sends nothing to the project or any third party.
 | Patching | The server: the OS's automatic security updates. The app image: rebuilt weekly by the project with the newest OS fixes, scanned, signed, and installed by itself with backup and rollback. The app and its libraries: releases, installed by themselves on Sundays with automatic updates on (never a new major version or one with steps by hand). See [Automatic updates](operations.md#automatic-updates). |
 | Supply chain | Every Python package pinned with checksums; Dependabot updates; vulnerability scans of the packages and the image on every change and every release; release images signed (Sigstore) with build provenance and SBOMs. See [releases.md](releases.md). |
 | Least privilege | The app runs as an ordinary user with no Linux capabilities and a read-only filesystem; the database isn't reachable from outside the server; schedule access is `SELECT` on two views. |
-| Backups | Nightly, encrypted (AES-256) by default on new installs, with the passphrase kept off the server; a restore is one command and is tested by the automatic rollback path. Recovery point: about a day. |
+| Backups | Nightly, encrypted (AES-256) by default on new installs, with the passphrase kept off the server; copied offsite as they are made when `BACKUP_OFFSITE_DEST` names a place; a restore is one command, and the newest backup is restore-tested monthly into a scratch database. Recovery point: about a day. |
 | Incident response | Vulnerabilities in the software: reported privately, acknowledged within 5 business days, critical and high fixes aimed within 7 days ([SECURITY.md](../SECURITY.md)). Incidents on your server: your own process, with the audit trail and a one-command shutdown. |
 | Questionnaires | HECVAT-style answers, and which are yours as the operator: [security.md, appendix](security.md#appendix-security-questionnaire-answers), also as a [spreadsheet](it-kit/hecvat-lite-answers.csv). Accessibility: a draft conformance report ([accessibility.md](accessibility.md)). |
 
@@ -210,11 +211,12 @@ information. It sends nothing to the project or any third party.
 
 | When | What | Who |
 |---|---|---|
-| Hourly, nightly, weekly | Health check, backups, schedule sync, security patches and new versions: automatic, email on trouble and after each update | The server |
-| Monthly (under 1 hour) | Backups copied off? Admin home page says "Site health: all good"? Reboot if the OS asks | IT staff |
+| Hourly, nightly, weekly | Health check, backups (with their offsite copies), schedule sync, security patches and new versions: automatic, email on trouble and after each update | The server |
+| Monthly | Restore the newest backup into a scratch database and check it (`verify-backup`): automatic, email on failure | The server |
+| Monthly (under 1 hour) | Admin home page says "Site health: all good"? Reboot if the OS asks | IT staff |
 | Each term, between terms (0.5 to 2 hours) | Refresh test; install any release the Sunday job left for a person, on test, then production | IT staff, functional owner checks test |
 | Each term, before classes | Start a new term checklist | Functional owner |
-| Yearly (2 to 3 hours) | Restore test, administrator review, certificate if not automatic | IT staff, functional owner |
+| Yearly (1 to 2 hours) | Administrator review, certificate if not automatic | IT staff, functional owner |
 | On an advisory (none to 30 minutes) | The fix installs itself the next Sunday with automatic updates on; install it sooner by hand if the advisory says to | IT staff |
 
 The full calendar is in [Running Syllabrary](operations.md#maintenance-calendar).

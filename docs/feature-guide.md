@@ -450,17 +450,19 @@ this), red (needs fixing) or gray (not used): which version is running and
 whether this is the production site or a test copy, debug mode, the secret key,
 allowed web addresses, HTTPS and HSTS, the certificate's expiry date, updates
 (the last automatic update and whether a newer release is waiting), single
-sign-on, the schedule sync, departments (subjects with no department), email,
-the health alerts job, backups, the audit
-trail, the time zone, database updates, the database, and shared text
-waiting to be republished. Each item says what it found and links to the
+sign-on (including when its client secret expires, so sign-in never breaks
+by surprise), the schedule sync, departments (subjects with no department),
+email, the health alerts job, backups, their offsite copies, the monthly
+backup restore test, the audit trail, the time zone, database updates, the
+database, and shared text waiting to be republished. Each item says what it found and links to the
 documentation on how to fix it. A button sends the administrator a test
 email. The same summary appears as a **Site health** line at the top of the
 admin home page, so a problem is visible without opening Site check.
 
 Every hour, the `check_health` job checks the things that can break without
-anyone touching them (the schedule sync, backups, the certificate, database
-updates and the audit trail) and emails the administrators when one goes
+anyone touching them (the schedule sync, backups and their offsite copies,
+the restore test, the SSO secret's expiry, the certificate, database updates
+and the audit trail) and emails the administrators when one goes
 wrong, again each day while it lasts, and once more when it is fixed. Email
 goes through your institution's mail relay; setting it up is a one-time request to
 IT. See [site-health.md](site-health.md).
@@ -470,7 +472,7 @@ On a **test copy** (`SYLLABRARY_ENVIRONMENT=test`), every page shows a
 and search engines are asked not to list it. IT staff try each new version
 there first; see [Running Syllabrary](operations.md).
 
-![The Site check page on the Example University demo copy: a summary of 11 good, 3 to check, 2 to fix and 3 not used, then one card per check, starting with the version and environment (production). Debug mode and the secret key are red because the demo runs in development mode; Updates is gray because no update job has reported on the demo copy; the schedule sync, departments, email, backups and audit trail are green.](screenshots/guide/admin-site-check.jpg)
+![The Site check page on the Example University demo copy: a summary of 13 good, 3 to check, 2 to fix and 3 not used, then one card per check, starting with the version and environment (production). Debug mode and the secret key are red because the demo runs in development mode; Updates is gray because no update job has reported on the demo copy; the schedule sync, departments, email, backups, their offsite copies, the backup restore test and the audit trail are green.](screenshots/guide/admin-site-check.jpg)
 
 ### Connections and the data map
 

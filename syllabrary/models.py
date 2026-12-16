@@ -1425,6 +1425,9 @@ class Heartbeat(models.Model):
     """
 
     BACKUP, HEALTH_CHECK, AUDIT_VERIFIED, UPDATE = "backup", "health_check", "audit_verified", "update"
+    # The offsite copy of the newest backup, and the scheduled restore test
+    # (syllabrary.sh verify-backup), both via manage.py record_backup.
+    BACKUP_OFFSITE, BACKUP_VERIFIED = "backup_offsite", "backup_verified"
 
     key = models.CharField(max_length=40, unique=True)
     last = models.DateTimeField(default=timezone.now)

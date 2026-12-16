@@ -20,6 +20,27 @@ needs action from whoever runs Syllabrary, so read those notes before upgrading.
 
 ### Added
 
+- **Offsite backup copies**: set `BACKUP_OFFSITE_DEST` (a mounted folder or
+  an rclone remote; `schedule-jobs` asks) and every backup is copied there
+  as it is made. The Site check page and health alerts say when a copy
+  fails or stops arriving.
+- **Monthly backup restore test**: `sudo ./syllabrary.sh verify-backup`
+  restores the newest backup into a scratch database and checks it, without
+  touching the real one; `schedule-jobs` runs it monthly, and a failed test
+  is emailed. Run `schedule-jobs` once after updating to add the job.
+- **Single sign-on wizard**: `sudo ./syllabrary.sh sso` sets up Microsoft
+  Entra ID or any OpenID Connect provider: it prints what to register,
+  asks for the tenant, client ID and secret, writes the settings, restarts
+  and says how to test.
+- **SSO secret expiry warning**: set `SSO_SECRET_EXPIRES` (the wizard asks)
+  and the Site check page warns 30 days before the client secret or SAML
+  certificate runs out — before sign-in breaks, not after.
+- **Support bundle**: `sudo ./syllabrary.sh support-bundle` collects
+  versions, container state, recent logs and health results, with every
+  secret redacted, into one file to attach when asking for help.
+- **Server-move runbook** ([docs/install/server-move.md](docs/install/server-move.md)):
+  the tested path for moving to a new server, exercised end to end in CI
+  along with `verify-backup` and `/healthz`.
 - **Guided setup**: `sudo ./syllabrary.sh setup` installs Docker, asks the
   setup questions, starts Syllabrary, creates the first administrator, sets
   up email alerts with a test email, schedules backups, health checks and

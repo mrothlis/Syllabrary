@@ -221,12 +221,13 @@ subscription needed: security fixes come as releases with an advisory.
 | When | What | Who | Effort |
 |---|---|---|---|
 | Hourly (automatic) | Health check; email administrators if a sync or backup failed, the certificate is expiring, a database update is waiting, or the audit trail was altered | The server | None until an email arrives |
-| Nightly (automatic) | Backup, audit clean-up, schedule sync | The server | None |
+| Nightly (automatic) | Backup (copied offsite when `BACKUP_OFFSITE_DEST` names a place), audit clean-up, schedule sync | The server | None |
 | Weekly (automatic) | Updates as `AUTO_UPDATES` allows (security patches, fix and feature releases), with backup, automatic rollback and an email; OS security updates daily | The server | None until an email arrives |
-| Monthly | Check the backups are copied off the server; glance at **Site check**; reboot if the OS asks for it | IT staff | 15 to 30 minutes |
+| Monthly (automatic) | Restore the newest backup into a scratch database and check it (`verify-backup`); email on failure | The server | None until an email arrives |
+| Monthly | Glance at **Site check** (it watches the offsite copies and the restore test); reboot if the OS asks for it | IT staff | 15 to 30 minutes |
 | Each term, between terms | Refresh test from production; if automatic updates don't install releases, install the newest release on test, check it, install it on production | IT staff, with the functional owner checking test | 30 minutes (automatic updates on) to 2 hours |
 | Each term, before classes | **Start a new term** checklist: new term codes, template and policy text, chairs, faculty reminder | Functional owner (registrar or academic affairs) | 1 to 3 hours, not IT |
-| Each year | Test a full restore on the test server; review who is an administrator; renew the certificate if it doesn't renew itself; check the supported-versions table | IT staff and functional owner | 2 to 3 hours |
+| Each year | Review who is an administrator; renew the certificate if it doesn't renew itself; check the supported-versions table (restore tests run monthly by themselves) | IT staff and functional owner | 1 to 2 hours |
 | When an advisory arrives | With automatic updates at `fixes` or `all`, the fix release installs itself the next Sunday; to install it sooner, `sudo ./syllabrary.sh update` (test first if time allows) | IT staff | None to 30 minutes |
 
 ## Fewest moving parts, least access
