@@ -34,7 +34,9 @@ jobs:
           sudo ./syllabrary.sh configure --yes
           sudo ./syllabrary.sh start
           sudo ./syllabrary.sh demo
-          count="$(sudo ./syllabrary.sh manage shell -c 'from syllabrary.models import Syllabus; print(Syllabus.objects.count())' | tail -n 1)"
+          # The shell command also logs an audit line after the count, so take
+          # the line that is only a number.
+          count="$(sudo ./syllabrary.sh manage shell -c 'from syllabrary.models import Syllabus; print(Syllabus.objects.count())' | grep -Ex '[0-9]+' | tail -n 1)"
           echo "OLD_COUNT=$count" >> "$GITHUB_ENV"
           test "$count" -gt 0
 
@@ -76,7 +78,7 @@ jobs:
         run: |
           cd /srv/new-server
           sudo ./syllabrary.sh smoke-test
-          count="$(sudo ./syllabrary.sh manage shell -c 'from syllabrary.models import Syllabus; print(Syllabus.objects.count())' | tail -n 1)"
+          count="$(sudo ./syllabrary.sh manage shell -c 'from syllabrary.models import Syllabus; print(Syllabus.objects.count())' | grep -Ex '[0-9]+' | tail -n 1)"
           echo "old=$OLD_COUNT new=$count"
           test "$count" = "$OLD_COUNT"
           curl -fsS http://localhost:8000/healthz | grep -x ok
