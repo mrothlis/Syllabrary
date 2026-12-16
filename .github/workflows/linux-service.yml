@@ -89,7 +89,7 @@ jobs:
           sudo syllabrary-manage shell -c "from syllabrary.models import SiteSettings; print(SiteSettings.load().site_title)" | grep -qx "CI marker"
           # The broken release's table is gone: the database is the one from before the update.
           test -z "$(cd / && sudo -u postgres psql -d syllabrary -tAc "select to_regclass('public.syllabrary_ciprobe')")"
-          grep -q "result=rolled-back" /opt/syllabrary/backups/last-update.txt
+          sudo grep -q "result=rolled-back" /opt/syllabrary/backups/last-update.txt
 
       - name: A good update, then a manual rollback
         run: |
