@@ -24,7 +24,7 @@ class Command(BaseCommand):
             return
         if not username and not ip:
             raise CommandError("Name a username (or use --ip ADDRESS, or --all).")
-        keys = ([login_throttle.username_key(username)] if username else []) + (
+        keys = ([login_throttle.username_key(username), login_throttle.code_key(username)] if username else []) + (
             [login_throttle.ip_key(ip)] if ip else []
         )
         count, _ = LoginThrottle.objects.filter(key__in=keys).delete()

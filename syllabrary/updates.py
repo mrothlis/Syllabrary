@@ -113,10 +113,10 @@ def email(report: UpdateReport, previous: UpdateReport | None = None) -> bool:
     if report.newest:
         lines.append(f"Newest release: {report.newest}.")
     if site:
-        lines += ["", f"Site check: {site}/manage/site-check/#check-updates"]
-    lines += [
-        "",
-        f"Release notes: {PROJECT_URL}/releases",
-        "To undo the last update: sudo ./syllabrary.sh rollback",
-    ]
+        from django.urls import reverse
+
+        lines += ["", f"Site check: {site}{reverse('syllabrary:site_check')}#check-updates"]
+    lines += ["", f"Release notes: {PROJECT_URL}/releases"]
+    if report.result == "installed":
+        lines.append("To undo this update: sudo ./syllabrary.sh rollback")
     return mail.send(mail.alert_recipients(), f"Update report: {report.headline}", "\n".join(lines))

@@ -850,8 +850,7 @@ cmd_schedule_jobs() {
     say ""
     say "Should it also load the course schedule from your SIS every night at 2:15 AM?"
     say "Say yes once the schedule settings work (sudo ./syllabrary.sh sync)."
-    ask "Nightly schedule sync (yes/no)" "no"
-    case "$REPLY" in y|Y|yes|YES|Yes) sync=yes ;; *) sync=no ;; esac
+    if yes_no "Nightly schedule sync" "no"; then sync=yes; else sync=no; fi
   fi
   if [ "$updates" = ask ]; then
     local current; current="$(env_get AUTO_UPDATES)"
@@ -895,7 +894,7 @@ cmd_schedule_jobs() {
 
 # The newest release tag (v1.2.3), or nothing when there are no releases yet.
 # versionsort.suffix puts v1.0.0-alpha before v1.0.0.
-newest_release() { git -c versionsort.suffix=- tag -l 'v*' --sort=-v:refname | head -n 1; }
+newest_release() { release_tags | tail -n 1; }
 
 UPDATE_STATE="$BACKUP_DIR/last-update.txt"
 
@@ -913,7 +912,7 @@ cmd_update() {
   done
   # Security patches only: the newest build of the release already installed, never a new version.
   if [ "$patches_only" = yes ]; then
-    refresh_image "$(git describe --tags --always 2>/dev/null)"
+    refresh_image "$(git describe --tags --always 2>/dev/null)" || [ $? -le 11 ]
     return 0
   fi
   git rev-parse --git-dir >/dev/null 2>&1 || die "This folder wasn't downloaded with git, so update by downloading the new version by hand (see docs/install/linux-docker.md)."
@@ -939,7 +938,7 @@ cmd_update() {
   before="$(git describe --tags --always 2>/dev/null)"
   before_ref="$(git rev-parse HEAD)"
   if [ "$before_ref" = "$(git rev-parse "$target^{commit}")" ]; then
-    refresh_image "$before"
+    refresh_image "$before" || [ $? -le 11 ]
     return 0
   fi
   if git merge-base --is-ancestor "$target" HEAD 2>/dev/null; then
@@ -998,7 +997,8 @@ cmd_update() {
   say "Rolling back automatically to $before and the backup made just before the update..."
   printf 'finished=%s\nresult=rolled-back\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" >> "$UPDATE_STATE"
   if rollback_to "$before_ref" "$LAST_BACKUP"; then
-    die "The update to $after failed, and Syllabrary is back on $before with its data as it was. Nothing was lost. Please report what the log shows (SUPPORT.md)."
+    printf '\nERROR: %s\n' "The update to $after failed, and Syllabrary is back on $before with its data as it was. Nothing was lost. Please report what the log shows (SUPPORT.md)." >&2
+    return 12
   fi
   die "The update failed AND the automatic rollback didn't finish. Follow \"Going back to an earlier version\" in docs/install/linux-docker.md, using the backup $LAST_BACKUP"
 }
@@ -1006,20 +1006,23 @@ cmd_update() {
 # The newest build of the version already installed: the published image's weekly
 # rebuild, or (when this server builds its own) a fresh build with the newest base image
 # and operating system packages. Never a new version, so no database changes.
+# Exit codes (update --auto reads them): 0 new build installed; 10 already the
+# newest build; 11 couldn't fetch or rebuild (nothing changed); 12 the new build
+# failed its checks and the previous build is running again.
 refresh_image() {
   set_image
   local old new
   old="$(image_id)"
   if [ "$USING_PUBLISHED" = yes ]; then
-    dc pull --quiet app >/dev/null 2>&1 || { note "Couldn't reach $SYLLABRARY_IMAGE. Try again later."; return 0; }
+    dc pull --quiet app >/dev/null 2>&1 || { note "Couldn't reach $SYLLABRARY_IMAGE. Try again later."; return 11; }
   else
     say "Rebuilding the image on this server with the newest security fixes (a few minutes)..."
-    dc build --pull --no-cache --quiet app >/dev/null || { note "The rebuild failed; the current image keeps running."; return 0; }
+    dc build --pull --no-cache --quiet app >/dev/null || { note "The rebuild failed; the current image keeps running."; return 11; }
   fi
   new="$(image_id)"
   if [ -n "$old" ] && [ "$old" = "$new" ]; then
     say "You already have $1, with its newest security fixes. Nothing to do."
-    return 0
+    return 10
   fi
   say "Installing the newest build of $1 (operating system and security fixes)..."
   if [ -n "$(dc ps --status running -q db 2>/dev/null)" ]; then cmd_backup; fi
@@ -1034,7 +1037,8 @@ refresh_image() {
     say "The new build didn't pass its checks. Going back to the previous build..."
     docker tag "$old" "$SYLLABRARY_IMAGE:$SYLLABRARY_TAG"
     if dc up -d --no-build --remove-orphans && verify_app; then
-      die "The new build failed its checks; the previous build is running again. Please report it (SUPPORT.md)."
+      printf '\nERROR: %s\n' "The new build failed its checks; the previous build is running again. Please report it (SUPPORT.md)." >&2
+      return 12
     fi
   fi
   die "Syllabrary isn't passing its checks. See: sudo ./syllabrary.sh logs app"
@@ -1071,11 +1075,14 @@ needs_manual_steps() {  # true when the release notes of tag $1 have an "Upgradi
     END {exit !found}'
 }
 
+release_tags() { git -c versionsort.suffix=- tag -l 'v*' --sort=v:refname; }
+
 # auto_target CURRENT MODE: the newest release the mode allows, or nothing.
 # Walks the releases after CURRENT from oldest to newest and stops at the first one a
 # person must handle (a new major version, steps by hand, a feature release the mode
 # doesn't take, one that is too new), so it never skips past steps someone must do.
-# Sets AUTO_HELD to a sentence about that release, if any.
+# Sets AUTO_TARGET to that release (or empty) and AUTO_HELD to a sentence about
+# the first release it stopped at, if any.
 auto_target() {
   local current="$1" mode="$2" tag found=no target="" cmaj cmin cpat clab tmaj tmin tpat tlab wait age
   AUTO_HELD=""
@@ -1106,18 +1113,19 @@ auto_target() {
       break
     fi
     target="$tag"
-  done <<<"$(git -c versionsort.suffix=- tag -l 'v*' --sort=v:refname)"
-  printf '%s' "$target"
+  done <<<"$(release_tags)"
+  AUTO_TARGET="$target"
 }
 
 # record_update RESULT FROM TO NEWEST MODE NOTE: tell Syllabrary, email administrators,
-# and keep a copy in backups/last-update.txt that survives even when the site is down.
+# and keep a copy in backups/last-update-report.txt that survives even when the site
+# is down. (Not last-update.txt: that is the rollback ledger, UPDATE_STATE.)
 record_update() {
   mkdir -p "$BACKUP_DIR"
   printf 'date=%s result=%s from=%s to=%s newest=%s mode=%s note=%s\n' \
-    "$(date -u '+%Y-%m-%d %H:%M UTC')" "$1" "$2" "$3" "$4" "$5" "$6" > "$BACKUP_DIR/last-update.txt" 2>/dev/null || true
+    "$(date -u '+%Y-%m-%d %H:%M UTC')" "$1" "$2" "$3" "$4" "$5" "$6" > "$BACKUP_DIR/last-update-report.txt" 2>/dev/null || true
   if ! app_running; then
-    note "Syllabrary isn't running, so this update report ($1) couldn't be emailed. It is saved in $BACKUP_DIR/last-update.txt."
+    note "Syllabrary isn't running, so this update report ($1) couldn't be emailed. It is saved in $BACKUP_DIR/last-update-report.txt."
     return 0
   fi
   dc exec -T app python manage.py record_update --result "$1" --from "$2" --to "$3" \
@@ -1126,7 +1134,7 @@ record_update() {
 
 auto_update() {
   need_docker; need_env
-  local mode current newest target log rc before after
+  local mode current newest target log rc before after tail_note
   mode="$(env_get AUTO_UPDATES)"
   # Before AUTO_UPDATES existed, the Sunday job installed security patches only.
   [ -n "$mode" ] || mode=security
@@ -1143,13 +1151,12 @@ auto_update() {
     record_update off "$before" "$before" "$newest" "$mode" ""
     return 0
   fi
-  target=""; AUTO_HELD=""
+  target=""; AUTO_TARGET=""; AUTO_HELD=""
   if [ -z "$current" ]; then
     note "This server isn't on a release (it runs $before), so only security patches are installed."
   elif [ "$mode" != security ]; then
-    target="$(auto_target "$current" "$mode")"
-    # auto_target ran in a subshell; run it again here for the note about held releases.
-    auto_target "$current" "$mode" >/dev/null
+    auto_target "$current" "$mode"
+    target="$AUTO_TARGET"
   else
     [ -z "$newest" ] || [ "$newest" = "$current" ] || AUTO_HELD="Version $newest is available; automatic updates are set to security patches only. Install it with: sudo ./syllabrary.sh update --to v$newest"
   fi
@@ -1158,26 +1165,28 @@ auto_update() {
     say "Installing $target..."
     rc=0; ( cmd_update --to "$target" ) > "$log" 2>&1 || rc=$?
     cat "$log"
+    tail_note="$(tail -n 5 "$log" | tr '\n' ' ')"
     after="$(git describe --tags --always 2>/dev/null || echo unknown)"
-    if [ "$rc" -eq 0 ]; then
-      record_update installed "$before" "$after" "$newest" "$mode" "$AUTO_HELD"
-    elif grep -q "is back on" "$log"; then
-      record_update rolled-back "$before" "${target#v}" "$newest" "$mode" "$(tail -n 5 "$log" | tr '\n' ' ')"
-    else
-      record_update failed "$before" "${target#v}" "$newest" "$mode" "$(tail -n 5 "$log" | tr '\n' ' ')"
-    fi
+    case "$rc" in
+      0)  record_update installed "$before" "$after" "$newest" "$mode" "$AUTO_HELD" ;;
+      12) record_update rolled-back "$before" "${target#v}" "$newest" "$mode" "$tail_note" ;;
+      *)  record_update failed "$before" "${target#v}" "$newest" "$mode" "$tail_note" ;;
+    esac
   else
     rc=0; ( refresh_image "$before" ) > "$log" 2>&1 || rc=$?
     cat "$log"
-    if [ "$rc" -ne 0 ]; then
-      record_update failed "$before" "$before" "$newest" "$mode" "$(tail -n 5 "$log" | tr '\n' ' ')"
-    elif grep -q "now runs its newest build" "$log"; then
-      record_update patched "$before" "$before" "$newest" "$mode" "$AUTO_HELD"
-    elif [ -n "$AUTO_HELD" ]; then
-      record_update held "$before" "$before" "$newest" "$mode" "$AUTO_HELD"
-    else
-      record_update current "$before" "$before" "$newest" "$mode" ""
-    fi
+    tail_note="$(tail -n 5 "$log" | tr '\n' ' ')"
+    case "$rc" in
+      0)  record_update patched "$before" "$before" "$newest" "$mode" "$AUTO_HELD" ;;
+      10) if [ -n "$AUTO_HELD" ]; then
+            record_update held "$before" "$before" "$newest" "$mode" "$AUTO_HELD"
+          else
+            record_update current "$before" "$before" "$newest" "$mode" ""
+          fi ;;
+      11) record_update current "$before" "$before" "$newest" "$mode" "Couldn't fetch this week's build (no access to the image registry); it will be tried again next Sunday. $AUTO_HELD" ;;
+      12) record_update rolled-back "$before" "$before" "$newest" "$mode" "$tail_note" ;;
+      *)  record_update failed "$before" "$before" "$newest" "$mode" "$tail_note" ;;
+    esac
   fi
   rm -f "$log"
   return 0

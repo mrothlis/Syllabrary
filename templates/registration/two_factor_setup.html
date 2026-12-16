@@ -16,12 +16,7 @@
   </li>
   <li>
     <p><strong>Type the six-digit code the app now shows</strong>, to prove it's set up.</p>
-    {% if error %}
-      <div class="error-summary" role="alert" tabindex="-1">
-        <h2>Code not accepted</h2>
-        <p>{{ error }}</p>
-      </div>
-    {% endif %}
+    {% include "registration/_code_error.html" %}
     <form method="post" class="stack">{% csrf_token %}
       <div class="field">
         <label for="id_code">Code</label>

@@ -24,8 +24,6 @@ class Migration(migrations.Migration):
                 ('last_step', models.BigIntegerField(default=-1, help_text="The last code's time step, so no code works twice.")),
                 ('last_used', models.DateTimeField(blank=True, null=True)),
                 ('recovery_codes', models.JSONField(blank=True, default=list)),
-                ('failures', models.PositiveSmallIntegerField(default=0, help_text='Wrong codes in a row; too many locks the account for a while.')),
-                ('locked_until', models.DateTimeField(blank=True, null=True)),
                 ('user', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='two_factor', to=settings.AUTH_USER_MODEL)),
             ],
             options={

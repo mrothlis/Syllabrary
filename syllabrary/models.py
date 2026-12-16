@@ -1601,8 +1601,8 @@ class ConnectionSetting(models.Model):
 class TwoFactorDevice(models.Model):
     """A person's authenticator app, for two-factor sign-in (syllabrary/two_factor.py).
 
-    ``confirmed`` is empty until the person types a first code, which proves the
-    app is set up. Recovery codes are stored only as password hashes. Deleting
+    A row is only written once the person types a first code, which proves the
+    app is set up (``confirmed``); until then the new key waits in their session. Recovery codes are stored only as password hashes. Deleting
     this row resets two-factor sign-in for the person (``manage.py
     reset_two_factor`` does the same)."""
 
@@ -1613,10 +1613,6 @@ class TwoFactorDevice(models.Model):
     last_step = models.BigIntegerField(default=-1, help_text="The last code's time step, so no code works twice.")
     last_used = models.DateTimeField(null=True, blank=True)
     recovery_codes = models.JSONField(default=list, blank=True)
-    failures = models.PositiveSmallIntegerField(
-        default=0, help_text="Wrong codes in a row; too many locks the account for a while."
-    )
-    locked_until = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "two-factor sign-in"

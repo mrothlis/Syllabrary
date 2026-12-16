@@ -31,7 +31,6 @@ import hmac
 import secrets
 import struct
 import time
-from datetime import timedelta
 from urllib.parse import quote, urlencode
 
 from django.conf import settings
@@ -44,18 +43,31 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
 SESSION_KEY = "two_factor_pending"
+NEW_SECRET_KEY = "two_factor_new_secret"
+RESETTING_KEY = "two_factor_resetting"
 FAILURES_KEY = "two_factor_failures"
 MAX_FAILURES = 5
-LOCK_MINUTES = 15
 STEP = 30
 DIGITS = 6
 RECOVERY_CODES = 10
 # Paths a "code still needed" session may open (besides the code pages themselves).
-# Only the code pages themselves, sign-out, and what every page needs. The manage
-# page is NOT here: until the code is given, it would tell a password thief when
-# two-factor was set up and how many recovery codes are left.
-ALLOWED_PAGES = ("/accounts/two-factor/", "/accounts/two-factor/setup/")
-ALLOWED_PREFIXES = ("/static/", "/healthz", "/accounts/logout/", "/admin/logout/")
+_ALLOWED_PAGES: set[str] | None = None
+
+
+def _allowed(path: str) -> bool:
+    """Pages a signed-in session may reach before giving its code: the code pages
+    themselves, sign-out, and static files. The manage page is NOT allowed: until
+    the code is given, it would tell a password thief when two-factor was set up
+    and how many recovery codes are left."""
+    global _ALLOWED_PAGES
+    if _ALLOWED_PAGES is None:
+        _ALLOWED_PAGES = {
+            reverse("two_factor_verify"),
+            reverse("two_factor_setup"),
+            reverse("logout"),
+            reverse("admin:logout"),
+        }
+    return path in _ALLOWED_PAGES or path.startswith(settings.STATIC_URL)
 
 
 # --- The codes ---------------------------------------------------------------------
@@ -129,6 +141,8 @@ def hash_codes(codes: list[str]) -> list[str]:
 def use_recovery_code(device, code: str) -> bool:
     """True, and the code crossed off, if it is one of the device's unused recovery codes."""
     code = (code or "").strip().lower().replace(" ", "")
+    if code.isdigit():
+        return False  # an app code; don't spend ten password-hash checks on it
     if len(code) == 8 and "-" not in code:
         code = code[:4] + "-" + code[4:]
     remaining = list(device.recovery_codes or [])
@@ -142,21 +156,27 @@ def use_recovery_code(device, code: str) -> bool:
     return False
 
 
-def locked(device) -> bool:
-    """True while the device is locked after too many wrong codes."""
-    return device.locked_until is not None and device.locked_until > timezone.now()
+def code_locked_seconds(user) -> int:
+    """Seconds until this person may try codes again (0: now). Wrong codes share the
+    sign-in throttle's model and escalating pauses, under a key of their own, so a
+    fresh sign-in (which clears the password counter) gives no fresh guesses and
+    ``manage.py unlock_login`` frees both."""
+    from . import login_throttle
+
+    return login_throttle.code_locked_seconds(user.get_username())
 
 
-def record_failure(device) -> bool:
-    """Count a wrong code; after MAX_FAILURES in a row, lock the device for LOCK_MINUTES. True if now locked."""
-    device.failures += 1
-    if device.failures >= MAX_FAILURES:
-        device.failures = 0
-        device.locked_until = timezone.now() + timedelta(minutes=LOCK_MINUTES)
-        device.save(update_fields=["failures", "locked_until"])
-        return True
-    device.save(update_fields=["failures"])
-    return False
+def record_code_failure(user) -> bool:
+    """Count one wrong code; every MAX_FAILURES in a row start a pause. True if this one did."""
+    from . import login_throttle
+
+    return login_throttle.record_code_failure(user.get_username(), MAX_FAILURES)
+
+
+def clear_code_failures(user) -> None:
+    from . import login_throttle
+
+    login_throttle.clear_code(user.get_username())
 
 
 # --- Who needs it -------------------------------------------------------------------
@@ -166,12 +186,9 @@ def policy() -> str:
     return getattr(settings, "TWO_FACTOR_REQUIRED", "admins")
 
 
-def required_for(user) -> bool:
-    """Must this person give a code after signing in with a password?"""
-    if not getattr(user, "is_authenticated", False):
-        return False
-    if device_for(user, confirmed=True) is not None:
-        return True  # anyone who turned it on is always asked
+def policy_requires(user) -> bool:
+    """Does TWO_FACTOR_REQUIRED cover this person? (One copy of the rule: the manage
+    page uses it to refuse turning two-factor off.)"""
     mode = policy()
     if mode == "everyone":
         return True
@@ -180,19 +197,29 @@ def required_for(user) -> bool:
     return False
 
 
-def device_for(user, confirmed: bool = True):
+def required_for(user) -> bool:
+    """Must this person give a code after signing in with a password?"""
+    if not getattr(user, "is_authenticated", False):
+        return False
+    # Anyone who turned it on is always asked, covered by the policy or not.
+    return device_for(user) is not None or policy_requires(user)
+
+
+def device_for(user):
+    """The person's device, or None. A device only exists confirmed: the new secret
+    waits in the session until the first code proves the app has it."""
     from .models import TwoFactorDevice
 
-    qs = TwoFactorDevice.objects.filter(user=user)
-    if confirmed:
-        qs = qs.filter(confirmed__isnull=False)
-    return qs.first()
+    return TwoFactorDevice.objects.filter(user=user).first()
 
 
 def _password_sign_in(request) -> bool:
-    """True when this sign-in came from the username-and-password form (the site's or the admin's)."""
-    match = getattr(request, "resolver_match", None)
-    return bool(match and match.url_name == "login" and request.method == "POST")
+    """True when a password form checked this request (ThrottleMixin sets the mark).
+
+    Tied to the password check itself, not to a URL name, so a password page added
+    or renamed later cannot skip two-factor: every password form goes through the
+    sign-in throttle, and single sign-on and LTI launches never set the mark."""
+    return bool(getattr(request, "_password_verified", False))
 
 
 @receiver(user_logged_in)
@@ -226,7 +253,7 @@ class TwoFactorMiddleware:
     def __call__(self, request):
         if pending(request) and request.user.is_authenticated:
             path = request.path_info
-            if path not in ALLOWED_PAGES and not path.startswith(ALLOWED_PREFIXES):
+            if not _allowed(path):
                 target = "two_factor_verify" if device_for(request.user) else "two_factor_setup"
                 url = reverse(target)
                 if request.method == "GET":

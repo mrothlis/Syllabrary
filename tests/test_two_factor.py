@@ -5,8 +5,8 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.urls import reverse
 
-from syllabrary import two_factor
-from syllabrary.models import AuditEvent, TwoFactorDevice
+from syllabrary import login_throttle, two_factor
+from syllabrary.models import AuditEvent, LoginThrottle, TwoFactorDevice
 
 PASSWORD = "a-Long-test-password-123"
 
@@ -241,24 +241,27 @@ def test_signing_in_again_does_not_reset_the_code_limit(client, settings):
     sign_in(client)
     for _ in range(two_factor.MAX_FAILURES):
         client.post(reverse("two_factor_verify"), {"code": "000000"})
-    device = TwoFactorDevice.objects.get(user=user)
-    assert two_factor.locked(device)
+    assert two_factor.code_locked_seconds(user) > 0
     assert AuditEvent.objects.filter(event="auth.two_factor_locked").exists()
     # A new sign-in, and even the right code or a recovery code, is refused while locked.
     sign_in(client)
     right = client.post(reverse("two_factor_verify"), {"code": two_factor.code_at(secret, two_factor.current_step())})
     assert right.status_code == 200 and b"Too many wrong codes" in right.content
     assert client.post(reverse("two_factor_verify"), {"code": codes[0]}).status_code == 200
-    # Once the time has passed, the right code works and clears the lock.
+    # The password counter is separate: a correct password did not clear the code pause.
+    assert login_throttle.locked_seconds(user.get_username()) == 0
+    # Once the pause has passed, the right code works and clears the counter.
     from datetime import timedelta
 
     from django.utils import timezone
 
-    TwoFactorDevice.objects.filter(user=user).update(locked_until=timezone.now() - timedelta(seconds=1))
+    LoginThrottle.objects.filter(key=login_throttle.code_key(user.get_username())).update(
+        locked_until=timezone.now() - timedelta(seconds=1)
+    )
     done = client.post(reverse("two_factor_verify"), {"code": two_factor.code_at(secret, two_factor.current_step())})
     assert done.status_code == 302
-    device.refresh_from_db()
-    assert device.failures == 0 and device.locked_until is None
+    assert two_factor.code_locked_seconds(user) == 0
+    assert not LoginThrottle.objects.filter(key=login_throttle.code_key(user.get_username())).exists()
 
 
 @pytest.mark.django_db
@@ -270,3 +273,16 @@ def test_manage_page_waits_for_the_code(client, settings):
     response = client.get(reverse("two_factor_manage"))
     assert response.status_code == 302
     assert response["Location"].startswith(reverse("two_factor_verify"))
+
+
+@pytest.mark.django_db
+def test_unlock_login_frees_the_code_pause_too(client, settings):
+    settings.TWO_FACTOR_REQUIRED = "admins"
+    user = make_user()
+    enroll(user)
+    sign_in(client)
+    for _ in range(two_factor.MAX_FAILURES):
+        client.post(reverse("two_factor_verify"), {"code": "000000"})
+    assert two_factor.code_locked_seconds(user) > 0
+    call_command("unlock_login", "admin")
+    assert two_factor.code_locked_seconds(user) == 0

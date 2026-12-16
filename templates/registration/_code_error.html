@@ -1,0 +1,7 @@
+{% comment %}The "Code not accepted" error box shared by the two-factor pages. Takes: error.{% endcomment %}
+{% if error %}
+  <div class="error-summary" role="alert" tabindex="-1">
+    <h2>Code not accepted</h2>
+    <p>{{ error }}</p>
+  </div>
+{% endif %}

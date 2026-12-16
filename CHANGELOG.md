@@ -36,8 +36,8 @@ needs action from whoever runs Syllabrary, so read those notes before upgrading.
 - **Two-factor sign-in** for username-and-password sign-ins: six-digit codes
   from any authenticator app (RFC 6238), with ten single-use recovery codes.
   `TWO_FACTOR_REQUIRED` is `admins` (the default), `everyone` or `off`;
-  anyone can turn it on for their own account. Five wrong codes sign the
-  person out. Reset someone in **Admin, People, Two-factor sign-in** or with
+  anyone can turn it on for their own account. Five wrong codes in a row
+  pause the account's codes, longer each time (`unlock_login` ends it). Reset someone in **Admin, People, Two-factor sign-in** or with
   `manage.py reset_two_factor USERNAME`. All of it is in the audit trail.
 - **Site health on the admin home page**: one line saying all is good or how
   many things need a look, linking to Site check. Site check has a new

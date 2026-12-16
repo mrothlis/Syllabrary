@@ -597,6 +597,9 @@ def updates_check() -> Check:
     mode = updates.MODES.get(report.mode, report.mode or "not set")
     newest = f" Newest release: {report.newest}." if report.newest else ""
     if report.result == "failed":
+        # On purpose, this alerts on top of the job's own report email: an update
+        # that failed outright stays a problem, so check_health keeps raising it
+        # (daily while it lasts) until someone fixes or rolls it back.
         return Check("updates", title, FAIL, f"{when}: {report.sentence()}{newest}", alert=True)
     if report.result == "rolled-back":
         # The site is fine (it was put back) and the update report already went out.

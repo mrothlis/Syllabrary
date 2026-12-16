@@ -48,6 +48,11 @@ def username_key(username: str) -> str:
     return _hash("user", username)
 
 
+def code_key(username: str) -> str:
+    """The wrong two-factor-code counter for one username (used by two_factor.py)."""
+    return _hash("2fa", username)
+
+
 def ip_key(ip: str) -> str:
     return _hash("ip", ip)
 
@@ -65,11 +70,9 @@ def pause_seconds(lockouts: int) -> int:
     return min(FIRST_PAUSE_SECONDS * 2 ** max(lockouts - 1, 0), longest)
 
 
-def locked_seconds(username: str, ip: str = "") -> int:
-    """Seconds until sign-in is allowed again for this username and address (0: allowed now)."""
+def _seconds_until_open(keys: list[str]) -> int:
     from .models import LoginThrottle
 
-    keys = [k for k, _ in _keys(username, ip)]
     if not keys:
         return 0
     now = timezone.now()
@@ -77,33 +80,67 @@ def locked_seconds(username: str, ip: str = "") -> int:
     return max((math.ceil((u - now).total_seconds()) for u in until), default=0)
 
 
+def locked_seconds(username: str, ip: str = "") -> int:
+    """Seconds until sign-in is allowed again for this username and address (0: allowed now)."""
+    return _seconds_until_open([k for k, _ in _keys(username, ip)])
+
+
 def is_locked(username: str, ip: str = "") -> bool:
     return locked_seconds(username, ip) > 0
 
 
-def record_failure(username: str, ip: str = "") -> None:
+def _record(key: str, limit: int, now) -> bool:
+    """Count one failure on this key. True if this failure started a pause."""
     from .models import LoginThrottle
 
+    for _attempt in range(2):  # a second try if another worker created the row at the same moment
+        try:
+            with transaction.atomic():
+                row, _ = LoginThrottle.objects.select_for_update().get_or_create(key=key)
+                if row.updated and row.updated < now - FORGET_AFTER:
+                    row.failures, row.lockouts = 0, 0
+                if row.locked_until and row.locked_until > now:
+                    return False  # already paused; tries during a pause don't count
+                row.failures += 1
+                locked = row.failures >= limit
+                if locked:
+                    row.lockouts += 1
+                    row.failures = 0
+                    row.locked_until = now + timedelta(seconds=pause_seconds(row.lockouts))
+                row.save()
+                return locked
+        except IntegrityError:
+            continue
+    return False
+
+
+def record_failure(username: str, ip: str = "") -> None:
     now = timezone.now()
     for key, limit in _keys(username, ip):
-        for _attempt in range(2):  # a second try if another worker created the row at the same moment
-            try:
-                with transaction.atomic():
-                    row, _ = LoginThrottle.objects.select_for_update().get_or_create(key=key)
-                    if row.updated and row.updated < now - FORGET_AFTER:
-                        row.failures, row.lockouts = 0, 0
-                    if row.locked_until and row.locked_until > now:
-                        break  # already paused; tries during a pause don't count
-                    row.failures += 1
-                    if row.failures >= limit:
-                        row.lockouts += 1
-                        row.failures = 0
-                        row.locked_until = now + timedelta(seconds=pause_seconds(row.lockouts))
-                    row.save()
-                break
-            except IntegrityError:
-                continue
+        _record(key, limit, now)
+    from .models import LoginThrottle
+
     LoginThrottle.objects.filter(updated__lt=now - FORGET_AFTER).delete()
+
+
+# --- The two-factor wrong-code counter (two_factor.py uses these) -------------------
+# Same model and same escalating pauses, but its own key, so that signing in again
+# (which clears the password counter) gives no fresh code guesses.
+
+
+def code_locked_seconds(username: str) -> int:
+    return _seconds_until_open([code_key(username)])
+
+
+def record_code_failure(username: str, limit: int) -> bool:
+    """Count one wrong code. True if this one started a pause."""
+    return _record(code_key(username), limit, timezone.now())
+
+
+def clear_code(username: str) -> None:
+    from .models import LoginThrottle
+
+    LoginThrottle.objects.filter(key=code_key(username)).delete()
 
 
 def clear(username: str) -> None:
@@ -135,6 +172,9 @@ class ThrottleMixin:
             record_failure(username, ip)
             raise
         clear(username)
+        if request is not None:
+            # two_factor._password_sign_in reads this: "a password was checked here".
+            request._password_verified = True
         return cleaned
 
     def confirm_login_allowed(self, user):

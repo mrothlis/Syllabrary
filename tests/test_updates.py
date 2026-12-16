@@ -145,7 +145,7 @@ def _target(repo, current, mode):
     program = (
         "note(){ :; }; env_get(){ :; }\n"
         + functions
-        + f'\nt="$(auto_target {current} {mode})"; auto_target {current} {mode} >/dev/null; echo "$t|$AUTO_HELD"'
+        + f'\nauto_target {current} {mode}; echo "$AUTO_TARGET|$AUTO_HELD"'
     )
     out = subprocess.run(["bash", "-c", program], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
     return out.split("|", 1)
