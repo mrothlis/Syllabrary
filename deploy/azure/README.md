@@ -12,6 +12,13 @@ az deployment group create --resource-group YOUR-GROUP \
   --parameters adminEmail=you@example.edu adminPassword='a-long-password' timeZone=America/Chicago
 ```
 
+The database starts with the `AllowAzureServices` firewall rule
+(0.0.0.0), so the container app can reach it from any subscription: other
+Azure customers' servers can also reach the port, and the generated
+password is then the only lock. For a production site, move the database to
+*private access* in a virtual network and delete that rule (see the
+guide's security section).
+
 What it creates, what it costs, and how updates work are in the guide. The
 template is checked for consistency by `tests/test_azure_template.py`; it has
 not yet been deployed on a real subscription (see the guide's testing

@@ -835,7 +835,7 @@ cmd_schedule_jobs() {
   while [ $# -gt 0 ]; do
     case "$1" in
       --with-sync) sync=yes ;; --without-sync) sync=no ;;
-      --updates) updates="${2:-}"; shift ;;
+      --updates) [ $# -ge 2 ] || die "Say which mode: --updates all|fixes|security|off"; updates="$2"; shift ;;
       --updates=*) updates="${1#--updates=}" ;;
       # Older options, kept so existing instructions still work.
       --with-patches) updates=security ;; --without-patches) updates=off ;;
@@ -1110,9 +1110,16 @@ auto_target() {
   printf '%s' "$target"
 }
 
-# record_update RESULT FROM TO NEWEST MODE NOTE: tell Syllabrary, and email administrators.
+# record_update RESULT FROM TO NEWEST MODE NOTE: tell Syllabrary, email administrators,
+# and keep a copy in backups/last-update.txt that survives even when the site is down.
 record_update() {
-  app_running || return 0
+  mkdir -p "$BACKUP_DIR"
+  printf 'date=%s result=%s from=%s to=%s newest=%s mode=%s note=%s\n' \
+    "$(date -u '+%Y-%m-%d %H:%M UTC')" "$1" "$2" "$3" "$4" "$5" "$6" > "$BACKUP_DIR/last-update.txt" 2>/dev/null || true
+  if ! app_running; then
+    note "Syllabrary isn't running, so this update report ($1) couldn't be emailed. It is saved in $BACKUP_DIR/last-update.txt."
+    return 0
+  fi
   dc exec -T app python manage.py record_update --result "$1" --from "$2" --to "$3" \
     --newest "$4" --mode "$5" --note "$6" --email 2>&1 | sed 's/^/  /' || true
 }
@@ -1149,7 +1156,7 @@ auto_update() {
   log="$(mktemp)"
   if [ -n "$target" ]; then
     say "Installing $target..."
-    ( cmd_update --to "$target" ) > "$log" 2>&1; rc=$?
+    rc=0; ( cmd_update --to "$target" ) > "$log" 2>&1 || rc=$?
     cat "$log"
     after="$(git describe --tags --always 2>/dev/null || echo unknown)"
     if [ "$rc" -eq 0 ]; then
@@ -1160,7 +1167,7 @@ auto_update() {
       record_update failed "$before" "${target#v}" "$newest" "$mode" "$(tail -n 5 "$log" | tr '\n' ' ')"
     fi
   else
-    ( refresh_image "$before" ) > "$log" 2>&1; rc=$?
+    rc=0; ( refresh_image "$before" ) > "$log" 2>&1 || rc=$?
     cat "$log"
     if [ "$rc" -ne 0 ]; then
       record_update failed "$before" "$before" "$newest" "$mode" "$(tail -n 5 "$log" | tr '\n' ' ')"

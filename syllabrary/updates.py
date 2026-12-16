@@ -76,7 +76,12 @@ class UpdateReport:
 
 
 def save(report: UpdateReport) -> None:
-    Heartbeat.beat(Heartbeat.UPDATE, ok=report.ok, detail=json.dumps(asdict(report))[:500])
+    # Heartbeat.beat keeps only 500 characters, and a cut in the middle of a JSON
+    # string would make the whole report unreadable: shorten the note until it fits.
+    data = asdict(report)
+    while len(json.dumps(data)) > 500 and data["note"]:
+        data["note"] = data["note"][:-50].rstrip()
+    Heartbeat.beat(Heartbeat.UPDATE, ok=report.ok, detail=json.dumps(data))
 
 
 def last() -> tuple[UpdateReport, Heartbeat] | None:

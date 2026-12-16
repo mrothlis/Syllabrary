@@ -31,6 +31,7 @@ import hmac
 import secrets
 import struct
 import time
+from datetime import timedelta
 from urllib.parse import quote, urlencode
 
 from django.conf import settings
@@ -45,11 +46,16 @@ from django.utils.http import url_has_allowed_host_and_scheme
 SESSION_KEY = "two_factor_pending"
 FAILURES_KEY = "two_factor_failures"
 MAX_FAILURES = 5
+LOCK_MINUTES = 15
 STEP = 30
 DIGITS = 6
 RECOVERY_CODES = 10
 # Paths a "code still needed" session may open (besides the code pages themselves).
-ALLOWED_PREFIXES = ("/static/", "/healthz", "/accounts/logout/", "/admin/logout/", "/accounts/two-factor/")
+# Only the code pages themselves, sign-out, and what every page needs. The manage
+# page is NOT here: until the code is given, it would tell a password thief when
+# two-factor was set up and how many recovery codes are left.
+ALLOWED_PAGES = ("/accounts/two-factor/", "/accounts/two-factor/setup/")
+ALLOWED_PREFIXES = ("/static/", "/healthz", "/accounts/logout/", "/admin/logout/")
 
 
 # --- The codes ---------------------------------------------------------------------
@@ -136,6 +142,23 @@ def use_recovery_code(device, code: str) -> bool:
     return False
 
 
+def locked(device) -> bool:
+    """True while the device is locked after too many wrong codes."""
+    return device.locked_until is not None and device.locked_until > timezone.now()
+
+
+def record_failure(device) -> bool:
+    """Count a wrong code; after MAX_FAILURES in a row, lock the device for LOCK_MINUTES. True if now locked."""
+    device.failures += 1
+    if device.failures >= MAX_FAILURES:
+        device.failures = 0
+        device.locked_until = timezone.now() + timedelta(minutes=LOCK_MINUTES)
+        device.save(update_fields=["failures", "locked_until"])
+        return True
+    device.save(update_fields=["failures"])
+    return False
+
+
 # --- Who needs it -------------------------------------------------------------------
 
 
@@ -203,7 +226,7 @@ class TwoFactorMiddleware:
     def __call__(self, request):
         if pending(request) and request.user.is_authenticated:
             path = request.path_info
-            if not path.startswith(ALLOWED_PREFIXES):
+            if path not in ALLOWED_PAGES and not path.startswith(ALLOWED_PREFIXES):
                 target = "two_factor_verify" if device_for(request.user) else "two_factor_setup"
                 url = reverse(target)
                 if request.method == "GET":

@@ -1613,6 +1613,10 @@ class TwoFactorDevice(models.Model):
     last_step = models.BigIntegerField(default=-1, help_text="The last code's time step, so no code works twice.")
     last_used = models.DateTimeField(null=True, blank=True)
     recovery_codes = models.JSONField(default=list, blank=True)
+    failures = models.PositiveSmallIntegerField(
+        default=0, help_text="Wrong codes in a row; too many locks the account for a while."
+    )
+    locked_until = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "two-factor sign-in"

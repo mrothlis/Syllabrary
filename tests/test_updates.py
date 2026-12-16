@@ -167,3 +167,23 @@ def test_auto_update_never_skips_steps_by_hand(tmp_path):
     # A new major version is never automatic.
     target, held = _target(repo, "0.12.0-alpha", "all")
     assert target == "" and "major version" in held
+
+
+@pytest.mark.django_db
+def test_a_long_messy_note_still_stores_readable_json():
+    """The stored report is capped at 500 characters; the cut must not break the JSON."""
+    from syllabrary import updates
+    from syllabrary.models import Heartbeat
+
+    note = ('a "quoted" \\ backslashed line of log output. ' * 10)[:300]
+    updates.save(
+        updates.UpdateReport(
+            result="rolled-back", current="0.9.1", previous="0.9.1", newest="0.9.2", mode="all", note=note
+        )
+    )
+    found = updates.last()
+    assert found is not None
+    report, _ = found
+    assert report.result == "rolled-back"
+    assert report.note.startswith('a "quoted"')
+    assert len(Heartbeat.get(Heartbeat.UPDATE).detail) <= 500

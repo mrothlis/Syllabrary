@@ -1,5 +1,7 @@
 """The two-factor sign-in pages: give a code, set up an app, and manage your own setup."""
 
+from urllib.parse import urlencode
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth import logout
@@ -24,13 +26,20 @@ def _issuer() -> str:
     return (SiteSettings.load().site_title or "Syllabrary")[:60]
 
 
+LOCKED_MESSAGE = f"Too many wrong codes. Wait {two_factor.LOCK_MINUTES} minutes, then try again with the newest code."
+
+
 def _check(device, code: str) -> bool:
-    """A current app code (each used once) or, if allowed, an unused recovery code."""
+    """A current app code (each used once). Refused while the device is locked."""
+    if two_factor.locked(device):
+        return False
     step = two_factor.matching_step(device.secret, code, after=device.last_step)
     if step is not None:
         device.last_step = step
         device.last_used = timezone.now()
-        device.save(update_fields=["last_step", "last_used"])
+        device.failures = 0
+        device.locked_until = None
+        device.save(update_fields=["last_step", "last_used", "failures", "locked_until"])
         return True
     return False
 
@@ -42,11 +51,15 @@ def _finish(request, how: str):
     audit.record("auth.two_factor", request, method=how)
 
 
-def _failed(request) -> bool:
-    """Count a wrong code; after MAX_FAILURES, sign the person out. True if signed out."""
+def _failed(request, device) -> bool:
+    """Count a wrong code on the device (signing in again doesn't reset it) and in
+    the session; after MAX_FAILURES the device locks and the person is signed out.
+    True if signed out."""
     failures = request.session.get(two_factor.FAILURES_KEY, 0) + 1
     request.session[two_factor.FAILURES_KEY] = failures
     audit.record("auth.two_factor_failed", request, attempt=failures)
+    if two_factor.record_failure(device):
+        audit.record("auth.two_factor_locked", request, minutes=two_factor.LOCK_MINUTES)
     if failures >= two_factor.MAX_FAILURES:
         logout(request)
         messages.error(request, "Too many wrong codes, so you were signed out. Sign in again to try again.")
@@ -65,15 +78,24 @@ def verify(request):
         return redirect(two_factor.safe_next(request, nxt))
     device = two_factor.device_for(request.user)
     if device is None:
-        return redirect(reverse("two_factor_setup") + (f"?next={nxt}" if nxt else ""))
+        return redirect(reverse("two_factor_setup") + ("?" + urlencode({"next": nxt}) if nxt else ""))
     form = CodeForm(request.POST or None)
     error = ""
     if request.method == "POST" and form.is_valid():
         code = form.cleaned_data["code"]
+        if two_factor.locked(device):
+            return render(
+                request,
+                "registration/two_factor_verify.html",
+                {"form": form, "error": LOCKED_MESSAGE, "next": nxt or ""},
+            )
         if _check(device, code):
             _finish(request, "app")
             return redirect(two_factor.safe_next(request, nxt))
         if two_factor.use_recovery_code(device, code):
+            device.failures = 0
+            device.locked_until = None
+            device.save(update_fields=["failures", "locked_until"])
             _finish(request, "recovery code")
             left = device.recovery_codes_left
             messages.warning(
@@ -82,7 +104,7 @@ def verify(request):
                 "If you lost your phone, set up two-factor sign-in again on your account's two-factor page.",
             )
             return redirect(two_factor.safe_next(request, nxt))
-        if _failed(request):
+        if _failed(request, device):
             return redirect("login")
         error = "That code didn't work. Check the time on your phone is right, and use the newest code."
     return render(request, "registration/two_factor_verify.html", {"form": form, "error": error, "next": nxt or ""})
@@ -96,7 +118,7 @@ def setup(request):
     nxt = request.POST.get("next") or request.GET.get("next") or ""
     confirmed = two_factor.device_for(request.user)
     if confirmed is not None and two_factor.pending(request):
-        return redirect(reverse("two_factor_verify") + (f"?next={nxt}" if nxt else ""))
+        return redirect(reverse("two_factor_verify") + ("?" + urlencode({"next": nxt}) if nxt else ""))
     if confirmed is not None and not request.session.get("two_factor_resetting"):
         return redirect("two_factor_manage")
     # The new key waits in the session until the first code proves the app has it.
@@ -112,6 +134,7 @@ def setup(request):
             TwoFactorDevice.objects.update_or_create(
                 user=request.user,
                 defaults={
+                    "secret": secret,
                     "confirmed": timezone.now(),
                     "last_step": step,
                     "last_used": timezone.now(),
@@ -150,6 +173,8 @@ def setup(request):
 @sensitive_post_parameters("code")
 def manage(request):
     """Your own two-factor setup: new recovery codes, a new phone, or (if allowed) turn it off."""
+    if two_factor.pending(request):
+        return redirect("two_factor_verify")
     device = two_factor.device_for(request.user)
     form = CodeForm(request.POST or None)
     error = ""
@@ -159,7 +184,11 @@ def manage(request):
     if request.method == "POST" and device is not None and form.is_valid():
         action = request.POST.get("action")
         if not _check(device, form.cleaned_data["code"]):
-            error = "That code didn't work. Type the newest code from your app."
+            error = (
+                LOCKED_MESSAGE
+                if two_factor.locked(device)
+                else "That code didn't work. Type the newest code from your app."
+            )
         elif action == "codes":
             codes = two_factor.new_recovery_codes()
             device.recovery_codes = two_factor.hash_codes(codes)

@@ -182,7 +182,12 @@ az postgres flexible-server db create --resource-group $RG --server-name $DB_SER
 
 This takes 5 to 10 minutes. **You should see** JSON text ending with the
 database's details and no `ERROR` line. `--public-access 0.0.0.0` lets
-services inside Azure (only) connect; the database still needs the password.
+services inside Azure (only) connect, which includes other Azure customers'
+servers: the long random password is then the only lock on the database.
+That is how the one-click template starts too, so it works in any
+subscription. For a production site, ask your Azure administrator to put
+the database and the app in the same virtual network (the flexible server's
+*private access* mode) and remove this rule.
 
 > **Using Azure SQL Database instead?** Create it in the portal (an empty
 > database and a SQL login), write its address as in

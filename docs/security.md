@@ -453,8 +453,10 @@ manager: any app for standard time-based codes, RFC 6238).
   row in **Admin, People, Two-factor sign-in**, or IT runs
   `python manage.py reset_two_factor USERNAME`. They set it up again at
   their next sign-in. Both are in the audit trail.
-- **Protections**: each code works once; after five wrong codes the person is
-  signed out (and the usual sign-in pauses apply to the password); recovery
+- **Protections**: each code works once; after five wrong codes in a row the
+  person is signed out and the account's codes are refused for 15 minutes,
+  however many times they sign in again (and the usual sign-in pauses apply
+  to the password); recovery
   codes are stored only as password hashes; setting up, using a recovery
   code, resetting and turning it off are all in the audit trail
   (`auth.two_factor*` events).
