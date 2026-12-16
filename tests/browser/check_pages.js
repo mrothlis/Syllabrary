@@ -18,6 +18,20 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 const results = [];
 
+// Six-digit code for two-factor sign-in (RFC 6238), from the key the setup page shows.
+function totp(key, now = Date.now()) {
+  const crypto = require("crypto");
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const ch of key.replace(/[\s=]/g, "").toUpperCase()) bits += alphabet.indexOf(ch).toString(2).padStart(5, "0");
+  const bytes = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(now / 1000 / 30)));
+  const h = crypto.createHmac("sha1", bytes).update(counter).digest();
+  const o = h[h.length - 1] & 0x0f;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1000000).padStart(6, "0");
+}
+
 async function signIn(page, path, user, password) {
   await page.goto(BASE + path);
   await page.fill("input[name=username]", user);
@@ -82,7 +96,20 @@ async function check(page, path, { advisory = false } = {}) {
 
   const admin = await (await browser.newContext()).newPage();
   await signIn(admin, "/admin/login/", process.env.ADMIN_USER, process.env.ADMIN_PASSWORD);
-  for (const p of ["/manage/get-started/", "/manage/compliance/", "/manage/import/", "/manage/sync/", "/manage/directory/", "/manage/departments/", "/manage/reassign/", "/manage/site-check/", "/manage/new-term/", "/manage/connections/", "/manage/connections/schedule/", "/manage/connections/directory/", "/manage/connections/departments/", "/manage/connections/sso/", "/manage/connections/lms/", "/manage/connections/email/", "/manage/connections/jobs/", "/manage/connections/data-map/", "/manage/connections/data-map/?record=section", "/lti/setup/"]) await check(admin, p);
+  // Administrators set up two-factor sign-in at their first sign-in (TWO_FACTOR_REQUIRED=admins).
+  if (!new URL(admin.url()).pathname.startsWith("/accounts/two-factor/setup/")) {
+    results.push({ path: "/accounts/two-factor/setup/", status: 0, violations: ["Admin sign-in did not ask for two-factor setup"], blocked: [] });
+  } else {
+    await check(admin, new URL(admin.url()).pathname + new URL(admin.url()).search);
+    const key = (await admin.locator("#setup-key").textContent()).trim();
+    await admin.fill("input[name=code]", totp(key));
+    await Promise.all([admin.waitForNavigation(), admin.locator("form:has(input[name=code]) [type=submit]").click()]);
+    if (!(await admin.locator(".recovery-codes li").count())) {
+      results.push({ path: "/accounts/two-factor/setup/", status: 0, violations: ["Two-factor setup did not show recovery codes"], blocked: [] });
+    }
+    await check(admin, "/accounts/two-factor/manage/");
+  }
+  for (const p of ["/accounts/two-factor/manage/", "/manage/get-started/", "/manage/compliance/", "/manage/import/", "/manage/sync/", "/manage/directory/", "/manage/departments/", "/manage/reassign/", "/manage/site-check/", "/manage/new-term/", "/manage/connections/", "/manage/connections/schedule/", "/manage/connections/directory/", "/manage/connections/departments/", "/manage/connections/sso/", "/manage/connections/lms/", "/manage/connections/email/", "/manage/connections/jobs/", "/manage/connections/data-map/", "/manage/connections/data-map/?record=section", "/lti/setup/"]) await check(admin, p);
   // One department's page, from the Departments list.
   await admin.goto(BASE + "/manage/departments/");
   const dept = admin.locator('a[href^="/manage/departments/"][href$="/"]:not([href="/manage/departments/"])').first();

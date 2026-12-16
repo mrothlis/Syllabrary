@@ -306,7 +306,15 @@ so protect them like the database:
   [Part 15 of the Docker guide](install/linux-docker.md#151a-encrypt-your-backups-recommended).
 - Other installs: back up the database with the platform's tools and keep
   backups on encrypted, access-controlled storage.
-- Test a restore before go-live and after major upgrades.
+- Backups in the server's own `backups/` folder are lost with the server. Set
+  `BACKUP_OFFSITE_DEST` (a mounted folder or an rclone remote) and each
+  backup is also copied there as it is made; the Site check page and health
+  alerts say when a copy fails or stops arriving.
+- Test a restore before go-live and after major upgrades —
+  `sudo ./syllabrary.sh verify-backup` (Docker) or
+  `sudo deploy/linux/syllabrary-service.sh verify-backup` (Linux service)
+  does it for you, into a scratch database, without touching the real one.
+  It runs monthly by itself, and a failed test is emailed to administrators.
 - Each backup made by `syllabrary.sh` or the Linux service tells Syllabrary
   it finished (`manage.py record_backup`), so the Site check page and the
   hourly health alerts warn when backups stop. Other backup tools can run
@@ -435,21 +443,49 @@ below are the ones such reviews usually ask about.
 
 ## Multi-factor authentication
 
-Syllabrary does not have its own second factor (such as an authenticator
-app code) yet. Get multi-factor authentication from your single sign-on
-instead:
+There are two ways, and they work together:
 
-- **Administrators should sign in with single sign-on**, where your identity
-  provider asks for the second factor. Ask central IT to require MFA for the
-  Syllabrary application in the identity provider (most can require it per
-  application).
-- Set `LOCAL_LOGIN=admins-only` once single sign-on works, so passwords work
-  only for superusers.
-- **Keep the break-glass superuser password offline**, for example in a
-  sealed envelope or your password manager's emergency vault, and use it only
-  when single sign-on is down. Every use is in the audit trail
-  (`auth.login`, method password).
-- Give administrator rights through a identity-provider group (`SSO_ADMIN_GROUPS`), so
+**Built-in two-factor sign-in, for username-and-password sign-ins.** After
+the password, Syllabrary asks for a six-digit code from an authenticator app
+(Microsoft Authenticator, Google Authenticator, Duo Mobile, a password
+manager: any app for standard time-based codes, RFC 6238).
+
+- **Who is asked** is set by `TWO_FACTOR_REQUIRED`: `admins` (the default:
+  anyone who can open the admin), `everyone`, or `off`. Anyone may also turn
+  it on for their own account at **Two-factor sign-in**
+  (`/accounts/two-factor/manage/`); once on, they are always asked.
+- **Setting it up** takes about two minutes, once: at their next sign-in,
+  administrators scan a QR code, type one code to prove the app works, and
+  get ten single-use **recovery codes** for when they lose their phone.
+- **Lost phone and no recovery codes**: another administrator deletes their
+  row in **Admin, People, Two-factor sign-in**, or IT runs
+  `python manage.py reset_two_factor USERNAME`. They set it up again at
+  their next sign-in. Both are in the audit trail.
+- **Protections**: each code works once; after five wrong codes in a row the
+  person is signed out and the account's codes pause (1 minute, then 2, 4 and
+  so on, like password guesses), however many times they sign in again.
+  `manage.py unlock_login USERNAME` ends the pause. Recovery
+  codes are stored only as password hashes; setting up, using a recovery
+  code, resetting and turning it off are all in the audit trail
+  (`auth.two_factor*` events).
+- The authenticator app's key is stored in the database, like the rest of
+  Syllabrary's data: protect the database and its backups (they are
+  encrypted, see [Backups](#backups)).
+
+**Your identity provider's MFA, for single sign-on.** Single sign-on and LMS
+launches are not asked for Syllabrary's code: your identity provider (or
+LMS) already checked the person. Ask central IT to require MFA for the
+Syllabrary application there (most can require it per application).
+
+Good practice once single sign-on works:
+
+- Set `LOCAL_LOGIN=admins-only`, so passwords work only for superusers, who
+  then always give a code as well.
+- **Keep the break-glass superuser password offline**, for example in your
+  password manager's emergency vault, with its recovery codes beside it, and
+  use it only when single sign-on is down. Every use is in the audit trail
+  (`auth.login`, method password; `auth.two_factor`).
+- Give administrator rights through an identity-provider group (`SSO_ADMIN_GROUPS`), so
   they end when someone leaves the group.
 
 ## What the operator is responsible for
@@ -471,7 +507,8 @@ The software cannot do these; the institution running it must:
 - Deciding who is an administrator, and removing access when people leave
   (single sign-on with `SSO_ADMIN_GROUPS` does this automatically).
 - Requiring multi-factor authentication for Syllabrary in your
-  institution's identity provider.
+  institution's identity provider (built-in two-factor sign-in covers
+  password sign-ins only).
 - The institution's own reviews: security, accessibility, privacy and
   contracts. Typically your information security office (security review
   and data classification), central IT (hosting, sign-on and LMS
@@ -488,7 +525,9 @@ host a service. Syllabrary is open-source software each
 institution runs itself, so many questions are about the institution's own
 hosting. This table says, for the areas the HECVAT Lite asks about most,
 where the answer is. "Operator's responsibility" means the institution
-running Syllabrary answers it for its own installation.
+running Syllabrary answers it for its own installation. The same answers,
+with blanks for the institution's parts, are in a spreadsheet to paste into
+your own questionnaire: [it-kit/hecvat-lite-answers.csv](it-kit/hecvat-lite-answers.csv).
 
 | Area | Status | Where to find it |
 |---|---|---|
@@ -497,7 +536,7 @@ running Syllabrary answers it for its own installation.
 | Incident response | Answered (software); operator's responsibility (installation) | Vulnerabilities in the software: [SECURITY.md](../SECURITY.md). Incidents on your installation: your own incident response plan, using the [audit trail](#logs-and-the-audit-trail) |
 | Encryption in transit | Answered | [Sign-in and sessions](#sign-in-and-sessions) (HTTPS, HSTS, Secure cookies) |
 | Encryption at rest | Operator's responsibility | Syllabrary stores data in your database; use your database's or disk's encryption. Backups are encrypted with AES-256 ([Backups](#backups)) |
-| Multi-factor authentication | Answered | [Multi-factor authentication](#multi-factor-authentication): through single sign-on; no built-in second factor yet |
+| Multi-factor authentication | Answered | [Multi-factor authentication](#multi-factor-authentication): built-in authenticator-app codes, required for administrators by default (`TWO_FACTOR_REQUIRED`), and your identity provider's MFA for single sign-on |
 | Data flow | Answered | [How data flows](#how-data-flows) |
 | Data stored and classification | Answered | [What Syllabrary stores](#what-syllabrary-stores) |
 | Student data and privacy law (FERPA, GDPR and similar) | Answered | [Privacy and data protection](#privacy-and-data-protection) |

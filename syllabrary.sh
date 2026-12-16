@@ -15,6 +15,10 @@ BACKUP_KEEP="${BACKUP_KEEP:-}"
 # (AES-256) and only that passphrase can restore it. Keep a copy of the
 # passphrase somewhere safe OFF this server, or the backups are useless.
 BACKUP_PASSPHRASE_FILE="${BACKUP_PASSPHRASE_FILE:-}"
+# Optional: where each backup is also copied as it is made, so losing this
+# server doesn't lose the backups. A mounted folder (another disk, an SMB/NFS
+# share) or an rclone remote such as "offsite:syllabrary-backups".
+BACKUP_OFFSITE_DEST="${BACKUP_OFFSITE_DEST:-}"
 CRON_FILE="/etc/cron.d/syllabrary"
 LOG_FILE="/var/log/syllabrary.log"
 
@@ -30,6 +34,9 @@ usage() {
 Usage: sudo ./syllabrary.sh COMMAND
 
 Setting up
+  setup            Guided setup, start to finish: installs Docker, asks a few questions,
+                   starts Syllabrary, creates your administrator login, sets up email
+                   alerts, and schedules backups and automatic updates. Start here.
   install-docker   Install Docker Engine and Docker Compose (Ubuntu or Debian)
   configure        Answer a few questions and write the settings file (.env)
   start            Build and start Syllabrary (also applies database updates)
@@ -46,22 +53,42 @@ Everyday
   demo             Load fictional sample data and logins (test installs only)
 
 Keeping it safe
-  backup           Save the database and settings to backups/
+  backup           Save the database and settings to backups/ (and copy the backup
+                   offsite, when BACKUP_OFFSITE_DEST in .env says where)
+  verify-backup [FILE]
+                   Restore the newest backup (or FILE) into a scratch database and
+                   check it, proving the backups work. The real database is not
+                   touched. schedule-jobs runs this monthly
   restore FILE [--with-files]
                    Put back a backup made by "backup" (replaces the database). With
                    --with-files, also put back the data folder, and save the backup's
                    settings as .env.from-backup for you to compare with .env
-  schedule-jobs    Run a backup every night, a health check every hour, security patches
-                   every Sunday, and a schedule sync if you want one
-  update [--to vX.Y.Z | --patches-only]
+  schedule-jobs [--updates MODE]
+                   Run a backup every night, a health check every hour, updates every
+                   Sunday (MODE: all, fixes, security or off; see "update --auto"),
+                   a restore test monthly, and a schedule sync if you want one
+  update [--to vX.Y.Z | --patches-only | --auto]
                    Back up, switch to the newest released version (or the one named),
                    restart and run the smoke test. If the new version doesn't pass,
                    the old version and the backup are put back automatically.
                    On a release that is already current, downloads that release's
                    newest patched image (operating system fixes), if there is one.
-                   --patches-only does only that, never moving to a new version
+                   --patches-only does only that, never moving to a new version.
+                   --auto (what the Sunday job runs) does what AUTO_UPDATES in .env says:
+                     all       security patches, fix releases, and feature releases that
+                               have been out AUTO_UPDATE_WAIT_DAYS (7) and need no steps
+                               by hand. Never a new major version.
+                     fixes     security patches and fix releases (1.2.0 to 1.2.1) only
+                     security  security patches of the installed version only
+                     off       nothing
+                   and emails administrators what it did
   rollback         Undo the last update: put back the version and database from before it
   smoke-test       Check that the running site works (pages, database, security headers)
+  sso              Set up single sign-on (Microsoft Entra ID or another OpenID
+                   Connect provider): answers a few questions, writes the settings
+                   and prints exactly what to register with your identity team
+  support-bundle   Collect logs, versions and health results (settings redacted)
+                   into one file to attach when asking for help
 
 Removing
   uninstall        Delete Syllabrary's containers and database from this server
@@ -88,6 +115,19 @@ need_env() {
 env_get() {  # env_get NAME -> value from .env, or empty
   [ -f "$ENV_FILE" ] || return 0
   sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1
+}
+
+env_set() {  # env_set NAME VALUE: change that line in .env, or add it at the end
+  local tmp
+  tmp="$(mktemp)"
+  { grep -v "^$1=" "$ENV_FILE" || true; printf '%s=%s\n' "$1" "$2"; } > "$tmp"
+  cat "$tmp" > "$ENV_FILE"; rm -f "$tmp"
+  chmod 600 "$ENV_FILE"
+}
+
+yes_no() {  # yes_no PROMPT DEFAULT(yes|no) -> returns 0 for yes
+  ask "$1 (yes/no)" "$2"
+  case "$REPLY" in y|Y|yes|YES|Yes) return 0 ;; *) return 1 ;; esac
 }
 
 server_tz() {  # the server's own time zone name, or UTC
@@ -182,6 +222,116 @@ except Exception:
 
 # --- commands --------------------------------------------------------------
 
+# Everything a new server needs, in order, asking only what it must. Safe to run
+# again: each step keeps what is already there.
+cmd_setup() {
+  [ "$(id -u)" -eq 0 ] || die "Type sudo in front: sudo ./syllabrary.sh setup"
+  [ -t 0 ] || die "setup asks questions, so run it yourself in a terminal (not from a script). For a scripted install, see docs/install/linux-docker.md."
+  IN_SETUP=yes
+  say "Syllabrary guided setup"
+  say "======================="
+  say "About 15 minutes, most of it waiting for downloads. Press Enter to accept the"
+  say "suggestion in [brackets]. You can stop at any point and run this again later:"
+  say "each step keeps what is already done."
+  say ""
+
+  say "--- Step 1 of 6: Docker ---"
+  cmd_install_docker
+  say ""
+
+  say "--- Step 2 of 6: Web address, HTTPS, time zone ---"
+  if [ -f "$ENV_FILE" ] && ! yes_no "A settings file already exists. Go through these questions again?" "no"; then
+    say "Keeping the settings you have."
+  else
+    cmd_configure "$@"
+  fi
+  say ""
+
+  say "--- Step 3 of 6: Start Syllabrary ---"
+  cmd_start
+  say ""
+
+  say "--- Step 4 of 6: Your administrator login ---"
+  local admins
+  admins="$(dc exec -T app python manage.py shell -c "from django.contrib.auth import get_user_model
+print(get_user_model().objects.filter(is_superuser=True).count())" 2>/dev/null | tail -n 1 || true)"
+  if [ "${admins:-0}" != "0" ]; then
+    say "An administrator login already exists. Add more later with: sudo ./syllabrary.sh create-admin"
+  else
+    say "Give an email address: health alerts and update reports go to administrators by email."
+    cmd_create_admin
+  fi
+  say ""
+
+  say "--- Step 5 of 6: Email for alerts and update reports (optional) ---"
+  setup_email
+  say ""
+
+  say "--- Step 6 of 6: Nightly backups, health checks and automatic updates ---"
+  cmd_schedule_jobs
+  say ""
+
+  say "--- Checking everything ---"
+  cmd_check || true
+  say ""
+  local host; host="$(env_get SITE_ADDRESS)"
+  say "Setup is finished. What's next:"
+  if [ -z "$host" ] || [ "$host" = "localhost" ]; then
+    say "  1. Open http://localhost:8000/admin/ on this server and sign in."
+  else
+    say "  1. Open https://$host/admin/ and sign in with the login you just made."
+  fi
+  say "  2. Follow the Get started page. It lists what is left (the schedule, single"
+  say "     sign-on, the LMS) and who usually does each part."
+  say "     For single sign-on, \"sudo ./syllabrary.sh sso\" walks you through it."
+  if [ -n "$(env_get BACKUP_PASSPHRASE_FILE)" ]; then
+    say "  3. Copy the backup passphrase to a safe place now:  sudo cat $(env_get BACKUP_PASSPHRASE_FILE)"
+  fi
+}
+
+# Ask for the mail relay, save it, and send a test email.
+setup_email() {
+  if [ -n "$(env_get EMAIL_HOST)" ]; then
+    say "Email is already set up through $(env_get EMAIL_HOST)."
+    return 0
+  fi
+  say "Syllabrary emails administrators when something needs attention (a failed backup"
+  say "or sync, an expiring certificate) and after each automatic update. It needs a mail"
+  say "relay your email team allows it to send through. You can also do this later on the"
+  say "Connections page in the admin."
+  yes_no "Set up email now?" "yes" || { note "Skipped. Without email, nobody is told about problems."; return 0; }
+  ask "   Mail relay address (for example smtp-relay.example.edu)" ""
+  [ -n "$REPLY" ] || { note "Skipped: no relay address given."; return 0; }
+  local relay="$REPLY" port tls sender to
+  ask "   Port (25 for most campus relays, 587 for one that needs a login)" "25"; port="$REPLY"
+  ask "   Send from (an address the relay accepts, such as syllabus-noreply@example.edu)" ""; sender="$REPLY"
+  ask "   Send alerts to (leave blank for every administrator)" ""; to="$REPLY"
+  tls=false; [ "$port" = "587" ] && tls=true
+  env_set EMAIL_HOST "$relay"
+  env_set EMAIL_PORT "$port"
+  env_set EMAIL_USE_TLS "$tls"
+  [ -z "$sender" ] || env_set DEFAULT_FROM_EMAIL "$sender"
+  [ -z "$to" ] || env_set ALERT_EMAILS "$to"
+  if [ "$port" = "587" ]; then
+    ask "   Relay login (blank if none)" ""
+    if [ -n "$REPLY" ]; then
+      env_set EMAIL_HOST_USER "$REPLY"
+      printf '   Relay password (it does not show while you type): '
+      local pw; read -rs pw || pw=""; printf '\n'
+      env_set EMAIL_HOST_PASSWORD "$pw"
+    fi
+  fi
+  say "Saved. Restarting Syllabrary so it uses the new settings..."
+  dc up -d --no-build app >/dev/null 2>&1 || true
+  wait_for_health || true
+  if dc exec -T app python manage.py send_test_email; then
+    ok "Test email sent."
+  else
+    note "The test email didn't go out. Fix the EMAIL_ lines in .env (or the Connections page), then run:"
+    note "  sudo ./syllabrary.sh manage send_test_email"
+  fi
+}
+
 cmd_install_docker() {
   [ "$(id -u)" -eq 0 ] || die "Type sudo in front: sudo ./syllabrary.sh install-docker"
   if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
@@ -213,7 +363,7 @@ cmd_install_docker() {
   docker --version
   docker compose version
   say ""
-  say "Docker is installed. Next: sudo ./syllabrary.sh configure"
+  [ -n "${IN_SETUP:-}" ] || say "Docker is installed. Next: sudo ./syllabrary.sh configure"
 }
 
 cmd_configure() {
@@ -435,7 +585,7 @@ EOF
     note "Backups are not encrypted. To encrypt them, see docs/security.md (Backups)."
     say ""
   fi
-  say "Next: sudo ./syllabrary.sh start"
+  [ -n "${IN_SETUP:-}" ] || say "Next: sudo ./syllabrary.sh start"
 }
 
 cmd_start() {
@@ -578,7 +728,107 @@ cmd_backup() {
   LAST_BACKUP="$file"
   # Tell Syllabrary, for its Site check page and health alerts (never fails the backup).
   if app_running; then dc exec -T app python manage.py record_backup --note "$(basename "$file")" >/dev/null 2>&1 || true; fi
-  say "Copy backups to another place too (another server or storage), in case this server is lost."
+  if [ -n "$BACKUP_OFFSITE_DEST" ]; then
+    offsite_copy "$file"
+  else
+    say "Copy backups to another place too (another server or storage), in case this server is lost."
+    say "Set BACKUP_OFFSITE_DEST in .env and this command does it for you."
+  fi
+}
+
+# offsite_copy FILE: copy a finished backup to BACKUP_OFFSITE_DEST. An existing
+# folder (another disk, a mounted SMB/NFS share) is copied to directly;
+# otherwise a value with a ":" is used as an rclone remote.
+# A failed copy never fails the backup itself; it is recorded, and the Site
+# check page and health alerts say so.
+offsite_copy() {
+  local file="$1" dest="$BACKUP_OFFSITE_DEST" problem=""
+  if [ -d "$dest" ]; then
+    if ! cp "$file" "$dest/" 2>/dev/null; then
+      problem="Couldn't write the backup to $dest. Is it full, or read-only?"
+    else
+      # Keep the same number of backups offsite as locally.
+      ls -1t "$dest"/syllabrary-*.tar.gz* 2>/dev/null | tail -n +"$((BACKUP_KEEP + 1))" | while read -r old; do rm -f "$old"; done
+    fi
+  else
+    case "$dest" in
+      *:*)
+        if ! command -v rclone >/dev/null 2>&1; then
+          problem="BACKUP_OFFSITE_DEST looks like an rclone remote ($dest), but rclone isn't installed (sudo apt install rclone)."
+        elif ! rclone copyto "$file" "$dest/$(basename "$file")" >/dev/null 2>&1; then
+          problem="rclone couldn't copy the backup to $dest. Check: rclone lsd ${dest%%:*}:"
+        fi
+        ;;
+      *)
+        problem="BACKUP_OFFSITE_DEST ($dest) isn't a folder. Is the share mounted?"
+        ;;
+    esac
+  fi
+  if [ -n "$problem" ]; then
+    say "WARNING: the backup was saved on this server, but the offsite copy failed:"
+    say "  $problem"
+    if app_running; then dc exec -T app python manage.py record_backup --offsite --failed --note "$problem" >/dev/null 2>&1 || true; fi
+    return 0
+  fi
+  say "Offsite copy saved: $dest/$(basename "$file")"
+  if app_running; then dc exec -T app python manage.py record_backup --offsite --note "to $dest" >/dev/null 2>&1 || true; fi
+}
+
+# Restore the newest backup (or the named one) into a throwaway database and
+# check what came out, proving the backups can actually be restored. The real
+# database is never touched. schedule-jobs runs this monthly; the result shows
+# on the Site check page, and health alerts email administrators when it fails.
+cmd_verify_backup() {
+  need_docker; need_env
+  local file="${1:-}"
+  if [ -z "$file" ]; then
+    file="$(ls -1t "$BACKUP_DIR"/syllabrary-*.tar.gz* 2>/dev/null | head -n 1 || true)"
+    [ -n "$file" ] || die "There are no backups in $BACKUP_DIR yet. Make one first: sudo ./syllabrary.sh backup"
+  fi
+  [ -f "$file" ] || [ ! -f "$BACKUP_DIR/$file" ] || file="$BACKUP_DIR/$file"
+  [ -f "$file" ] || die "Can't find $file"
+  say "Restore test: putting $(basename "$file") into a scratch database. The real database is not touched."
+  local work image name=syllabrary-restore-test problem="" detail="" tables=0 migrations=0
+  work="$(mktemp -d)"
+  image="$(sed -n 's/^ *image: *\(postgres:[^ ]*\).*/\1/p' "$HERE/docker-compose.yml" | head -n 1)"
+  [ -n "$image" ] || image="postgres:17"
+  if ! unpack_backup "$file" "$work"; then
+    problem="the backup file couldn't be read"
+  else
+    docker rm -f "$name" >/dev/null 2>&1 || true
+    if ! docker run -d --name "$name" -e POSTGRES_USER=verify -e POSTGRES_PASSWORD=verify -e POSTGRES_DB=verify "$image" >/dev/null 2>&1; then
+      problem="the scratch database ($image) couldn't start"
+    else
+      local ready=no
+      for _ in $(seq 1 30); do
+        if docker exec "$name" pg_isready -U verify >/dev/null 2>&1; then ready=yes; break; fi
+        sleep 2
+      done
+      if [ "$ready" = no ]; then
+        problem="the scratch database never became ready"
+      elif ! docker exec -i "$name" psql -U verify -d verify -v ON_ERROR_STOP=1 -q < "$work/database.sql" >/dev/null 2>"$work/load-errors"; then
+        problem="loading the backup into the scratch database failed: $(tail -n 1 "$work/load-errors" 2>/dev/null | cut -c1-200)"
+      else
+        tables="$(docker exec "$name" psql -U verify -d verify -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'" 2>/dev/null | tr -d '[:space:]')"
+        migrations="$(docker exec "$name" psql -U verify -d verify -tAc "SELECT count(*) FROM django_migrations" 2>/dev/null | tr -d '[:space:]')"
+        if [ "${tables:-0}" -lt 20 ] 2>/dev/null || [ "${migrations:-0}" -lt 1 ] 2>/dev/null; then
+          problem="the restored database looks wrong (${tables:-0} tables, ${migrations:-0} database updates applied)"
+        else
+          detail="$(basename "$file"): $tables tables restored"
+        fi
+      fi
+    fi
+    docker rm -f "$name" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$work"
+  if [ -n "$problem" ]; then
+    say "FAILED: $problem"
+    say "Until this is fixed, assume the backups cannot be restored. See docs/site-health.md."
+    if app_running; then dc exec -T app python manage.py record_backup --verified --failed --note "$problem" >/dev/null 2>&1 || true; fi
+    return 1
+  fi
+  say "OK: the backup restores cleanly ($detail)."
+  if app_running; then dc exec -T app python manage.py record_backup --verified --note "$detail" >/dev/null 2>&1 || true; fi
 }
 
 cmd_restore() {
@@ -696,32 +946,61 @@ restore_files() {
 
 cmd_schedule_jobs() {
   [ "$(id -u)" -eq 0 ] || die "Type sudo in front: sudo ./syllabrary.sh schedule-jobs"
-  local sync="ask" patches="ask" arg
-  for arg in "$@"; do
-    case "$arg" in
+  local sync="ask" updates="ask"
+  while [ $# -gt 0 ]; do
+    case "$1" in
       --with-sync) sync=yes ;; --without-sync) sync=no ;;
-      --with-patches) patches=yes ;; --without-patches) patches=no ;;
-      *) die "Unknown option: $arg" ;;
+      --updates) [ $# -ge 2 ] || die "Say which mode: --updates all|fixes|security|off"; updates="$2"; shift ;;
+      --updates=*) updates="${1#--updates=}" ;;
+      # Older options, kept so existing instructions still work.
+      --with-patches) updates=security ;; --without-patches) updates=off ;;
+      *) die "Unknown option: $1" ;;
     esac
+    shift
   done
+  if [ -t 0 ] && [ -z "$BACKUP_OFFSITE_DEST" ]; then
+    say "Backups are saved to $BACKUP_DIR on this server. If this server is lost,"
+    say "they are lost with it. Each backup can also be copied somewhere else as it"
+    say "is made: a mounted folder (another disk, an SMB or NFS share), or an rclone"
+    say "remote such as offsite:syllabrary-backups (cloud storage; see rclone.org)."
+    ask "Copy backups where? (a folder, an rclone remote, or blank to skip)" ""
+    if [ -n "$REPLY" ]; then
+      BACKUP_OFFSITE_DEST="$REPLY"
+      [ ! -f "$ENV_FILE" ] || env_set BACKUP_OFFSITE_DEST "$BACKUP_OFFSITE_DEST"
+      say "Each backup will be copied to $BACKUP_OFFSITE_DEST from now on."
+    fi
+    say ""
+  fi
   if [ "$sync" = ask ]; then
     say "Every night at 1:30 AM this server will back up Syllabrary to $BACKUP_DIR"
-    say "(keeping the newest $BACKUP_KEEP), and every hour it will check Syllabrary's health"
-    say "and email administrators about problems (once email is set up)."
+    say "(keeping the newest $BACKUP_KEEP), every hour it will check Syllabrary's health"
+    say "and email administrators about problems (once email is set up), and on the"
+    say "first of each month it will restore the newest backup into a scratch database"
+    say "to prove the backups work."
     say ""
     say "Should it also load the course schedule from your SIS every night at 2:15 AM?"
     say "Say yes once the schedule settings work (sudo ./syllabrary.sh sync)."
-    ask "Nightly schedule sync (yes/no)" "no"
-    case "$REPLY" in y|Y|yes|YES|Yes) sync=yes ;; *) sync=no ;; esac
+    if yes_no "Nightly schedule sync" "no"; then sync=yes; else sync=no; fi
   fi
-  if [ "$patches" = ask ]; then
+  if [ "$updates" = ask ]; then
+    local current; current="$(env_get AUTO_UPDATES)"
     say ""
-    say "Should it install security patches for Syllabrary's images by itself, every Sunday"
-    say "at 3:30 AM? It never moves to a new version (you choose when: sudo ./syllabrary.sh update),"
-    say "it backs up first, and it goes back to the previous build if the site stops working."
-    ask "Weekly security patches (yes/no)" "yes"
-    case "$REPLY" in n|N|no|NO|No) patches=no ;; *) patches=yes ;; esac
+    say "How should this server keep Syllabrary up to date? Every Sunday at 3:30 AM it will:"
+    say "  all       install security patches, fix releases, and new feature releases once"
+    say "            they have been out a week and need no steps by hand (recommended)"
+    say "  fixes     install security patches and fix releases only"
+    say "  security  install security patches of the version you have, never a new version"
+    say "  off       nothing (you run sudo ./syllabrary.sh update yourself)"
+    say "Every update backs up first, runs the smoke test, puts everything back by itself"
+    say "if the site stops working, and emails administrators what it did. A new major"
+    say "version (2.0, 3.0) is never installed by itself."
+    ask "Automatic updates" "${current:-all}"; updates="$REPLY"
   fi
+  case "$updates" in
+    all|fixes|security|off) ;;
+    *) die "Automatic updates must be one of: all, fixes, security, off" ;;
+  esac
+  [ ! -f "$ENV_FILE" ] || env_set AUTO_UPDATES "$updates"
   {
     printf '# Syllabrary scheduled jobs, written by syllabrary.sh schedule-jobs. Times are server time.\n'
     printf 'SHELL=/bin/bash\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n'
@@ -734,19 +1013,20 @@ cmd_schedule_jobs() {
     if [ "$sync" = yes ]; then
       printf '15 2 * * * root %q sync >> %s 2>&1\n' "$HERE/syllabrary.sh" "$LOG_FILE"
     fi
-    # Sundays: the newest build of the installed release (operating system and package fixes).
-    if [ "$patches" = yes ]; then
-      printf '30 3 * * 0 root %q update --patches-only >> %s 2>&1\n' "$HERE/syllabrary.sh" "$LOG_FILE"
-    fi
+    # Sundays: whatever AUTO_UPDATES allows. It also tells the Site check page which
+    # release is newest, so it runs even when AUTO_UPDATES is off.
+    printf '30 3 * * 0 root %q update --auto >> %s 2>&1\n' "$HERE/syllabrary.sh" "$LOG_FILE"
+    # Monthly: restore the newest backup into a scratch database and check it.
+    printf '40 4 1 * * root %q verify-backup >> %s 2>&1\n' "$HERE/syllabrary.sh" "$LOG_FILE"
   } > "$CRON_FILE"
   chmod 644 "$CRON_FILE"
-  say "Scheduled. The jobs write what they did to $LOG_FILE"
+  say "Scheduled (automatic updates: $updates). The jobs write what they did to $LOG_FILE"
   say "To change them later, run this command again. To see them: cat $CRON_FILE"
 }
 
 # The newest release tag (v1.2.3), or nothing when there are no releases yet.
 # versionsort.suffix puts v1.0.0-alpha before v1.0.0.
-newest_release() { git -c versionsort.suffix=- tag -l 'v*' --sort=-v:refname | head -n 1; }
+newest_release() { release_tags | tail -n 1; }
 
 UPDATE_STATE="$BACKUP_DIR/last-update.txt"
 
@@ -758,12 +1038,13 @@ cmd_update() {
       --to) to="${2:-}"; [ -n "$to" ] || die "Say which version: --to v1.2.3"; shift 2 ;;
       --to=*) to="${1#--to=}"; shift ;;
       --patches-only) patches_only=yes; shift ;;
+      --auto) auto_update; return ;;
       *) die "Unknown option: $1 (try: sudo ./syllabrary.sh update --to v1.2.3)" ;;
     esac
   done
   # Security patches only: the newest build of the release already installed, never a new version.
   if [ "$patches_only" = yes ]; then
-    refresh_image "$(git describe --tags --always 2>/dev/null)"
+    refresh_image "$(git describe --tags --always 2>/dev/null)" || [ $? -le 11 ]
     return 0
   fi
   git rev-parse --git-dir >/dev/null 2>&1 || die "This folder wasn't downloaded with git, so update by downloading the new version by hand (see docs/install/linux-docker.md)."
@@ -789,7 +1070,7 @@ cmd_update() {
   before="$(git describe --tags --always 2>/dev/null)"
   before_ref="$(git rev-parse HEAD)"
   if [ "$before_ref" = "$(git rev-parse "$target^{commit}")" ]; then
-    refresh_image "$before"
+    refresh_image "$before" || [ $? -le 11 ]
     return 0
   fi
   if git merge-base --is-ancestor "$target" HEAD 2>/dev/null; then
@@ -848,7 +1129,8 @@ cmd_update() {
   say "Rolling back automatically to $before and the backup made just before the update..."
   printf 'finished=%s\nresult=rolled-back\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" >> "$UPDATE_STATE"
   if rollback_to "$before_ref" "$LAST_BACKUP"; then
-    die "The update to $after failed, and Syllabrary is back on $before with its data as it was. Nothing was lost. Please report what the log shows (SUPPORT.md)."
+    printf '\nERROR: %s\n' "The update to $after failed, and Syllabrary is back on $before with its data as it was. Nothing was lost. Please report what the log shows (SUPPORT.md)." >&2
+    return 12
   fi
   die "The update failed AND the automatic rollback didn't finish. Follow \"Going back to an earlier version\" in docs/install/linux-docker.md, using the backup $LAST_BACKUP"
 }
@@ -856,20 +1138,23 @@ cmd_update() {
 # The newest build of the version already installed: the published image's weekly
 # rebuild, or (when this server builds its own) a fresh build with the newest base image
 # and operating system packages. Never a new version, so no database changes.
+# Exit codes (update --auto reads them): 0 new build installed; 10 already the
+# newest build; 11 couldn't fetch or rebuild (nothing changed); 12 the new build
+# failed its checks and the previous build is running again.
 refresh_image() {
   set_image
   local old new
   old="$(image_id)"
   if [ "$USING_PUBLISHED" = yes ]; then
-    dc pull --quiet app >/dev/null 2>&1 || { note "Couldn't reach $SYLLABRARY_IMAGE. Try again later."; return 0; }
+    dc pull --quiet app >/dev/null 2>&1 || { note "Couldn't reach $SYLLABRARY_IMAGE. Try again later."; return 11; }
   else
     say "Rebuilding the image on this server with the newest security fixes (a few minutes)..."
-    dc build --pull --no-cache --quiet app >/dev/null || { note "The rebuild failed; the current image keeps running."; return 0; }
+    dc build --pull --no-cache --quiet app >/dev/null || { note "The rebuild failed; the current image keeps running."; return 11; }
   fi
   new="$(image_id)"
   if [ -n "$old" ] && [ "$old" = "$new" ]; then
     say "You already have $1, with its newest security fixes. Nothing to do."
-    return 0
+    return 10
   fi
   say "Installing the newest build of $1 (operating system and security fixes)..."
   if [ -n "$(dc ps --status running -q db 2>/dev/null)" ]; then cmd_backup; fi
@@ -884,10 +1169,159 @@ refresh_image() {
     say "The new build didn't pass its checks. Going back to the previous build..."
     docker tag "$old" "$SYLLABRARY_IMAGE:$SYLLABRARY_TAG"
     if dc up -d --no-build --remove-orphans && verify_app; then
-      die "The new build failed its checks; the previous build is running again. Please report it (SUPPORT.md)."
+      printf '\nERROR: %s\n' "The new build failed its checks; the previous build is running again. Please report it (SUPPORT.md)." >&2
+      return 12
     fi
   fi
   die "Syllabrary isn't passing its checks. See: sudo ./syllabrary.sh logs app"
+}
+
+# --- Automatic updates (update --auto, run every Sunday by schedule-jobs) -------
+# What AUTO_UPDATES allows (docs/releases.md, Version numbers):
+#   security  the newest build of the installed version (operating system fixes)
+#   fixes     also fix releases: same MAJOR.MINOR and pre-release label (1.2.0 -> 1.2.1)
+#   all       also feature releases of the same MAJOR version, once they have been out
+#             AUTO_UPDATE_WAIT_DAYS days and their release notes have no "Upgrading"
+#             steps to do by hand. A new MAJOR version is never installed automatically.
+# Each run tells Syllabrary (manage.py record_update) what it found and did, for the
+# Site check page, and emails administrators when it installed, held back or failed.
+
+version_parts() {  # version_parts 1.2.3-alpha -> "1 2 3 alpha"
+  local v="${1#v}" core label=""
+  core="${v%%-*}"; [ "$core" = "$v" ] || label="${v#*-}"
+  printf '%s %s %s %s' "$(cut -d. -f1 <<<"$core")" "$(cut -d. -f2 <<<"$core")" "$(cut -d. -f3 <<<"$core")" "$label"
+}
+
+release_age_days() {  # days since the release tag (or its commit) was made
+  local made; made="$(git for-each-ref --format='%(creatordate:unix)' "refs/tags/$1" 2>/dev/null)"
+  [ -n "$made" ] || { echo 0; return; }
+  echo $(( ($(date +%s) - made) / 86400 ))
+}
+
+needs_manual_steps() {  # true when the release notes of tag $1 have an "Upgrading" part
+  local v="${1#v}"
+  git show "$1:CHANGELOG.md" 2>/dev/null | awk -v v="$v" '
+    $0 ~ "^## \\[" v "\\]" {on=1; next}
+    on && /^## \[/ {exit}
+    on && /^### +Upgrading/ {found=1}
+    END {exit !found}'
+}
+
+release_tags() { git -c versionsort.suffix=- tag -l 'v*' --sort=v:refname; }
+
+# auto_target CURRENT MODE: the newest release the mode allows, or nothing.
+# Walks the releases after CURRENT from oldest to newest and stops at the first one a
+# person must handle (a new major version, steps by hand, a feature release the mode
+# doesn't take, one that is too new), so it never skips past steps someone must do.
+# Sets AUTO_TARGET to that release (or empty) and AUTO_HELD to a sentence about
+# the first release it stopped at, if any.
+auto_target() {
+  local current="$1" mode="$2" tag found=no target="" cmaj cmin cpat clab tmaj tmin tpat tlab wait age
+  AUTO_HELD=""
+  read -r cmaj cmin cpat clab <<<"$(version_parts "$current")"
+  wait="$(env_get AUTO_UPDATE_WAIT_DAYS)"; case "$wait" in ''|*[!0-9]*) wait=7 ;; esac
+  while read -r tag; do
+    [ -n "$tag" ] || continue
+    if [ "$found" = no ]; then [ "${tag#v}" != "$current" ] || found=yes; continue; fi
+    read -r tmaj tmin tpat tlab <<<"$(version_parts "$tag")"
+    if [ "$tmaj" != "$cmaj" ]; then
+      AUTO_HELD="$tag is a new major version, so it is never installed automatically. Read its release notes, then run: sudo ./syllabrary.sh update --to $tag"
+      break
+    fi
+    if needs_manual_steps "$tag"; then
+      AUTO_HELD="$tag has steps to do by hand (\"Upgrading\" in its release notes), so it wasn't installed automatically. Do them, then run: sudo ./syllabrary.sh update --to $tag"
+      break
+    fi
+    if [ "$tmin" = "$cmin" ] && [ "$tlab" = "$clab" ]; then
+      target="$tag"; continue   # a fix release: fixes and all take it at once
+    fi
+    if [ "$mode" != all ]; then
+      AUTO_HELD="$tag is a feature release, and automatic updates are set to $mode. Install it with: sudo ./syllabrary.sh update --to $tag"
+      break
+    fi
+    age="$(release_age_days "$tag")"
+    if [ "$age" -lt "$wait" ]; then
+      AUTO_HELD="$tag came out $age day(s) ago; it will be installed once it has been out $wait days."
+      break
+    fi
+    target="$tag"
+  done <<<"$(release_tags)"
+  AUTO_TARGET="$target"
+}
+
+# record_update RESULT FROM TO NEWEST MODE NOTE: tell Syllabrary, email administrators,
+# and keep a copy in backups/last-update-report.txt that survives even when the site
+# is down. (Not last-update.txt: that is the rollback ledger, UPDATE_STATE.)
+record_update() {
+  mkdir -p "$BACKUP_DIR"
+  printf 'date=%s result=%s from=%s to=%s newest=%s mode=%s note=%s\n' \
+    "$(date -u '+%Y-%m-%d %H:%M UTC')" "$1" "$2" "$3" "$4" "$5" "$6" > "$BACKUP_DIR/last-update-report.txt" 2>/dev/null || true
+  if ! app_running; then
+    note "Syllabrary isn't running, so this update report ($1) couldn't be emailed. It is saved in $BACKUP_DIR/last-update-report.txt."
+    return 0
+  fi
+  dc exec -T app python manage.py record_update --result "$1" --from "$2" --to "$3" \
+    --newest "$4" --mode "$5" --note "$6" --email 2>&1 | sed 's/^/  /' || true
+}
+
+auto_update() {
+  need_docker; need_env
+  local mode current newest target log rc before after tail_note
+  mode="$(env_get AUTO_UPDATES)"
+  # Before AUTO_UPDATES existed, the Sunday job installed security patches only.
+  [ -n "$mode" ] || mode=security
+  case "$mode" in all|fixes|security|off) ;; *) mode=security; note "AUTO_UPDATES in .env isn't all, fixes, security or off; using security." ;; esac
+  say "=== Automatic update check, $(date '+%Y-%m-%d %H:%M %Z') (AUTO_UPDATES=$mode) ==="
+  current="$(release_tag)"
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    git fetch --tags --quiet origin 2>/dev/null || note "Couldn't check for new versions (no internet access to GitHub?)."
+  fi
+  newest="$(newest_release)"; newest="${newest#v}"
+  before="$(git describe --tags --always 2>/dev/null || echo unknown)"
+  if [ "$mode" = off ]; then
+    say "Automatic updates are off. Newest release: ${newest:-none}; this server has $before."
+    record_update off "$before" "$before" "$newest" "$mode" ""
+    return 0
+  fi
+  target=""; AUTO_TARGET=""; AUTO_HELD=""
+  if [ -z "$current" ]; then
+    note "This server isn't on a release (it runs $before), so only security patches are installed."
+  elif [ "$mode" != security ]; then
+    auto_target "$current" "$mode"
+    target="$AUTO_TARGET"
+  else
+    [ -z "$newest" ] || [ "$newest" = "$current" ] || AUTO_HELD="Version $newest is available; automatic updates are set to security patches only. Install it with: sudo ./syllabrary.sh update --to v$newest"
+  fi
+  log="$(mktemp)"
+  if [ -n "$target" ]; then
+    say "Installing $target..."
+    rc=0; ( cmd_update --to "$target" ) > "$log" 2>&1 || rc=$?
+    cat "$log"
+    tail_note="$(tail -n 5 "$log" | tr '\n' ' ')"
+    after="$(git describe --tags --always 2>/dev/null || echo unknown)"
+    case "$rc" in
+      0)  record_update installed "$before" "$after" "$newest" "$mode" "$AUTO_HELD" ;;
+      12) record_update rolled-back "$before" "${target#v}" "$newest" "$mode" "$tail_note" ;;
+      *)  record_update failed "$before" "${target#v}" "$newest" "$mode" "$tail_note" ;;
+    esac
+  else
+    rc=0; ( refresh_image "$before" ) > "$log" 2>&1 || rc=$?
+    cat "$log"
+    tail_note="$(tail -n 5 "$log" | tr '\n' ' ')"
+    case "$rc" in
+      0)  record_update patched "$before" "$before" "$newest" "$mode" "$AUTO_HELD" ;;
+      10) if [ -n "$AUTO_HELD" ]; then
+            record_update held "$before" "$before" "$newest" "$mode" "$AUTO_HELD"
+          else
+            record_update current "$before" "$before" "$newest" "$mode" ""
+          fi ;;
+      11) record_update current "$before" "$before" "$newest" "$mode" "Couldn't fetch this week's build (no access to the image registry); it will be tried again next Sunday. $AUTO_HELD" ;;
+      12) record_update rolled-back "$before" "$before" "$newest" "$mode" "$tail_note" ;;
+      *)  record_update failed "$before" "$before" "$newest" "$mode" "$tail_note" ;;
+    esac
+  fi
+  rm -f "$log"
+  return 0
 }
 
 # rollback_to GIT_REF BACKUP_FILE: put back that version and that database.
@@ -927,6 +1361,134 @@ cmd_rollback() {
     return 0
   fi
   die "The rollback didn't finish. See \"Going back to an earlier version\" in docs/install/linux-docker.md."
+}
+
+# Set up single sign-on by answering a few questions. Writes the SSO_* settings,
+# prints exactly what to register with the identity team, restarts and says how
+# to test. Microsoft Entra ID gets its own shortcuts; any OpenID Connect
+# provider works; SAML is pointed at the guide (it needs files, not answers).
+cmd_sso() {
+  need_env
+  [ -t 0 ] || die "sso asks questions, so run it yourself in a terminal. To script it, set the SSO_* lines in .env (docs/single-sign-on.md)."
+  local host protocol issuer client_id secret domains expires current
+  host="$(first_host)"; [ -n "$host" ] && [ "$host" != "localhost" ] || host="syllabus.example.edu"
+  current="$(env_get SSO_PROTOCOL)"
+  say "Single sign-on lets people use their institutional account (and its MFA)"
+  say "instead of a Syllabrary password. Full guide: docs/single-sign-on.md"
+  [ -z "$current" ] || say "(Single sign-on is set up already ($current). Your answers replace those settings; press Ctrl-C to keep them.)"
+  say ""
+  say "Which kind? Your identity team knows. Microsoft Entra ID, Okta, Google and"
+  say "Keycloak all do \"oidc\" (OpenID Connect); \"saml\" is the older standard."
+  ask "Kind (oidc/saml)" "${current:-oidc}"; protocol="$REPLY"
+  case "$protocol" in
+    saml)
+      say ""
+      say "SAML needs your identity team's metadata (an XML address or file) rather than"
+      say "answers typed here. Follow docs/single-sign-on.md step 3 (SAML); give your"
+      say "identity team this address for responses:"
+      say "  ACS: https://$host/sso/saml/campus/acs/"
+      say "When they tell you the signing certificate's expiry date, record it so the"
+      say "Site check page warns before sign-in breaks:"
+      ask "Certificate expires (YYYY-MM-DD, blank to skip)" ""
+      [ -z "$REPLY" ] || env_set SSO_SECRET_EXPIRES "$REPLY"
+      return 0
+      ;;
+    oidc) ;;
+    *) die "Answer oidc or saml." ;;
+  esac
+  say ""
+  say "Register Syllabrary with your identity provider first. For Microsoft Entra ID:"
+  say "  1. entra.microsoft.com  >  App registrations  >  New registration"
+  say "  2. Name: Syllabrary. Supported account types: this organization only."
+  say "  3. Platform: Web. Redirect URI (exactly, with the ending /):"
+  say "       https://$host/sso/oidc/campus/login/callback/"
+  say "  4. After it is created: Certificates & secrets  >  New client secret."
+  say "     Copy the secret VALUE right away (it is shown once) and note its expiry."
+  say "  5. You need: the Directory (tenant) ID and the Application (client) ID,"
+  say "     both on the app's Overview page, and that secret value."
+  say "For Okta, Google or another provider, create an OIDC web application with the"
+  say "same redirect URI; you need its issuer address, client ID and client secret."
+  say ""
+  ask "Microsoft Entra tenant ID (or, for another provider, the full issuer address)" ""
+  issuer="$REPLY"
+  [ -n "$issuer" ] || die "Nothing was changed."
+  case "$issuer" in
+    http://*|https://*) ;;
+    *) issuer="https://login.microsoftonline.com/$issuer/v2.0" ;;
+  esac
+  ask "Application (client) ID" ""; client_id="$REPLY"
+  [ -n "$client_id" ] || die "Nothing was changed."
+  printf 'Client secret (typing stays hidden): '
+  read -rs secret; printf '\n'
+  [ -n "$secret" ] || die "Nothing was changed."
+  say ""
+  say "Only people whose email is at your institution should be able to sign in."
+  ask "Allowed email domain(s), comma-separated" "${host#*.}"
+  domains="$REPLY"
+  [ -n "$domains" ] || die "An allowed domain is needed. (To really allow every domain, set SSO_ALLOW_ANY_DOMAIN=true in .env yourself.)"
+  ask "When does the client secret expire? (YYYY-MM-DD, on the secret's page; blank to skip the warning)" ""
+  expires="$REPLY"
+  env_set SSO_PROTOCOL oidc
+  env_set SSO_OIDC_ISSUER "$issuer"
+  env_set SSO_OIDC_CLIENT_ID "$client_id"
+  env_set SSO_OIDC_CLIENT_SECRET "$secret"
+  env_set SSO_ALLOWED_EMAIL_DOMAINS "$domains"
+  [ -z "$expires" ] || env_set SSO_SECRET_EXPIRES "$expires"
+  say ""
+  say "Settings written. Restarting Syllabrary..."
+  cmd_restart
+  say ""
+  say "Test it now, BEFORE telling anyone: open https://$host/ in a private browser"
+  say "window and use the new sign-in button. If it fails, the fixes for every common"
+  say "error are in docs/single-sign-on.md (Troubleshooting); your password sign-in"
+  say "still works throughout."
+  say "Once it works, consider limiting passwords to administrators only:"
+  say "  set LOCAL_LOGIN=admins-only in .env, then sudo ./syllabrary.sh restart"
+}
+
+# Collect what a helper needs to see into one file: versions, container state,
+# recent logs, health results, the update ledger, and the settings WITH EVERY
+# SECRET REMOVED. Logs can still name people (sign-ins, email addresses), so
+# read the file before sending it anywhere.
+cmd_support_bundle() {
+  need_docker
+  local work out stamp
+  stamp="$(date +%Y-%m-%d-%H%M)"
+  work="$(mktemp -d)"
+  out="$HERE/support-bundle-$stamp.tar.gz"
+  {
+    printf 'Syllabrary support bundle, made %s on %s\n\n' "$(date)" "$(hostname)"
+    version_info
+    printf '\nuname: %s\n' "$(uname -a)"
+    printf 'docker: %s\n' "$(docker --version 2>/dev/null || echo 'not installed')"
+    printf '\nDisk space:\n'; df -h "$HERE" 2>/dev/null || true
+    printf '\nMemory:\n'; free -h 2>/dev/null || true
+  } > "$work/system.txt"
+  dc ps > "$work/containers.txt" 2>&1 || true
+  for part in app db caddy; do
+    dc logs --tail 400 "$part" > "$work/log-$part.txt" 2>&1 || true
+  done
+  if [ -f "$ENV_FILE" ]; then
+    sed -E 's/^([A-Za-z0-9_]*(SECRET|PASSWORD|PASSPHRASE|TOKEN|KEY)[A-Za-z0-9_]*)=.+/\1=[hidden]/' "$ENV_FILE" > "$work/settings-redacted.env"
+  fi
+  [ ! -f "$CRON_FILE" ] || cp "$CRON_FILE" "$work/scheduled-jobs.txt"
+  [ ! -f "$UPDATE_STATE" ] || cp "$UPDATE_STATE" "$work/last-update.txt"
+  [ ! -f "$BACKUP_DIR/last-update-report.txt" ] || cp "$BACKUP_DIR/last-update-report.txt" "$work/last-update-report.txt"
+  ls -lt "$BACKUP_DIR"/syllabrary-*.tar.gz* > "$work/backups.txt" 2>&1 || true
+  if app_running; then
+    dc exec -T app python manage.py check_health --no-email > "$work/health.txt" 2>&1 || true
+    dc exec -T app python manage.py smoke_test > "$work/smoke-test.txt" 2>&1 || true
+  else
+    printf 'The app was not running when this bundle was made.\n' > "$work/health.txt"
+  fi
+  tar -C "$work" -czf "$out" .
+  rm -rf "$work"
+  say "Support bundle saved: $out ($(du -h "$out" | cut -f1))"
+  say ""
+  say "It holds NO passwords or secrets (they are replaced with [hidden]), but the"
+  say "logs can mention people's names and addresses. Open it and look before you"
+  say "send it: tar -tzf $(basename "$out") lists the files inside."
+  say "Attach it when you ask for help: https://github.com/mrothlis/syllabrary/issues"
 }
 
 cmd_uninstall() {
@@ -1052,6 +1614,7 @@ summary() {
 [ -n "$BACKUP_KEEP" ] || BACKUP_KEEP="$(env_get BACKUP_KEEP)"
 case "$BACKUP_KEEP" in ''|*[!0-9]*) BACKUP_KEEP=14 ;; esac
 [ -n "$BACKUP_PASSPHRASE_FILE" ] || BACKUP_PASSPHRASE_FILE="$(env_get BACKUP_PASSPHRASE_FILE)"
+[ -n "$BACKUP_OFFSITE_DEST" ] || BACKUP_OFFSITE_DEST="$(env_get BACKUP_OFFSITE_DEST)"
 UPDATE_STATE="$BACKUP_DIR/last-update.txt"
 set_image
 
@@ -1072,11 +1635,14 @@ case "$CMD" in
   sync)           cmd_sync "$@" ;;
   demo)           cmd_demo ;;
   backup)         cmd_backup ;;
+  verify-backup)  cmd_verify_backup "$@" ;;
   restore)        cmd_restore "$@" ;;
   schedule-jobs)  cmd_schedule_jobs "$@" ;;
   update)         cmd_update "$@" ;;
   rollback)       cmd_rollback ;;
   smoke-test)     cmd_smoke_test "$@" ;;
+  sso)            cmd_sso ;;
+  support-bundle) cmd_support_bundle ;;
   uninstall)      cmd_uninstall ;;
   *) usage; die "Unknown command: $CMD" ;;
 esac; exit "$?"  # on the same line, so an update that replaces this file can't run stray lines

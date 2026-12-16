@@ -1,11 +1,12 @@
 # Install Syllabrary on Microsoft Azure
 
-There are two good ways to run Syllabrary in Azure.
+There are three good ways to run Syllabrary in Azure.
 
 | Way | Choose it when | Guide |
 |---|---|---|
-| **An Azure virtual machine** running Ubuntu | You want the most tested path, with built-in backups, checks and updates | Create the VM below, then follow the [Linux server with Docker](linux-docker.md) guide |
-| **Azure Container Apps** with Azure Database for PostgreSQL | You'd rather not manage a server: Azure runs the app and the database | [This guide, from step 1](#1-before-you-start) |
+| **One click: Deploy to Azure** | You have no server to give it and no one to run one: Azure runs the app, the database, the backups and the weekly patches. About 15 minutes in the portal, no commands | [The one-click way](#the-one-click-way), below |
+| **An Azure virtual machine** running Ubuntu | You want the most tested path, with built-in backups, checks and automatic updates | Create the VM below, then follow the [Linux server with Docker](linux-docker.md) guide |
+| **Azure Container Apps, step by step** with Azure Database for PostgreSQL | You want to see and choose each piece, or build the image yourself | [This guide, from step 1](#1-before-you-start) |
 
 > **Testing status.** The Container Apps steps use Azure's documented
 > commands, and the Syllabrary container they deploy is tested the way
@@ -17,6 +18,96 @@ There are two good ways to run Syllabrary in Azure.
 Azure charges for what these create (the database, the app, the container
 registry). Check the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/)
 and your institution's approval process for cloud services first.
+
+## The one-click way
+
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fmrothlis%2FSyllabrary%2Fmain%2Fdeploy%2Fazure%2Fazuredeploy.json)
+
+The button opens a form in the Azure portal, filled in from the project's
+template ([deploy/azure/azuredeploy.json](https://github.com/mrothlis/Syllabrary/blob/main/deploy/azure/azuredeploy.json)).
+It creates, in one resource group:
+
+| What | Why | Who looks after it |
+|---|---|---|
+| Azure Container Apps: the **syllabrary** app | Runs the release's published, signed image, with HTTPS and an address like `syllabrary.<random>.<region>.azurecontainerapps.io` | Azure (patching the platform, restarting it if it stops) |
+| Azure Database for PostgreSQL (Burstable B1ms, 32 GB) | All of Syllabrary's data | Azure: daily backups kept 35 days, patches, encryption at rest |
+| Scheduled jobs: **health** (hourly), **audit-cleanup** (nightly), **sync** (nightly, if turned on), **patches** (Sundays) | Health alerts by email, audit retention, the schedule sync, and restarting on the newest build of the version (operating system and security fixes) | Azure runs them; failures show in the health alerts |
+| A Log Analytics workspace (90 days) | Every log line, including the audit trail | Azure |
+
+**What it costs.** Azure charges for the database, the app (running all the
+time), the jobs and the logs. The template uses the smallest sizes that fit
+a typical college. Price them for your region in the
+[Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/)
+before you start, and check your institution's approval process for cloud
+services.
+
+> **Testing status.** The template is checked in CI for consistency, and the
+> container it runs is tested the way Container Apps runs it. It has **not
+> yet been deployed on a real Azure subscription**. Try it in a test
+> subscription or resource group first, and report anything that differs on
+> the project's GitHub page.
+
+### Before you start
+
+- An Azure subscription where you may create resources, and a **resource
+  group** for Syllabrary (ask IT). You need **Contributor** on it. For the
+  weekly **patches** job you also need **Owner** or **User Access
+  Administrator**, because the template gives that job permission to restart
+  the app (and nothing else). If you only have Contributor, set **Weekly
+  Security Patches** to `false` and see [Updating](#10-updating).
+- An email address for the first administrator. Optionally, a mail relay
+  that accepts port 587 with a login (ask IT; cloud platforms block port 25).
+
+### Steps
+
+1. Choose the **Deploy to Azure** button above and sign in.
+2. Choose your **subscription** and **resource group**, and the **region**.
+3. Fill in **Admin Email** and **Admin Password** (at least 12 characters;
+   keep it in your password manager). Change **Time Zone** to yours. Leave
+   **Database Password** and **Secret Key** as they are: they are made up for
+   you and stored only in Azure.
+4. Optional: fill in the **Email** fields now, or set up email later on the
+   **Connections** page in Syllabrary.
+5. Choose **Review + create**, then **Create**. It takes 10 to 15 minutes.
+   **You should see** "Your deployment is complete".
+6. Choose **Outputs** on the left. Open the **adminUrl** address and sign in
+   with **itadmin** (or the username you chose) and your password. The first
+   time, it asks you to **set up two-factor sign-in** with an app on your
+   phone, and gives you recovery codes to save.
+7. Follow **[Set up Syllabrary for your institution](set-up.md)** (skip its
+   step 1: your admin login exists). For commands and settings, see
+   [Running a command](#running-a-command) and
+   [Changing a setting](#changing-a-setting); the resource group is the one
+   you chose, and the app is called `syllabrary`.
+8. Once the course schedule loads by hand, turn on the nightly sync: deploy
+   the template again into the same resource group with **Nightly Schedule
+   Sync** set to `true`, and **the same Database Password and Secret Key**
+   (copy them from the app's **Secrets** page first; new ones would sign
+   everyone out and change the database password). Or create the job as in
+   [step 8 below](#8-nightly-schedule-sync).
+
+Your own web address works as in [step 6 below](#6-use-your-own-web-address).
+Removing it all is [deleting the resource group](#removing-it).
+
+### Updating the one-click install
+
+- **Security patches** arrive by themselves: every Sunday at 8:30 AM UTC the
+  **patches** job restarts Syllabrary on the newest weekly build of its
+  version.
+- **A new version**: in Cloud Shell, name it (see the project's
+  **Releases** page), and the same for each job:
+
+  ```bash
+  RG=your-resource-group
+  IMAGE=ghcr.io/mrothlis/syllabrary:0.9.2-alpha   # the release you want
+  az containerapp update --name syllabrary --resource-group $RG --image $IMAGE
+  for job in syllabrary-health syllabrary-audit-cleanup syllabrary-sync; do
+    az containerapp job update --name $job --resource-group $RG --image $IMAGE 2>/dev/null || true
+  done
+  ```
+
+  Database changes apply when it starts. To go back, see
+  [Updating](#10-updating).
 
 ## The virtual machine way
 
@@ -91,7 +182,12 @@ az postgres flexible-server db create --resource-group $RG --server-name $DB_SER
 
 This takes 5 to 10 minutes. **You should see** JSON text ending with the
 database's details and no `ERROR` line. `--public-access 0.0.0.0` lets
-services inside Azure (only) connect; the database still needs the password.
+services inside Azure (only) connect, which includes other Azure customers'
+servers: the long random password is then the only lock on the database.
+That is how the one-click template starts too, so it works in any
+subscription. For a production site, ask your Azure administrator to put
+the database and the app in the same virtual network (the flexible server's
+*private access* mode) and remove this rule.
 
 > **Using Azure SQL Database instead?** Create it in the portal (an empty
 > database and a SQL login), write its address as in

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Your recovery codes{% endblock %}
+{% block content %}
+<div class="card auth">
+<h1>{% if first_time %}Two-factor sign-in is on{% else %}Your new recovery codes{% endif %}</h1>
+<p><strong>Save these recovery codes now.</strong> If you lose your phone, each one lets you sign in once instead of a code from the app. This is the only time they are shown{% if not first_time %}, and your old recovery codes no longer work{% endif %}.</p>
+<ul class="recovery-codes" aria-label="Recovery codes">
+  {% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}
+</ul>
+<p class="hint">Keep them in your password manager, or print them and keep them somewhere safe.</p>
+<p><button type="button" class="button secondary small" data-print>Print the codes</button></p>
+<p><a class="button full-width" href="{{ next }}">I've saved them: continue</a></p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'syllabrary/print.js' %}" defer></script>{% endblock %}

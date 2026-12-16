@@ -7,6 +7,90 @@ needs action from whoever runs Syllabrary, so read those notes before upgrading.
 
 ## [Unreleased]
 
+### Upgrading
+
+- **Administrators will be asked to set up two-factor sign-in** the next
+  time they sign in with a username and password: scan a QR code with an
+  authenticator app, type one code, save the recovery codes (about two
+  minutes). Tell them before you update. To turn it off, set
+  `TWO_FACTOR_REQUIRED=off` (not recommended). Single sign-on is not affected.
+- On a Docker install, run `sudo ./syllabrary.sh schedule-jobs` once after
+  updating to choose **automatic updates** (it suggests `all`). Until then
+  the Sunday job keeps installing security patches only, as before.
+
+### Added
+
+- **Offsite backup copies**: set `BACKUP_OFFSITE_DEST` (a mounted folder or
+  an rclone remote; `schedule-jobs` asks) and every backup is copied there
+  as it is made. The Site check page and health alerts say when a copy
+  fails or stops arriving. Works on the Linux service install too.
+- **Monthly backup restore test**: `sudo ./syllabrary.sh verify-backup`
+  restores the newest backup into a scratch database and checks it, without
+  touching the real one; `schedule-jobs` runs it monthly, and a failed test
+  is emailed. Run `schedule-jobs` once after updating to add the job. The
+  Linux service install gets the same command and a monthly systemd timer.
+- **Single sign-on wizard**: `sudo ./syllabrary.sh sso` (Linux service:
+  `syllabrary-service.sh sso`) sets up Microsoft Entra ID or any OpenID
+  Connect provider: it prints what to register, asks for the tenant, client
+  ID and secret, writes the settings, restarts and says how to test.
+- **SSO secret expiry warning**: set `SSO_SECRET_EXPIRES` (the wizard asks)
+  and the Site check page warns 30 days before the client secret or SAML
+  certificate runs out — before sign-in breaks, not after.
+- **Support bundle**: `sudo ./syllabrary.sh support-bundle` collects
+  versions, container state, recent logs and health results, with every
+  secret redacted, into one file to attach when asking for help. Also on
+  the Linux service (`syllabrary-service.sh support-bundle`) and Windows
+  IIS (`deploy\windows\support-bundle.ps1`) installs.
+- **Server-move runbook** ([docs/install/server-move.md](docs/install/server-move.md)):
+  the tested path for moving to a new server, exercised end to end in CI
+  along with `verify-backup` and `/healthz`.
+- **Guided setup**: `sudo ./syllabrary.sh setup` installs Docker, asks the
+  setup questions, starts Syllabrary, creates the first administrator, sets
+  up email alerts with a test email, schedules backups, health checks and
+  automatic updates, and checks everything, in about 15 minutes. Safe to run
+  again.
+- **Automatic updates** on Linux with Docker: the Sunday job
+  (`syllabrary.sh update --auto`) installs what `AUTO_UPDATES` allows: `all`
+  (security patches, fix releases, and feature releases once they have been
+  out `AUTO_UPDATE_WAIT_DAYS`, 7 days), `fixes`, `security` or `off`. It never
+  installs a new major version or a release whose notes have "Upgrading"
+  steps, and never skips past one. Every install backs up first, runs the
+  smoke test and rolls back by itself, and administrators get an **update
+  report** email. `manage.py record_update` records each run.
+- **Two-factor sign-in** for username-and-password sign-ins: six-digit codes
+  from any authenticator app (RFC 6238), with ten single-use recovery codes.
+  `TWO_FACTOR_REQUIRED` is `admins` (the default), `everyone` or `off`;
+  anyone can turn it on for their own account. Five wrong codes in a row
+  pause the account's codes, longer each time (`unlock_login` ends it). Reset someone in **Admin, People, Two-factor sign-in** or with
+  `manage.py reset_two_factor USERNAME`. All of it is in the audit trail.
+- **Site health on the admin home page**: one line saying all is good or how
+  many things need a look, linking to Site check. Site check has a new
+  **Updates** line: the last update run, the setting and the newest release.
+- **Deploy to Azure**: a template (`deploy/azure/azuredeploy.json`) and
+  button that set up Azure Container Apps, Azure Database for PostgreSQL,
+  the health, audit clean-up and sync jobs, and a weekly job that restarts
+  on the newest patched build. No server to run. Not yet deployed on a real
+  subscription.
+- **The IT kit** (`docs/it-kit/`): a change request for term updates, the
+  security questionnaire answers (HECVAT Lite areas) as a spreadsheet, a
+  yearly restore test, an alert card saying what each email means, and a
+  first-week checklist.
+- CI runs the Linux-without-Docker install end to end on a systemd server,
+  including an update that fails and rolls itself back with data kept, a
+  good update and a manual rollback. The browser checks now go through
+  two-factor setup and sign-in.
+- OpenSSF Scorecard checks the project's security practices every week and
+  shows the score on the README.
+
+### Changed
+
+- `schedule-jobs` asks how to keep Syllabrary up to date (`all`, `fixes`,
+  `security`, `off`) instead of yes or no to weekly patches, and writes
+  `AUTO_UPDATES`. `--with-patches` and `--without-patches` still work
+  (`security` and `off`); `--updates MODE` is new.
+- The `segno` library (pure Python, no other dependencies) draws the QR
+  code for two-factor setup.
+
 ## [0.9.1-alpha] - 2026-12-16
 
 ### Upgrading

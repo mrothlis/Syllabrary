@@ -61,3 +61,11 @@ def help_topics(context, keys: str):
 
     site = context.get("branding") or SiteSettings.load()
     return faculty_help.topics(keys, site)
+
+
+@register.simple_tag(takes_context=True)
+def site_health(context):
+    """The Site check summary for the admin home page: {"counts": ..., "worst": "ok"|"warn"|"fail"}."""
+    from syllabrary import sitecheck
+
+    return sitecheck.headline(context.get("request"))

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Enter your code{% endblock %}
+{% block content %}
+<div class="card auth">
+<h1>Enter your code</h1>
+<p>Open your authenticator app and type the six-digit code it shows for {{ branding.site_title }}.</p>
+{% include "registration/_code_error.html" %}
+<form method="post" class="stack">{% csrf_token %}
+  <div class="field">
+    <label for="id_code">Code</label>
+    <input type="text" name="code" id="id_code" inputmode="numeric" autocomplete="one-time-code" required autofocus{% if error %} aria-invalid="true"{% endif %}>
+  </div>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit" class="button full-width">Continue</button>
+</form>
+<details class="local-login">
+  <summary>Don't have your phone?</summary>
+  <p>Type one of your recovery codes (like <code>abcd-efgh</code>) in the box above instead. Each one works once.</p>
+  <p>No recovery codes either? Ask a site administrator to reset your two-factor sign-in.</p>
+</details>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="button secondary small">Sign out</button></form>
+</div>
+{% endblock %}

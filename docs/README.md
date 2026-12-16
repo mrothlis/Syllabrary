@@ -37,7 +37,7 @@ with fictional data, in about 20 minutes.
 | [Linux server with Docker](install/linux-docker.md) (recommended) | Any Linux VM, on premises or in any cloud | Every step from an empty server to a live site: HTTPS, first login, schedule, faculty logins, LMS links, backups, updates, troubleshooting, removal. Also trying it on your own Windows or Mac computer. |
 | [Linux server without Docker](install/linux-service.md) | Linux where Docker isn't allowed | Python, systemd and nginx, set up by one script. |
 | [Windows Server with IIS](install/windows-iis.md) | Windows shops | IIS, HttpPlatformHandler and an install script. |
-| [Azure](install/azure.md), [AWS](install/aws.md), [Google Cloud](install/google-cloud.md) | Institutions that use these clouds | A VM with the Linux guide, or the cloud's own container service with its managed database. |
+| [Azure](install/azure.md), [AWS](install/aws.md), [Google Cloud](install/google-cloud.md) | Institutions that use these clouds, or have no server to spare | A VM with the Linux guide, or the cloud's own container service with its managed database. Azure also has a **Deploy to Azure** button: no server to run, about 15 minutes in the portal. |
 | [Databases](install/databases.md) | Using PostgreSQL, SQL Server, Azure SQL, MySQL or MariaDB that IT runs | Connection addresses, what to ask the database team, drivers. |
 
 ## Setting up and running
@@ -51,7 +51,8 @@ with fictional data, in about 20 minutes.
 | [Connections and the data map](connections.md) | One page for every connection (schedule, directory, departments, sign-in, LMS, email, jobs): status, last run, run now, CSV upload as a fallback, settings an administrator can change without a restart, and a field-level map of where data comes from and goes. |
 | [Site check, email and health alerts](site-health.md) | The Site check page (green, yellow or red for each setting and job), setting up email with your IT department, and the hourly job that emails administrators when a sync or backup fails or the certificate is about to expire. |
 | [Start a new term](new-term.md) | The checklist administrators work through each term, with the live status of each step. |
-| [Running Syllabrary: environments, updates and patches](operations.md) | Dev, test and production copies, refreshing test from production (with anonymizing), updates that roll back by themselves, the smoke test, who patches each layer, and the maintenance calendar. |
+| [Running Syllabrary: environments, updates and patches](operations.md) | Dev, test and production copies, refreshing test from production (with anonymizing), automatic weekly updates that back up first and roll back by themselves, the smoke test, who patches each layer, and the maintenance calendar. |
+| [The IT kit](it-kit/README.md) | Ready-made paperwork to adopt as it is: a change request for term updates, security questionnaire answers (HECVAT Lite areas) as a spreadsheet, a yearly restore test, an alert card for on-call, and a first-week checklist. |
 | [Releases and supported versions](releases.md) | Version numbers, release timing, the signed release image and its weekly rebuild, how to check a signature, and how long a version gets fixes. |
 
 ## Connecting institutional systems

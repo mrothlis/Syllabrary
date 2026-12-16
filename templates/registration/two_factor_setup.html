@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Set up two-factor sign-in{% endblock %}
+{% block content %}
+<div class="card auth two-factor-setup">
+<h1>Set up two-factor sign-in</h1>
+{% if pending %}<p>{% if required %}Your account needs a code from your phone as well as your password. This takes about two minutes, once.{% endif %}</p>{% endif %}
+<ol class="steps">
+  <li>
+    <p><strong>Get an authenticator app</strong> on your phone if you don't have one: Microsoft Authenticator, Google Authenticator, Duo Mobile, or your password manager.</p>
+  </li>
+  <li>
+    <p><strong>Add an account in the app and scan this QR code.</strong></p>
+    <div class="qr" role="img" aria-label="QR code for setting up two-factor sign-in. If you can't scan it, use the key below.">{{ qr|safe }}</div>
+    <p class="hint">Can't scan it? Choose "enter a setup key" in the app and type this key (time-based):</p>
+    <p class="setup-key"><code id="setup-key">{{ key }}</code></p>
+  </li>
+  <li>
+    <p><strong>Type the six-digit code the app now shows</strong>, to prove it's set up.</p>
+    {% include "registration/_code_error.html" %}
+    <form method="post" class="stack">{% csrf_token %}
+      <div class="field">
+        <label for="id_code">Code</label>
+        <input type="text" name="code" id="id_code" inputmode="numeric" autocomplete="one-time-code" required{% if error %} aria-invalid="true"{% endif %}>
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="button full-width">Turn on two-factor sign-in</button>
+    </form>
+  </li>
+</ol>
+{% if pending %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="button secondary small">Sign out and do this later</button></form>{% endif %}
+</div>
+{% endblock %}

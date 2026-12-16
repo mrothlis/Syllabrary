@@ -10,7 +10,10 @@
 #   sudo deploy/linux/syllabrary-service.sh smoke-test
 #   sudo deploy/linux/syllabrary-service.sh status
 #   sudo deploy/linux/syllabrary-service.sh backup
+#   sudo deploy/linux/syllabrary-service.sh verify-backup [FILE]   (restore test, scratch database)
 #   sudo deploy/linux/syllabrary-service.sh restore backups/FILE [--with-files]
+#   sudo deploy/linux/syllabrary-service.sh sso
+#   sudo deploy/linux/syllabrary-service.sh support-bundle
 #   sudo deploy/linux/syllabrary-service.sh uninstall
 set -euo pipefail
 
@@ -25,6 +28,8 @@ BACKUP_UNIT="/etc/systemd/system/syllabrary-backup.service"
 BACKUP_TIMER="/etc/systemd/system/syllabrary-backup.timer"
 HEALTH_UNIT="/etc/systemd/system/syllabrary-health.service"
 HEALTH_TIMER="/etc/systemd/system/syllabrary-health.timer"
+VERIFY_UNIT="/etc/systemd/system/syllabrary-verify.service"
+VERIFY_TIMER="/etc/systemd/system/syllabrary-verify.timer"
 BACKUP_DIR="$APP_DIR/backups"
 NGINX_SITE="/etc/nginx/sites-available/syllabrary"
 MANAGE_BIN="/usr/local/bin/syllabrary-manage"
@@ -37,6 +42,14 @@ ask() {  # ask PROMPT DEFAULT -> REPLY
   [ -n "$REPLY" ] || REPLY="${2:-}"
 }
 env_get() { [ -f "$ENV_FILE" ] && sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1 || true; }
+env_set() {  # env_set NAME VALUE: change that line in .env, or add it at the end
+  local tmp
+  tmp="$(mktemp)"
+  { grep -v "^$1=" "$ENV_FILE" || true; printf '%s=%s\n' "$1" "$2"; } > "$tmp"
+  cat "$tmp" > "$ENV_FILE"; rm -f "$tmp"
+  chown root:"$SVC_USER" "$ENV_FILE" 2>/dev/null || true
+  chmod 640 "$ENV_FILE"
+}
 server_tz() {  # the server's own time zone name, or UTC
   local z
   z="$(timedatectl show -p Timezone --value 2>/dev/null || true)"
@@ -192,6 +205,25 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 EOF
+  cat > "$VERIFY_UNIT" <<EOF
+[Unit]
+Description=Syllabrary: restore the newest backup into a scratch database and check it
+
+[Service]
+Type=oneshot
+ExecStart=$APP_DIR/deploy/linux/syllabrary-service.sh verify-backup
+EOF
+  cat > "$VERIFY_TIMER" <<'EOF'
+[Unit]
+Description=Syllabrary: monthly backup restore test
+
+[Timer]
+OnCalendar=*-*-01 04:40:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
   cat > "$MANAGE_BIN" <<EOF
 #!/bin/sh
 # Run a Syllabrary management command, e.g.: sudo syllabrary-manage createsuperuser
@@ -330,6 +362,9 @@ EOF
   systemctl restart syllabrary
   systemctl enable --now syllabrary-backup.timer >/dev/null
   systemctl enable --now syllabrary-health.timer >/dev/null
+  # Only when this script's local PostgreSQL holds the data; a database run
+  # elsewhere is restore-tested with its own team's tools.
+  [ -z "$POSTGRES_PASSWORD_LINE" ] || systemctl enable --now syllabrary-verify.timer >/dev/null
   write_nginx "$host"
 
   if [ "$https" = automatic ]; then
@@ -400,6 +435,222 @@ cmd_backup() {
   if [ -n "$(env_get POSTGRES_PASSWORD)" ] && [ -x "$MANAGE_BIN" ]; then
     "$MANAGE_BIN" record_backup --note "$(basename "$file")" >/dev/null 2>&1 || true
   fi
+  if [ -n "$(env_get BACKUP_OFFSITE_DEST)" ]; then
+    offsite_copy "$file" "$keep"
+  else
+    say "Copy backups to another place too (another server or storage), in case this server is lost."
+    say "Set BACKUP_OFFSITE_DEST in .env and this command does it for you."
+  fi
+}
+
+# offsite_copy FILE KEEP: copy a finished backup to BACKUP_OFFSITE_DEST. An existing
+# folder (another disk, a mounted SMB/NFS share) is copied to directly; otherwise a
+# value with a ":" is used as an rclone remote. A failed copy never fails the backup
+# itself; it is recorded, and the Site check page and health alerts say so.
+offsite_copy() {
+  local file="$1" keep="$2" dest problem=""
+  dest="$(env_get BACKUP_OFFSITE_DEST)"
+  if [ -d "$dest" ]; then
+    if ! cp "$file" "$dest/" 2>/dev/null; then
+      problem="Couldn't write the backup to $dest. Is it full, or read-only?"
+    else
+      # Keep the same number of backups offsite as locally.
+      ls -1t "$dest"/syllabrary-*.tar.gz* 2>/dev/null | tail -n +"$((keep + 1))" | while read -r old; do rm -f "$old"; done
+    fi
+  else
+    case "$dest" in
+      *:*)
+        if ! command -v rclone >/dev/null 2>&1; then
+          problem="BACKUP_OFFSITE_DEST looks like an rclone remote ($dest), but rclone isn't installed (sudo apt install rclone)."
+        elif ! rclone copyto "$file" "$dest/$(basename "$file")" >/dev/null 2>&1; then
+          problem="rclone couldn't copy the backup to $dest. Check: rclone lsd ${dest%%:*}:"
+        fi
+        ;;
+      *)
+        problem="BACKUP_OFFSITE_DEST ($dest) isn't a folder. Is the share mounted?"
+        ;;
+    esac
+  fi
+  if [ -n "$problem" ]; then
+    say "WARNING: the backup was saved on this server, but the offsite copy failed:"
+    say "  $problem"
+    [ ! -x "$MANAGE_BIN" ] || "$MANAGE_BIN" record_backup --offsite --failed --note "$problem" >/dev/null 2>&1 || true
+    return 0
+  fi
+  say "Offsite copy saved: $dest/$(basename "$file")"
+  [ ! -x "$MANAGE_BIN" ] || "$MANAGE_BIN" record_backup --offsite --note "to $dest" >/dev/null 2>&1 || true
+}
+
+# Restore the newest backup (or the named one) into a throwaway PostgreSQL database
+# and check what came out, proving the backups can actually be restored. The real
+# database is never touched. A monthly timer runs this; the result shows on the
+# Site check page, and health alerts email administrators when it fails.
+cmd_verify_backup() {
+  need_root
+  [ -f "$ENV_FILE" ] || die "Syllabrary isn't installed here yet."
+  [ -n "$(env_get POSTGRES_PASSWORD)" ] || die "Your database is run elsewhere, so its own team's tools restore it. Test a restore with those (and manage.py record_backup --verified afterwards, if you want the Site check page to know)."
+  local file="${1:-}"
+  if [ -z "$file" ]; then
+    file="$(ls -1t "$BACKUP_DIR"/syllabrary-*.tar.gz* 2>/dev/null | head -n 1 || true)"
+    [ -n "$file" ] || die "There are no backups in $BACKUP_DIR yet. Make one first: sudo $0 backup"
+  fi
+  [ -f "$file" ] || [ ! -f "$BACKUP_DIR/$file" ] || file="$BACKUP_DIR/$file"
+  [ -f "$file" ] || die "Can't find $file"
+  say "Restore test: putting $(basename "$file") into a scratch database. The real database is not touched."
+  local work scratch="syllabrary_verify" problem="" detail="" tables=0 migrations=0
+  work="$(mktemp -d)"
+  if ! unpack_backup "$file" "$work"; then
+    problem="the backup file couldn't be read or decrypted"
+  else
+    sudo -u postgres dropdb --if-exists "$scratch" >/dev/null 2>&1 || true
+    if ! sudo -u postgres createdb "$scratch" >/dev/null 2>&1; then
+      problem="the scratch database couldn't be created"
+    elif ! sudo -u postgres psql -d "$scratch" -v ON_ERROR_STOP=1 -q < "$work/database.sql" >/dev/null 2>"$work/load-errors"; then
+      problem="loading the backup into the scratch database failed: $(tail -n 1 "$work/load-errors" 2>/dev/null | cut -c1-200)"
+    else
+      tables="$(sudo -u postgres psql -d "$scratch" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'" 2>/dev/null | tr -d '[:space:]')"
+      migrations="$(sudo -u postgres psql -d "$scratch" -tAc "SELECT count(*) FROM django_migrations" 2>/dev/null | tr -d '[:space:]')"
+      if [ "${tables:-0}" -lt 20 ] 2>/dev/null || [ "${migrations:-0}" -lt 1 ] 2>/dev/null; then
+        problem="the restored database looks wrong (${tables:-0} tables, ${migrations:-0} database updates applied)"
+      else
+        detail="$(basename "$file"): $tables tables restored"
+      fi
+    fi
+    sudo -u postgres dropdb --if-exists "$scratch" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$work"
+  if [ -n "$problem" ]; then
+    say "FAILED: $problem"
+    say "Until this is fixed, assume the backups cannot be restored. See docs/site-health.md."
+    [ ! -x "$MANAGE_BIN" ] || "$MANAGE_BIN" record_backup --verified --failed --note "$problem" >/dev/null 2>&1 || true
+    return 1
+  fi
+  say "OK: the backup restores cleanly ($detail)."
+  [ ! -x "$MANAGE_BIN" ] || "$MANAGE_BIN" record_backup --verified --note "$detail" >/dev/null 2>&1 || true
+}
+
+# Set up single sign-on by answering a few questions. Writes the SSO_* settings,
+# prints exactly what to register with the identity team, restarts and says how
+# to test. Microsoft Entra ID gets its own shortcuts; any OpenID Connect
+# provider works; SAML is pointed at the guide (it needs files, not answers).
+cmd_sso() {
+  need_root
+  [ -f "$ENV_FILE" ] || die "Syllabrary isn't installed here yet."
+  [ -t 0 ] || die "sso asks questions, so run it yourself in a terminal. To script it, set the SSO_* lines in .env (docs/single-sign-on.md)."
+  local host protocol issuer client_id secret domains expires current
+  host="$(env_get DJANGO_ALLOWED_HOSTS | cut -d, -f1)"
+  [ -n "$host" ] && [ "$host" != "localhost" ] || host="syllabus.example.edu"
+  current="$(env_get SSO_PROTOCOL)"
+  say "Single sign-on lets people use their institutional account (and its MFA)"
+  say "instead of a Syllabrary password. Full guide: docs/single-sign-on.md"
+  [ -z "$current" ] || say "(Single sign-on is set up already ($current). Your answers replace those settings; press Ctrl-C to keep them.)"
+  say ""
+  say "Which kind? Your identity team knows. Microsoft Entra ID, Okta, Google and"
+  say "Keycloak all do \"oidc\" (OpenID Connect); \"saml\" is the older standard."
+  ask "Kind (oidc/saml)" "${current:-oidc}"; protocol="$REPLY"
+  case "$protocol" in
+    saml)
+      say ""
+      say "SAML needs your identity team's metadata (an XML address or file) rather than"
+      say "answers typed here. Follow docs/single-sign-on.md step 3 (SAML); give your"
+      say "identity team this address for responses:"
+      say "  ACS: https://$host/sso/saml/campus/acs/"
+      say "When they tell you the signing certificate's expiry date, record it so the"
+      say "Site check page warns before sign-in breaks:"
+      ask "Certificate expires (YYYY-MM-DD, blank to skip)" ""
+      [ -z "$REPLY" ] || env_set SSO_SECRET_EXPIRES "$REPLY"
+      return 0
+      ;;
+    oidc) ;;
+    *) die "Answer oidc or saml." ;;
+  esac
+  say ""
+  say "Register Syllabrary with your identity provider first. For Microsoft Entra ID:"
+  say "  1. entra.microsoft.com  >  App registrations  >  New registration"
+  say "  2. Name: Syllabrary. Supported account types: this organization only."
+  say "  3. Platform: Web. Redirect URI (exactly, with the ending /):"
+  say "       https://$host/sso/oidc/campus/login/callback/"
+  say "  4. After it is created: Certificates & secrets  >  New client secret."
+  say "     Copy the secret VALUE right away (it is shown once) and note its expiry."
+  say "  5. You need: the Directory (tenant) ID and the Application (client) ID,"
+  say "     both on the app's Overview page, and that secret value."
+  say "For Okta, Google or another provider, create an OIDC web application with the"
+  say "same redirect URI; you need its issuer address, client ID and client secret."
+  say ""
+  ask "Microsoft Entra tenant ID (or, for another provider, the full issuer address)" ""
+  issuer="$REPLY"
+  [ -n "$issuer" ] || die "Nothing was changed."
+  case "$issuer" in
+    http://*|https://*) ;;
+    *) issuer="https://login.microsoftonline.com/$issuer/v2.0" ;;
+  esac
+  ask "Application (client) ID" ""; client_id="$REPLY"
+  [ -n "$client_id" ] || die "Nothing was changed."
+  printf 'Client secret (typing stays hidden): '
+  read -rs secret; printf '\n'
+  [ -n "$secret" ] || die "Nothing was changed."
+  say ""
+  say "Only people whose email is at your institution should be able to sign in."
+  ask "Allowed email domain(s), comma-separated" "${host#*.}"
+  domains="$REPLY"
+  [ -n "$domains" ] || die "An allowed domain is needed. (To really allow every domain, set SSO_ALLOW_ANY_DOMAIN=true in .env yourself.)"
+  ask "When does the client secret expire? (YYYY-MM-DD, on the secret's page; blank to skip the warning)" ""
+  expires="$REPLY"
+  env_set SSO_PROTOCOL oidc
+  env_set SSO_OIDC_ISSUER "$issuer"
+  env_set SSO_OIDC_CLIENT_ID "$client_id"
+  env_set SSO_OIDC_CLIENT_SECRET "$secret"
+  env_set SSO_ALLOWED_EMAIL_DOMAINS "$domains"
+  [ -z "$expires" ] || env_set SSO_SECRET_EXPIRES "$expires"
+  say ""
+  say "Settings written. Restarting Syllabrary..."
+  systemctl restart syllabrary
+  say ""
+  say "Test it now, BEFORE telling anyone: open https://$host/ in a private browser"
+  say "window and use the new sign-in button. If it fails, the fixes for every common"
+  say "error are in docs/single-sign-on.md (Troubleshooting); your password sign-in"
+  say "still works throughout."
+  say "Once it works, consider limiting passwords to administrators only:"
+  say "  set LOCAL_LOGIN=admins-only in .env, then sudo systemctl restart syllabrary"
+}
+
+# Collect what a helper needs to see into one file: versions, service state,
+# recent logs, health results, the update ledger, and the settings WITH EVERY
+# SECRET REMOVED. Logs can still name people (sign-ins, email addresses), so
+# read the file before sending it anywhere.
+cmd_support_bundle() {
+  need_root
+  local work out stamp
+  stamp="$(date +%Y-%m-%d-%H%M)"
+  work="$(mktemp -d)"
+  out="$APP_DIR/support-bundle-$stamp.tar.gz"
+  {
+    printf 'Syllabrary support bundle, made %s on %s\n\n' "$(date)" "$(hostname)"
+    version_info
+    printf '\nuname: %s\n' "$(uname -a)"
+    printf '\nDisk space:\n'; df -h "$APP_DIR" 2>/dev/null || true
+    printf '\nMemory:\n'; free -h 2>/dev/null || true
+  } > "$work/system.txt"
+  systemctl status syllabrary syllabrary-backup.timer syllabrary-health.timer syllabrary-verify.timer syllabrary-sync.timer --no-pager > "$work/services.txt" 2>&1 || true
+  journalctl -u syllabrary -n 400 --no-pager > "$work/log-app.txt" 2>&1 || true
+  tail -n 200 /var/log/nginx/error.log > "$work/log-nginx.txt" 2>&1 || true
+  if [ -f "$ENV_FILE" ]; then
+    sed -E 's/^([A-Za-z0-9_]*(SECRET|PASSWORD|PASSPHRASE|TOKEN|KEY)[A-Za-z0-9_]*)=.+/\1=[hidden]/' "$ENV_FILE" > "$work/settings-redacted.env"
+  fi
+  [ ! -f "$UPDATE_STATE" ] || cp "$UPDATE_STATE" "$work/last-update.txt"
+  ls -lt "$BACKUP_DIR"/syllabrary-*.tar.gz* > "$work/backups.txt" 2>&1 || true
+  if [ -x "$MANAGE_BIN" ]; then
+    "$MANAGE_BIN" check_health --no-email > "$work/health.txt" 2>&1 || true
+    "$MANAGE_BIN" smoke_test > "$work/smoke-test.txt" 2>&1 || true
+  fi
+  (umask 077 && tar -C "$work" -czf "$out" .)
+  rm -rf "$work"
+  say "Support bundle saved: $out ($(du -h "$out" | cut -f1))"
+  say ""
+  say "It holds NO passwords or secrets (they are replaced with [hidden]), but the"
+  say "logs can mention people's names and addresses. Open it and look before you"
+  say "send it: tar -tzf $(basename "$out") lists the files inside."
+  say "Attach it when you ask for help: https://github.com/mrothlis/syllabrary/issues"
 }
 
 # load_database WORKDIR: stop the service and replace the whole local database with
@@ -542,6 +793,7 @@ verify_app() {
 apply_version() {
   install_python && prepare_app && write_units || return 1
   systemctl enable --now syllabrary-health.timer >/dev/null 2>&1 || true
+  [ -z "$(env_get POSTGRES_PASSWORD)" ] || systemctl enable --now syllabrary-verify.timer >/dev/null 2>&1 || true
   systemctl restart syllabrary
 }
 
@@ -679,7 +931,7 @@ cmd_uninstall() {
   ask "This removes the Syllabrary service and web server settings. Type DELETE to continue" ""
   [ "$REPLY" = DELETE ] || die "Nothing was changed."
   systemctl disable --now syllabrary syllabrary-sync.timer syllabrary-backup.timer syllabrary-health.timer 2>/dev/null || true
-  rm -f "$UNIT" "$SYNC_UNIT" "$SYNC_TIMER" "$BACKUP_UNIT" "$BACKUP_TIMER" "$HEALTH_UNIT" "$HEALTH_TIMER" "$MANAGE_BIN" /etc/nginx/sites-enabled/syllabrary "$NGINX_SITE"
+  rm -f "$UNIT" "$SYNC_UNIT" "$SYNC_TIMER" "$BACKUP_UNIT" "$BACKUP_TIMER" "$HEALTH_UNIT" "$HEALTH_TIMER" "$VERIFY_UNIT" "$VERIFY_TIMER" "$MANAGE_BIN" /etc/nginx/sites-enabled/syllabrary "$NGINX_SITE"
   systemctl daemon-reload; systemctl reload nginx 2>/dev/null || true
   say "Removed the service. Still on this server, for you to keep or delete:"
   say "  the folder $APP_DIR (with .env and backups)"
@@ -694,7 +946,10 @@ case "$CMD" in
   smoke-test) shift; cmd_smoke_test "$@" ;;
   status) cmd_status ;;
   backup) cmd_backup ;;
+  verify-backup) shift; cmd_verify_backup "$@" ;;
   restore) shift; cmd_restore "$@" ;;
+  sso) cmd_sso ;;
+  support-bundle) cmd_support_bundle ;;
   uninstall) cmd_uninstall ;;
-  *) say "Usage: sudo $0 install | update [--to vX.Y.Z] | rollback | smoke-test | status | backup | restore FILE [--with-files] | uninstall"; [ "$CMD" = help ] ;;
+  *) say "Usage: sudo $0 install | update [--to vX.Y.Z] | rollback | smoke-test | status | backup | verify-backup [FILE] | restore FILE [--with-files] | sso | support-bundle | uninstall"; [ "$CMD" = help ] ;;
 esac; exit "$?"  # on the same line, so an update that replaces this file can't run stray lines

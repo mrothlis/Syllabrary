@@ -11,22 +11,25 @@ The summary for IT leaders is in [For IT leaders](for-it-leaders.md).
 2. [Dev, test and production](#dev-test-and-production)
 3. [Refresh the test copy from production](#refresh-the-test-copy-from-production)
 4. [Updating, and going back](#updating-and-going-back)
-5. [The smoke test](#the-smoke-test)
-6. [Keeping it patched](#keeping-it-patched)
-7. [Maintenance calendar](#maintenance-calendar)
-8. [Fewest moving parts, least access](#fewest-moving-parts-least-access)
-9. [When something goes wrong](#when-something-goes-wrong)
+5. [Automatic updates](#automatic-updates)
+6. [The smoke test](#the-smoke-test)
+7. [Keeping it patched](#keeping-it-patched)
+8. [Maintenance calendar](#maintenance-calendar)
+9. [Fewest moving parts, least access](#fewest-moving-parts-least-access)
+10. [When something goes wrong](#when-something-goes-wrong)
 
 ## The short version
 
 On the recommended install (Linux with Docker, [the Docker guide](install/linux-docker.md)):
 
-| Once | Every week (automatic) | Each term (about an hour) |
+| Once | Every week (automatic) | When an email says so |
 |---|---|---|
-| `sudo ./syllabrary.sh schedule-jobs`, answer yes to weekly patches | Security patches for the image install themselves on Sunday, back up first, and undo themselves if the site stops working. Ubuntu patches the server itself every day. | Update the test copy, check it, then update production: `sudo ./syllabrary.sh update`. It backs up, updates, checks and rolls back by itself if anything fails. |
+| `sudo ./syllabrary.sh setup` (or `schedule-jobs` on an existing server), keeping the suggested **automatic updates: all** | Security patches, fix releases and feature releases install themselves on Sunday: each backs up first, runs the smoke test, undoes itself if the site stops working, and emails administrators. Ubuntu patches the server itself every day. | A release the Sunday job left for a person (a new major version, or steps to do by hand): do the steps, then `sudo ./syllabrary.sh update`. With a test copy, update it first. |
 
 Everything else (backups, health checks, the schedule sync) runs on its own
-and emails administrators only when something needs a person.
+and emails administrators only when something needs a person. The admin home
+page shows a one-line **Site health** summary, and **Site check** has the
+details, including the last update.
 
 ## Dev, test and production
 
@@ -138,6 +141,48 @@ Database changes in Syllabrary only ever move forward, which is why going
 back always restores the backup made before the update instead of trying to
 undo the change in place.
 
+## Automatic updates
+
+On Linux with Docker, `schedule-jobs` (and `setup`) runs
+`sudo ./syllabrary.sh update --auto` every Sunday at 3:30 AM. What it
+installs is `AUTO_UPDATES` in `.env`:
+
+| `AUTO_UPDATES` | Installs |
+|---|---|
+| `all` (suggested) | Security patches; fix releases at once; feature releases of the same major version once they have been out `AUTO_UPDATE_WAIT_DAYS` days (7), so problems other colleges find are fixed first |
+| `fixes` | Security patches and fix releases (`1.2.0` to `1.2.1`, same pre-release label) |
+| `security` (what servers set up before this existed do) | Security patches of the version installed; never a new version |
+| `off` | Nothing. The job still checks which release is newest, for the Site check page |
+
+The rules that keep it safe:
+
+- **It never installs a new major version** (`1.x` to `2.0`), whose notes
+  may need changes on your side.
+- **It never installs a release whose notes have an "Upgrading" part**
+  (steps to do by hand), and **never skips past one** to a later release:
+  it stops there and emails administrators what to do. Fix releases have no
+  steps by hand, by the project's [version rules](releases.md#version-numbers).
+- **Every install is the normal `update`**: back up first, smoke test after,
+  and the old version and its data put back by itself if the check fails.
+- **It reports every run** to Syllabrary (`manage.py record_update`): the
+  **Updates** line on Site check shows the last run, the setting and the
+  newest release. Administrators get an email when it installed something,
+  held a release back (once per release), undid a failed update, or failed.
+
+**With a test copy:** set production to `fixes` and the test copy to `all`.
+Feature releases then reach test a week after release (the wait) and you
+install them on production with `sudo ./syllabrary.sh update` once the
+functional owner has had a look. Or set both to `all` and production's
+`AUTO_UPDATE_WAIT_DAYS=14`, so test always gets a release a week before
+production.
+
+**Other install paths** don't have automatic version updates yet. Linux
+without Docker and Windows get their operating system and Python patches
+from the system's own updates; install new versions each term with the
+update command for your path ([Updating, and going back](#updating-and-going-back)).
+On Azure, the [one-click template](install/azure.md) adds a weekly job that
+restarts Syllabrary on the newest build of its version.
+
 ## The smoke test
 
 ```sh
@@ -165,7 +210,7 @@ Each layer, who patches it, and how:
 | Python, OS packages inside the image | The project's weekly rebuild; installed by `update --patches-only` (Sundays with `schedule-jobs`) | Python from the OS: patched with the OS | Install Python's patch release over the old one (every two months or so), then rerun the installer | Weekly rebuild (Container Apps, ECS), or redeploy from source (Cloud Run) |
 | PostgreSQL | `update` and `update --patches-only` pull the newest 17.x image | Patched with the OS | Your database team | The managed database service patches itself |
 | Django and Python packages | Come with each Syllabrary release (maintainers merge Dependabot's updates and release) | Same: installed by `update` | Same: installed by the installer | Same |
-| Syllabrary itself | `update` (each term, or when an advisory says so) | `update` | Installer | Redeploy |
+| Syllabrary itself | Automatic with `AUTO_UPDATES=all` or `fixes`; otherwise `update` (each term, or when an advisory says so) | `update` | Installer | Redeploy |
 
 **Stay informed with one click.** On the repository's GitHub page, **Watch**,
 **Custom**, tick **Releases** and **Security alerts**. That is the only
@@ -176,13 +221,14 @@ subscription needed: security fixes come as releases with an advisory.
 | When | What | Who | Effort |
 |---|---|---|---|
 | Hourly (automatic) | Health check; email administrators if a sync or backup failed, the certificate is expiring, a database update is waiting, or the audit trail was altered | The server | None until an email arrives |
-| Nightly (automatic) | Backup, audit clean-up, schedule sync | The server | None |
-| Weekly (automatic) | Image security patches, with backup and automatic rollback; OS security updates daily | The server | None |
-| Monthly | Check the backups are copied off the server; glance at **Site check**; reboot if the OS asks for it | IT staff | 15 to 30 minutes |
-| Each term, between terms | Refresh test from production, install the newest release on test, check it, install it on production | IT staff, with the functional owner checking test | 1 to 2 hours |
+| Nightly (automatic) | Backup (copied offsite when `BACKUP_OFFSITE_DEST` names a place), audit clean-up, schedule sync | The server | None |
+| Weekly (automatic) | Updates as `AUTO_UPDATES` allows (security patches, fix and feature releases), with backup, automatic rollback and an email; OS security updates daily | The server | None until an email arrives |
+| Monthly (automatic) | Restore the newest backup into a scratch database and check it (`verify-backup`); email on failure | The server | None until an email arrives |
+| Monthly | Glance at **Site check** (it watches the offsite copies and the restore test); reboot if the OS asks for it | IT staff | 15 to 30 minutes |
+| Each term, between terms | Refresh test from production; if automatic updates don't install releases, install the newest release on test, check it, install it on production | IT staff, with the functional owner checking test | 30 minutes (automatic updates on) to 2 hours |
 | Each term, before classes | **Start a new term** checklist: new term codes, template and policy text, chairs, faculty reminder | Functional owner (registrar or academic affairs) | 1 to 3 hours, not IT |
-| Each year | Test a full restore on the test server; review who is an administrator; renew the certificate if it doesn't renew itself; check the supported-versions table | IT staff and functional owner | 2 to 3 hours |
-| When an advisory arrives | Install the fixed release (test first if time allows) | IT staff | 30 minutes |
+| Each year | Review who is an administrator; renew the certificate if it doesn't renew itself; check the supported-versions table (restore tests run monthly by themselves) | IT staff and functional owner | 1 to 2 hours |
+| When an advisory arrives | With automatic updates at `fixes` or `all`, the fix release installs itself the next Sunday; to install it sooner, `sudo ./syllabrary.sh update` (test first if time allows) | IT staff | None to 30 minutes |
 
 ## Fewest moving parts, least access
 

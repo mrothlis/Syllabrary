@@ -1,0 +1,23 @@
+Area,Answer for a self-hosted Syllabrary,Who answers,Where it is documented
+Hosting model,Open-source software the institution installs and runs on its own server or cloud account. No vendor hosts it or can reach its data.,Project,docs/security.md (Privacy and data protection); docs/for-it-leaders.md
+Data stored,"Course schedule data, syllabi and their versions, instructor names, emails and SIS IDs, optional faculty CVs. No student records, grades or enrollments.",Project,docs/security.md (What Syllabrary stores)
+Data classification,"[Your classification, usually internal or public for published syllabi; confidential for instructor emails if your policy says so]",Institution,docs/security.md (What Syllabrary stores)
+Encryption in transit,"HTTPS only, with HSTS and Secure, HttpOnly cookies; database connections can require TLS.",Project,docs/security.md (Sign-in and sessions)
+Encryption at rest,Data lives in the institution's database: use its disk or database encryption. Backups made by the helper scripts are encrypted with AES-256.,Shared,docs/security.md (Backups)
+Authentication,"Single sign-on (SAML 2.0 or OpenID Connect) through the institution's identity provider, or local username and password with throttled sign-in.",Project,docs/single-sign-on.md; docs/security.md (Sign-in and sessions)
+Multi-factor authentication,"Built-in authenticator-app codes (RFC 6238) after a password sign-in, required for administrators by default (TWO_FACTOR_REQUIRED). Single sign-on uses the identity provider's MFA.",Shared,docs/security.md (Multi-factor authentication)
+Authorization and roles,Faculty edit only their own sections; chairs and assistants by explicit grant; administrators by superuser or an identity-provider group.,Project,docs/access.md
+Logging and audit,"Hash-chained audit trail of sign-ins, changes and exports, verified daily; logs can be JSON for a SIEM.",Project,docs/security.md (Logs and the audit trail)
+Vulnerability management,"Dependabot updates, pip-audit and an image scan on every change; release images rebuilt weekly with OS fixes; private vulnerability reporting.",Project,SECURITY.md; docs/releases.md
+Patching of the installation,Automatic weekly updates with backup and rollback on Linux with Docker (AUTO_UPDATES); the server OS patches itself (unattended-upgrades).,Institution,docs/operations.md (Automatic updates; Keeping it patched)
+Software bill of materials,"Two SBOMs attached to every release (SPDX for the image, CycloneDX for Python packages).",Project,docs/releases.md
+Release integrity,Release images signed with Sigstore cosign (keyless) with a build provenance attestation; dependencies pinned with checksums.,Project,docs/releases.md (Check an image before you run it)
+Penetration test,"No independent penetration test of Syllabrary has been published. [Your own test of your installation, if done]",Institution,docs/security.md (Appendix)
+Incident response,"Software vulnerabilities: the project's security policy. Incidents on the installation: the institution's own plan, using the audit trail.",Shared,SECURITY.md; docs/operations.md (When something goes wrong)
+Backups and recovery (RPO/RTO),Nightly encrypted backups (RPO about one day). [Recovery time measured in your last restore test],Institution,docs/it-kit/restore-test.md; docs/install/linux-docker.md (Part 15)
+Change management,Every change to the software goes through a reviewed pull request with CI; installation changes follow the institution's process.,Shared,CONTRIBUTING.md; docs/it-kit/change-request.md
+Accessibility,Built to WCAG 2.1 AA with automated checks on every change; draft conformance report available.,Project,docs/accessibility.md
+"Privacy law (FERPA, GDPR and similar)",Holds no student education records; instructor data only.,Project,docs/security.md (Privacy and data protection)
+Data retention and disposal,"[Your records retention schedule]. Tools: AUDIT_RETENTION_DAYS, deleting drafts, accounts and CVs.",Institution,docs/security.md (What Syllabrary stores)
+Third parties and subcontractors,None: the software sends no data to the project or anyone else.,Project,"docs/operations.md (Fewest moving parts, least access)"
+"Vendor contracts, insurance, financial stability","Not applicable: MIT-licensed open source with no vendor. [Your institution's review for open-source software, if required]",Institution,LICENSE; GOVERNANCE.md

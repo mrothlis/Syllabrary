@@ -17,6 +17,7 @@ dependencies = [
   "gunicorn>=23",
   "psycopg[binary]>=3.2",
   "django-allauth[socialaccount,saml]>=65.13,<66",
+  "segno>=1.6",
 ]
 
 [project.urls]

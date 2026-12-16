@@ -157,6 +157,14 @@ sudo nano /opt/syllabrary/.env
 sudo systemctl restart syllabrary
 ```
 
+For [single sign-on](../single-sign-on.md) with Microsoft Entra ID or
+another OpenID Connect provider, a guided command asks the few questions,
+writes the settings and restarts for you:
+
+```sh
+sudo deploy/linux/syllabrary-service.sh sso
+```
+
 ## 6. Nightly schedule sync
 
 The installer adds a nightly sync (2:15 AM, server time) but leaves it off.
@@ -220,8 +228,28 @@ see their backups, so either ask them to run
 `BACKUP_MAX_AGE_HOURS=0` to `.env` so the health check doesn't expect any
 ([Backups Syllabrary can see](../site-health.md#backups-syllabrary-can-see)).
 
-Ask IT to copy `/opt/syllabrary/backups` off the server with its regular
-backups. To restore one (this replaces the current data, after making a
+**Copy backups off this server.** Losing the server must not lose the
+backups. Set `BACKUP_OFFSITE_DEST` in `.env` to a mounted folder (another
+disk, an SMB/NFS share) or an [rclone](https://rclone.org) remote for cloud
+storage, and every backup copies itself there as it is made; the Site check
+page and health alerts say when a copy fails. Or ask IT to include
+`/opt/syllabrary/backups` in the server's regular backups.
+
+**Prove the backups restore.** On an install whose database is the local
+PostgreSQL, a monthly timer restores the newest backup into a scratch
+database and checks it (the real database is never touched); a failed test
+is emailed. Run it by hand any time:
+
+```sh
+sudo deploy/linux/syllabrary-service.sh verify-backup
+```
+
+(On installs made before this feature, one `sudo deploy/linux/syllabrary-service.sh update`
+sets up the timer. A database run elsewhere is restore-tested with its own
+team's tools; they can run `sudo syllabrary-manage record_backup --verified`
+afterwards so the Site check page knows.)
+
+To restore a backup for real (this replaces the current data, after making a
 safety backup):
 
 ```sh
@@ -431,6 +459,7 @@ To go back further than the last update, do it by hand:
 | `nginx: [emerg] ... Address already in use` | Another web server (often Apache) uses port 80: `sudo systemctl disable --now apache2`, then `sudo systemctl restart nginx`. |
 | `healthz` says `database unavailable` | See [Checking the connection](databases.md#checking-the-connection). |
 | Signing in, sync and disk problems | The same as [the Docker guide's troubleshooting](linux-docker.md#signing-in), using `sudo syllabrary-manage` for commands. |
+| Asking for help | `sudo deploy/linux/syllabrary-service.sh support-bundle` collects versions, service state, recent logs and health results, with every secret removed, into one file to attach to a [GitHub issue](https://github.com/mrothlis/syllabrary/issues). Logs can still mention names, so look inside first. |
 
 ## 10. Removing it
 

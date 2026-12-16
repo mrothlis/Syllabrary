@@ -226,6 +226,90 @@ def test_helper_offers_rollback_and_smoke_test():
         assert needle in text
 
 
+def test_helper_offers_the_safety_net_commands():
+    """verify-backup, offsite copies, the SSO wizard and the support bundle are wired in."""
+    text = (ROOT / "syllabrary.sh").read_text()
+    for needle in (
+        "verify-backup)  cmd_verify_backup",
+        "sso)            cmd_sso",
+        "support-bundle) cmd_support_bundle",
+        'offsite_copy "$file"',
+        "record_backup --offsite",
+        "record_backup --verified",
+        "verify-backup >>",  # the monthly scheduled restore test
+    ):
+        assert needle in text, needle
+
+
+HAVE_BASH = subprocess.run(["bash", "-c", "true"], capture_output=True).returncode == 0
+
+
+@pytest.mark.skipif(not HAVE_BASH, reason="needs bash")
+def test_offsite_copy_copies_prunes_and_survives_a_missing_share(tmp_path):
+    """A backup lands offsite, old offsite copies are pruned, and an unmounted share
+    fails the copy loudly without failing the backup."""
+    functions = subprocess.run(
+        ["sed", "-n", "/^offsite_copy()/,/^}/p", str(ROOT / "syllabrary.sh")],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert "BACKUP_OFFSITE_DEST" in functions
+    local = tmp_path / "backups"
+    dest = tmp_path / "offsite"
+    local.mkdir()
+    dest.mkdir()
+    for n in range(3):
+        (dest / f"syllabrary-2026-01-0{n + 1}-000000.tar.gz").write_bytes(b"old")
+    new = local / "syllabrary-2026-02-01-000000.tar.gz"
+    new.write_bytes(b"backup bytes")
+
+    def run(dest_path):
+        # Relative paths, because an absolute Windows path (C:/...) has a colon
+        # and would read as an rclone remote on a developer machine.
+        program = (
+            "set -euo pipefail\nsay() { printf '%s\\n' \"$*\"; }\napp_running() { return 1; }\n"
+            f"BACKUP_KEEP=3\nBACKUP_OFFSITE_DEST='{dest_path}'\n"
+            + functions
+            + "\noffsite_copy 'backups/"
+            + new.name
+            + "'"
+        )
+        return subprocess.run(["bash", "-c", program], capture_output=True, text=True, cwd=tmp_path)
+
+    done = run("offsite")
+    assert done.returncode == 0 and "Offsite copy saved" in done.stdout
+    kept = sorted(f.name for f in dest.iterdir())
+    # The newest BACKUP_KEEP files stay: the new copy and the two newest old ones.
+    assert new.name in kept and len(kept) == 3
+
+    gone = run("not-mounted")
+    assert gone.returncode == 0  # the backup itself must not fail
+    assert "offsite copy failed" in gone.stdout and "mounted" in gone.stdout
+
+
+def test_support_bundle_redaction_hides_every_secret():
+    """The sed program the support bundle uses leaves no secret value readable."""
+    text = (ROOT / "syllabrary.sh").read_text()
+    match = re.search(r"sed -E '([^']+)' \"\$ENV_FILE\" > \"\$work/settings-redacted.env\"", text)
+    assert match, "the support bundle no longer redacts .env the expected way"
+    sample = (
+        "SITE_ADDRESS=syllabus.example.edu\n"
+        "DJANGO_SECRET_KEY=abc123\n"
+        "POSTGRES_PASSWORD=hunter2\n"
+        "EMAIL_HOST_PASSWORD=relay-pass\n"
+        "SSO_OIDC_CLIENT_SECRET=entra-secret\n"
+        "BACKUP_PASSPHRASE_FILE=/root/pass\n"
+        "LMS_SIGNING_KEY=pem-stuff\n"
+        "AUTO_UPDATES=all\n"
+    )
+    out = subprocess.run(["sed", "-E", match.group(1)], input=sample, capture_output=True, text=True, check=True).stdout
+    assert "SITE_ADDRESS=syllabus.example.edu" in out and "AUTO_UPDATES=all" in out
+    for secret in ("abc123", "hunter2", "relay-pass", "entra-secret", "pem-stuff"):
+        assert secret not in out
+    assert out.count("[hidden]") >= 5
+
+
 def test_compose_runs_the_app_read_only_with_the_chosen_image():
     text = (ROOT / "docker-compose.yml").read_text()
     assert "read_only: true" in text

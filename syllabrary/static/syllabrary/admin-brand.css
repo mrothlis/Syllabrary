@@ -9,3 +9,10 @@ input[type="color"] { width: 4.5rem; height: 2.5rem; padding: 2px; vertical-alig
 .contrast-sample { display: inline-block; color: #fff; padding: .35rem .75rem; border-radius: 6px; font-weight: 600; }
 #site-name a, #site-name a:link, #site-name a:visited { color: #fff; }
 #header { background: var(--syllabrary-brand, var(--header-bg)); }
+/* Site health line on the admin home page (templates/admin/index.html). Text keeps the
+   admin's own color, so it reads in light and dark themes; the colored edge carries status. */
+.admin-health { border: 1px solid var(--hairline-color); border-left: 6px solid; border-radius: 6px; padding: .6rem .9rem; margin: 0 0 1.25rem; max-width: 60rem; }
+.admin-health p { margin: 0; font-size: .95rem; }
+.admin-health-ok { border-left-color: #1e7e34; }
+.admin-health-warn { border-left-color: #b26a00; }
+.admin-health-fail { border-left-color: #b3261e; }

@@ -41,6 +41,7 @@ GROUPS = [
             ("auth", "User", None),
             ("auth", "Group", None),
             ("syllabrary", "AccessGrant", None),
+            ("syllabrary", "TwoFactorDevice", "Two-factor sign-in"),
             ("socialaccount", "SocialAccount", "Single sign-on links"),
         ],
     ),

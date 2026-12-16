@@ -679,3 +679,13 @@ a.map-chip-target:hover { text-decoration: underline; }
 .map-targets { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem; }
 .map-how { font-weight: 650; }
 .map-arrow { color: var(--muted); font-size: 1.1rem; }
+
+/* Two-factor sign-in pages (templates/registration/two_factor_*.html). The QR code keeps
+   a white background in dark mode too, so phone cameras can read it. */
+.two-factor-setup .steps { padding-left: 1.25rem; }
+.two-factor-setup .steps > li { margin-bottom: 1.25rem; }
+.qr { display: inline-block; background: #fff; padding: .25rem; border-radius: 6px; line-height: 0; }
+.qr svg { width: 200px; height: auto; }
+.setup-key code { font-size: 1.05rem; letter-spacing: .04em; word-break: break-word; }
+.recovery-codes { columns: 2; list-style: none; padding: 0; margin: 1rem 0; }
+.recovery-codes li { margin: .25rem 0; font-size: 1.05rem; }

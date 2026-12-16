@@ -1,0 +1,560 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "Syllabrary on Azure Container Apps with Azure Database for PostgreSQL: no server to run. Azure backs up the database daily; scheduled jobs run the hourly health check, the nightly audit clean-up, the nightly schedule sync (once turned on) and the weekly security-patch refresh. See docs/install/azure.md.",
+    "source": "https://github.com/mrothlis/Syllabrary/tree/main/deploy/azure"
+  },
+  "parameters": {
+    "namePrefix": {
+      "type": "string",
+      "defaultValue": "syllabrary",
+      "minLength": 3,
+      "maxLength": 20,
+      "metadata": {
+        "description": "Start of every resource name: lowercase letters, digits and hyphens. The site's address starts with it."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "The Azure region. Defaults to the resource group's."
+      }
+    },
+    "timeZone": {
+      "type": "string",
+      "defaultValue": "America/New_York",
+      "metadata": {
+        "description": "Your institution's time zone, such as America/Chicago or Europe/London."
+      }
+    },
+    "adminUsername": {
+      "type": "string",
+      "defaultValue": "itadmin",
+      "metadata": {
+        "description": "The first administrator login for Syllabrary."
+      }
+    },
+    "adminEmail": {
+      "type": "string",
+      "metadata": {
+        "description": "That administrator's email. Health alerts and update notes go here."
+      }
+    },
+    "adminPassword": {
+      "type": "securestring",
+      "minLength": 12,
+      "metadata": {
+        "description": "That administrator's password: at least 12 characters. You'll also set up a code from an authenticator app at first sign-in."
+      }
+    },
+    "syllabraryVersion": {
+      "type": "string",
+      "defaultValue": "0.9.1-alpha",
+      "metadata": {
+        "description": "The Syllabrary release to run (see the Releases page on GitHub)."
+      }
+    },
+    "weeklySecurityPatches": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Every Sunday, restart Syllabrary on the newest build of its version (operating system and security fixes). Needs permission to create a role assignment (Owner or User Access Administrator); turn off if you only have Contributor."
+      }
+    },
+    "nightlyScheduleSync": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Load the course schedule from your SIS every night. Turn on once the schedule settings are added (docs/install/set-up.md)."
+      }
+    },
+    "emailHost": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional: your mail relay (port 587 with a login; cloud platforms block port 25). Leave empty to set up email later."
+      }
+    },
+    "emailPort": {
+      "type": "int",
+      "defaultValue": 587
+    },
+    "emailUser": {
+      "type": "string",
+      "defaultValue": ""
+    },
+    "emailPassword": {
+      "type": "securestring",
+      "defaultValue": ""
+    },
+    "fromEmail": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional: the address emails come from, such as syllabus-noreply@example.edu."
+      }
+    },
+    "databaseSku": {
+      "type": "string",
+      "defaultValue": "Standard_B1ms",
+      "metadata": {
+        "description": "Database size. Standard_B1ms (1 vCore, 2 GiB, burstable) is plenty for most colleges."
+      }
+    },
+    "databasePassword": {
+      "type": "securestring",
+      "defaultValue": "[concat('Db', replace(newGuid(), '-', ''))]",
+      "metadata": {
+        "description": "Made up for you. Leave as it is."
+      }
+    },
+    "secretKey": {
+      "type": "securestring",
+      "defaultValue": "[concat(replace(newGuid(), '-', ''), replace(newGuid(), '-', ''))]",
+      "metadata": {
+        "description": "Made up for you. Leave as it is."
+      }
+    }
+  },
+  "variables": {
+    "suffix": "[uniqueString(resourceGroup().id, parameters('namePrefix'))]",
+    "appName": "[toLower(parameters('namePrefix'))]",
+    "envName": "[concat(toLower(parameters('namePrefix')), '-env')]",
+    "logName": "[concat(toLower(parameters('namePrefix')), '-logs')]",
+    "dbServer": "[concat(toLower(parameters('namePrefix')), '-db-', variables('suffix'))]",
+    "image": "[concat('ghcr.io/mrothlis/syllabrary:', parameters('syllabraryVersion'))]",
+    "emailOn": "[not(empty(parameters('emailHost')))]",
+    "secrets": [
+      {
+        "name": "django-secret-key",
+        "value": "[parameters('secretKey')]"
+      },
+      {
+        "name": "database-url",
+        "value": "[concat('postgres://syllabrary:', parameters('databasePassword'), '@', variables('dbServer'), '.postgres.database.azure.com:5432/syllabrary?sslmode=require')]"
+      },
+      {
+        "name": "admin-password",
+        "value": "[parameters('adminPassword')]"
+      },
+      {
+        "name": "email-password",
+        "value": "[if(empty(parameters('emailPassword')), 'not-set', parameters('emailPassword'))]"
+      }
+    ],
+    "baseEnv": [
+      {
+        "name": "DJANGO_SECRET_KEY",
+        "secretRef": "django-secret-key"
+      },
+      {
+        "name": "DATABASE_URL",
+        "secretRef": "database-url"
+      },
+      {
+        "name": "TIME_ZONE",
+        "value": "[parameters('timeZone')]"
+      },
+      {
+        "name": "DJANGO_BEHIND_HTTPS_PROXY",
+        "value": "true"
+      },
+      {
+        "name": "DJANGO_SSL_REDIRECT",
+        "value": "true"
+      },
+      {
+        "name": "ALERT_EMAILS",
+        "value": "[parameters('adminEmail')]"
+      },
+      {
+        "name": "BACKUP_MAX_AGE_HOURS",
+        "value": "0"
+      },
+      {
+        "name": "LOG_FORMAT",
+        "value": "json"
+      }
+    ],
+    "emailEnv": [
+      {
+        "name": "EMAIL_HOST",
+        "value": "[parameters('emailHost')]"
+      },
+      {
+        "name": "EMAIL_PORT",
+        "value": "[string(parameters('emailPort'))]"
+      },
+      {
+        "name": "EMAIL_USE_TLS",
+        "value": "[if(equals(parameters('emailPort'), 465), 'false', 'true')]"
+      },
+      {
+        "name": "EMAIL_USE_SSL",
+        "value": "[if(equals(parameters('emailPort'), 465), 'true', 'false')]"
+      },
+      {
+        "name": "EMAIL_HOST_USER",
+        "value": "[parameters('emailUser')]"
+      },
+      {
+        "name": "EMAIL_HOST_PASSWORD",
+        "secretRef": "email-password"
+      },
+      {
+        "name": "DEFAULT_FROM_EMAIL",
+        "value": "[if(empty(parameters('fromEmail')), 'syllabrary@localhost', parameters('fromEmail'))]"
+      }
+    ],
+    "commonEnv": "[concat(variables('baseEnv'), if(variables('emailOn'), variables('emailEnv'), json('[]')))]",
+    "jobEnv": "[concat(variables('commonEnv'), createArray(createObject('name', 'RUN_MIGRATIONS', 'value', 'false'), createObject('name', 'DJANGO_ALLOWED_HOSTS', 'value', 'localhost')))]",
+    "contributorRole": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b24988ac-6180-42a0-ab88-20f7382dd24c')]",
+    "patchScript": "[concat('set -e; az login --identity --output none; az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors; az containerapp update --name ', variables('appName'), ' --resource-group ', resourceGroup().name, ' --image ', variables('image'), ' --revision-suffix p$(date +%Y%m%d%H%M) --output none; echo Restarted on the newest build of ', variables('image'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces",
+      "apiVersion": "2022-10-01",
+      "name": "[variables('logName')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "sku": {
+          "name": "PerGB2018"
+        },
+        "retentionInDays": 90
+      }
+    },
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers",
+      "apiVersion": "2022-12-01",
+      "name": "[variables('dbServer')]",
+      "location": "[parameters('location')]",
+      "sku": {
+        "name": "[parameters('databaseSku')]",
+        "tier": "Burstable"
+      },
+      "properties": {
+        "version": "16",
+        "administratorLogin": "syllabrary",
+        "administratorLoginPassword": "[parameters('databasePassword')]",
+        "storage": {
+          "storageSizeGB": 32
+        },
+        "backup": {
+          "backupRetentionDays": 35,
+          "geoRedundantBackup": "Disabled"
+        },
+        "highAvailability": {
+          "mode": "Disabled"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers/firewallRules",
+      "apiVersion": "2022-12-01",
+      "name": "[concat(variables('dbServer'), '/AllowAzureServices')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', variables('dbServer'))]"
+      ],
+      "properties": {
+        "startIpAddress": "0.0.0.0",
+        "endIpAddress": "0.0.0.0"
+      }
+    },
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers/databases",
+      "apiVersion": "2022-12-01",
+      "name": "[concat(variables('dbServer'), '/syllabrary')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', variables('dbServer'))]",
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers/firewallRules', variables('dbServer'), 'AllowAzureServices')]"
+      ],
+      "properties": {
+        "charset": "UTF8",
+        "collation": "en_US.utf8"
+      }
+    },
+    {
+      "type": "Microsoft.App/managedEnvironments",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('envName')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('logName'))]"
+      ],
+      "properties": {
+        "appLogsConfiguration": {
+          "destination": "log-analytics",
+          "logAnalyticsConfiguration": {
+            "customerId": "[reference(resourceId('Microsoft.OperationalInsights/workspaces', variables('logName')), '2022-10-01').customerId]",
+            "sharedKey": "[listKeys(resourceId('Microsoft.OperationalInsights/workspaces', variables('logName')), '2022-10-01').primarySharedKey]"
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('appName')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.App/managedEnvironments', variables('envName'))]",
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers/databases', variables('dbServer'), 'syllabrary')]"
+      ],
+      "properties": {
+        "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', variables('envName'))]",
+        "configuration": {
+          "activeRevisionsMode": "Single",
+          "ingress": {
+            "external": true,
+            "targetPort": 8000,
+            "transport": "auto",
+            "allowInsecure": false
+          },
+          "secrets": "[variables('secrets')]"
+        },
+        "template": {
+          "containers": [
+            {
+              "name": "app",
+              "image": "[variables('image')]",
+              "env": "[concat(variables('commonEnv'), createArray(createObject('name', 'DJANGO_ALLOWED_HOSTS', 'value', concat(variables('appName'), '.', reference(resourceId('Microsoft.App/managedEnvironments', variables('envName')), '2024-03-01').defaultDomain)), createObject('name', 'DJANGO_CSRF_TRUSTED_ORIGINS', 'value', concat('https://', variables('appName'), '.', reference(resourceId('Microsoft.App/managedEnvironments', variables('envName')), '2024-03-01').defaultDomain)), createObject('name', 'SYLLABRARY_SITE_URL', 'value', concat('https://', variables('appName'), '.', reference(resourceId('Microsoft.App/managedEnvironments', variables('envName')), '2024-03-01').defaultDomain)), createObject('name', 'DJANGO_SUPERUSER_USERNAME', 'value', parameters('adminUsername')), createObject('name', 'DJANGO_SUPERUSER_EMAIL', 'value', parameters('adminEmail')), createObject('name', 'DJANGO_SUPERUSER_PASSWORD', 'secretRef', 'admin-password')))]",
+              "resources": {
+                "cpu": "[json('1.0')]",
+                "memory": "2Gi"
+              },
+              "probes": [
+                {
+                  "type": "Liveness",
+                  "httpGet": {
+                    "path": "/healthz",
+                    "port": 8000
+                  },
+                  "initialDelaySeconds": 20,
+                  "periodSeconds": 30
+                },
+                {
+                  "type": "Readiness",
+                  "httpGet": {
+                    "path": "/healthz",
+                    "port": 8000
+                  },
+                  "initialDelaySeconds": 10,
+                  "periodSeconds": 10
+                }
+              ]
+            }
+          ],
+          "scale": {
+            "minReplicas": 1,
+            "maxReplicas": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.App/jobs",
+      "apiVersion": "2024-03-01",
+      "name": "[concat(variables('appName'), '-health')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.App/managedEnvironments', variables('envName'))]",
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers/databases', variables('dbServer'), 'syllabrary')]"
+      ],
+      "properties": {
+        "environmentId": "[resourceId('Microsoft.App/managedEnvironments', variables('envName'))]",
+        "configuration": {
+          "triggerType": "Schedule",
+          "replicaTimeout": 900,
+          "replicaRetryLimit": 0,
+          "scheduleTriggerConfig": {
+            "cronExpression": "5 * * * *",
+            "parallelism": 1,
+            "replicaCompletionCount": 1
+          },
+          "secrets": "[variables('secrets')]"
+        },
+        "template": {
+          "containers": [
+            {
+              "name": "health",
+              "image": "[variables('image')]",
+              "args": [
+                "python",
+                "manage.py",
+                "check_health"
+              ],
+              "env": "[concat(variables('jobEnv'), createArray(createObject('name', 'SYLLABRARY_SITE_URL', 'value', concat('https://', variables('appName'), '.', reference(resourceId('Microsoft.App/managedEnvironments', variables('envName')), '2024-03-01').defaultDomain))))]",
+              "resources": {
+                "cpu": "[json('0.5')]",
+                "memory": "1Gi"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "Microsoft.App/jobs",
+      "apiVersion": "2024-03-01",
+      "name": "[concat(variables('appName'), '-audit-cleanup')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.App/managedEnvironments', variables('envName'))]",
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers/databases', variables('dbServer'), 'syllabrary')]"
+      ],
+      "properties": {
+        "environmentId": "[resourceId('Microsoft.App/managedEnvironments', variables('envName'))]",
+        "configuration": {
+          "triggerType": "Schedule",
+          "replicaTimeout": 1800,
+          "replicaRetryLimit": 0,
+          "scheduleTriggerConfig": {
+            "cronExpression": "50 6 * * *",
+            "parallelism": 1,
+            "replicaCompletionCount": 1
+          },
+          "secrets": "[variables('secrets')]"
+        },
+        "template": {
+          "containers": [
+            {
+              "name": "audit-cleanup",
+              "image": "[variables('image')]",
+              "args": [
+                "python",
+                "manage.py",
+                "prune_audit_log"
+              ],
+              "env": "[concat(variables('jobEnv'), createArray(createObject('name', 'SYLLABRARY_SITE_URL', 'value', concat('https://', variables('appName'), '.', reference(resourceId('Microsoft.App/managedEnvironments', variables('envName')), '2024-03-01').defaultDomain))))]",
+              "resources": {
+                "cpu": "[json('0.5')]",
+                "memory": "1Gi"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "Microsoft.App/jobs",
+      "apiVersion": "2024-03-01",
+      "name": "[concat(variables('appName'), '-sync')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.App/managedEnvironments', variables('envName'))]",
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers/databases', variables('dbServer'), 'syllabrary')]"
+      ],
+      "properties": {
+        "environmentId": "[resourceId('Microsoft.App/managedEnvironments', variables('envName'))]",
+        "configuration": {
+          "triggerType": "Schedule",
+          "replicaTimeout": 7200,
+          "replicaRetryLimit": 0,
+          "scheduleTriggerConfig": {
+            "cronExpression": "15 7 * * *",
+            "parallelism": 1,
+            "replicaCompletionCount": 1
+          },
+          "secrets": "[variables('secrets')]"
+        },
+        "template": {
+          "containers": [
+            {
+              "name": "sync",
+              "image": "[variables('image')]",
+              "args": [
+                "python",
+                "manage.py",
+                "sync_sis"
+              ],
+              "env": "[concat(variables('jobEnv'), createArray(createObject('name', 'SYLLABRARY_SITE_URL', 'value', concat('https://', variables('appName'), '.', reference(resourceId('Microsoft.App/managedEnvironments', variables('envName')), '2024-03-01').defaultDomain))))]",
+              "resources": {
+                "cpu": "[json('0.5')]",
+                "memory": "1Gi"
+              }
+            }
+          ]
+        }
+      },
+      "condition": "[parameters('nightlyScheduleSync')]"
+    },
+    {
+      "condition": "[parameters('weeklySecurityPatches')]",
+      "type": "Microsoft.App/jobs",
+      "apiVersion": "2024-03-01",
+      "name": "[concat(variables('appName'), '-patches')]",
+      "location": "[parameters('location')]",
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.App/containerApps', variables('appName'))]"
+      ],
+      "properties": {
+        "environmentId": "[resourceId('Microsoft.App/managedEnvironments', variables('envName'))]",
+        "configuration": {
+          "triggerType": "Schedule",
+          "replicaTimeout": 1800,
+          "replicaRetryLimit": 1,
+          "scheduleTriggerConfig": {
+            "cronExpression": "30 8 * * 0",
+            "parallelism": 1,
+            "replicaCompletionCount": 1
+          }
+        },
+        "template": {
+          "containers": [
+            {
+              "name": "patches",
+              "image": "mcr.microsoft.com/azure-cli:latest",
+              "command": [
+                "/bin/bash",
+                "-c"
+              ],
+              "args": [
+                "[variables('patchScript')]"
+              ],
+              "resources": {
+                "cpu": "[json('0.5')]",
+                "memory": "1Gi"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "condition": "[parameters('weeklySecurityPatches')]",
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[concat('Microsoft.App/containerApps/', variables('appName'))]",
+      "name": "[guid(resourceGroup().id, variables('appName'), 'weekly-patches')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.App/jobs', concat(variables('appName'), '-patches'))]"
+      ],
+      "properties": {
+        "roleDefinitionId": "[variables('contributorRole')]",
+        "principalId": "[reference(resourceId('Microsoft.App/jobs', concat(variables('appName'), '-patches')), '2024-03-01', 'full').identity.principalId]",
+        "principalType": "ServicePrincipal",
+        "description": "Lets the weekly patch job restart Syllabrary on the newest build of its version."
+      }
+    }
+  ],
+  "outputs": {
+    "siteUrl": {
+      "type": "string",
+      "value": "[concat('https://', variables('appName'), '.', reference(resourceId('Microsoft.App/managedEnvironments', variables('envName')), '2024-03-01').defaultDomain)]"
+    },
+    "adminUrl": {
+      "type": "string",
+      "value": "[concat(concat('https://', variables('appName'), '.', reference(resourceId('Microsoft.App/managedEnvironments', variables('envName')), '2024-03-01').defaultDomain), '/admin/')]"
+    },
+    "databaseServer": {
+      "type": "string",
+      "value": "[variables('dbServer')]"
+    }
+  }
+}

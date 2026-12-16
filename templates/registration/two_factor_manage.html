@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Two-factor sign-in{% endblock %}
+{% block content %}
+<div class="card auth">
+<h1>Two-factor sign-in</h1>
+{% if device %}
+  <p><strong>On.</strong> Set up {{ device.confirmed|date:"F j, Y" }}{% if device.last_used %}; last used {{ device.last_used|date:"F j, Y" }}{% endif %}. {{ device.recovery_codes_left }} recovery code{{ device.recovery_codes_left|pluralize }} left.</p>
+  {% include "registration/_code_error.html" %}
+  <form method="post" class="stack">{% csrf_token %}
+    <div class="field">
+      <label for="id_code">Code from your app (needed for any change)</label>
+      <input type="text" name="code" id="id_code" inputmode="numeric" autocomplete="one-time-code" required{% if error %} aria-invalid="true"{% endif %}>
+    </div>
+    <button type="submit" name="action" value="codes" class="button secondary">Make new recovery codes</button>
+    <button type="submit" name="action" value="new-phone" class="button secondary">Move to a new phone or app</button>
+    {% if not policy_requires %}<button type="submit" name="action" value="off" class="button secondary">Turn off two-factor sign-in</button>{% endif %}
+  </form>
+  {% if policy_requires %}<p class="hint">Your site requires two-factor sign-in for your account, so it can't be turned off.</p>{% endif %}
+{% else %}
+  <p><strong>Off.</strong> With it on, signing in with your password also needs a six-digit code from an app on your phone, so a stolen password isn't enough.</p>
+  <p><a class="button" href="{% url 'two_factor_setup' %}">Set up two-factor sign-in</a></p>
+{% endif %}
+<p class="hint">Signing in with your institution's single sign-on? Then your institution's own sign-in asks for the second step, not this page.</p>
+</div>
+{% endblock %}

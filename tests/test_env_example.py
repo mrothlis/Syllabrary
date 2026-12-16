@@ -26,7 +26,7 @@ PY_PATTERNS = [
     r"\benv_(?:bool|list|int)\(\s*\"([A-Z][A-Z0-9_]+)\"",
     # env.get("X"), env["X"], _list(env, "X"), _bool(env, "X") in config/sso.py
     r"\benv(?:\.get\(|\[)\s*\"([A-Z][A-Z0-9_]+)\"",
-    r"\b_(?:list|bool)\(\s*env\s*,\s*\"([A-Z][A-Z0-9_]+)\"",
+    r"\b_(?:list|bool|date)\(\s*env\s*,\s*\"([A-Z][A-Z0-9_]+)\"",
 ]
 # _value_or_file(env, "X") reads X and X_FILE.
 VALUE_OR_FILE = r"\b_value_or_file\(\s*env\s*,\s*\"([A-Z][A-Z0-9_]+)\""

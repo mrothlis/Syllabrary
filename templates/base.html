@@ -69,6 +69,7 @@
                   <summary><span class="visually-hidden">Account menu for </span>{{ user.get_full_name|default:user.get_username }}</summary>
                   <ul class="user-menu-list">
                     {% if user.has_usable_password %}<li><a href="{% url 'password_change' %}"{% if request.resolver_match.url_name == 'password_change' %} aria-current="page"{% endif %}>Change password</a></li>{% endif %}
+                    {% if user.has_usable_password %}<li><a href="{% url 'two_factor_manage' %}"{% if request.resolver_match.url_name == 'two_factor_manage' %} aria-current="page"{% endif %}>Two-factor sign-in</a></li>{% endif %}
                     <li>
                       <form method="post" action="{% url 'logout' %}">{% csrf_token %}
                         <button type="submit" class="nav-button">Sign out</button>

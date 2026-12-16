@@ -24,7 +24,7 @@ from django.urls import reverse
 from django.utils import dateformat, timezone
 
 from . import connection_settings as conf
-from . import mail, release, sync_runs
+from . import mail, release, sync_runs, updates
 from .models import Heartbeat, ScheduleSyncRun, SiteSettings
 
 log = logging.getLogger(__name__)
@@ -36,6 +36,8 @@ HEALTH_CHECK_LATE = timedelta(hours=3)
 # check_health verifies the audit trail once a day; older than this is a warning.
 AUDIT_VERIFY_EVERY = timedelta(hours=20)
 AUDIT_VERIFY_LATE = timedelta(days=3)
+# The update job runs weekly; a little over a week late is worth a look.
+UPDATE_JOB_LATE = timedelta(days=9)
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]", "::1"}
 
 
@@ -247,11 +249,31 @@ def certificate(host: str | None = None, use_cache: bool = True) -> Check:
 def sso() -> Check:
     if settings.SSO_ENABLED:
         extra = " Only superusers can use a password." if settings.LOCAL_LOGIN == "admins-only" else ""
+        expires = settings.SSO_SECRET_EXPIRES
+        if expires is not None:
+            days = (expires - timezone.localdate()).days
+            when = dateformat.format(expires, "N j, Y")
+            if days < 0:
+                text = (
+                    f"The SSO client secret or certificate expired on {when}. Sign-in through your identity "
+                    "provider is probably broken. Register a new one and update the settings "
+                    "(sudo ./syllabrary.sh sso)."
+                )
+                return Check("sso", "Single sign-on", FAIL, text, alert=True)
+            if days <= 30:
+                text = (
+                    f"On ({settings.SSO_PROTOCOL.upper()}).{extra} The SSO client secret or certificate expires "
+                    f"on {when}, in {days} days. Register a new one with your identity team now, before "
+                    "sign-in breaks (sudo ./syllabrary.sh sso)."
+                )
+                return Check("sso", "Single sign-on", WARN, text, alert=True)
+            extra += f" The client secret or certificate expires {when}."
         return Check(
             "sso",
             "Single sign-on",
             OK,
             f"On ({settings.SSO_PROTOCOL.upper()}).{extra}",
+            alert=True,
         )
     return Check(
         "sso",
@@ -461,6 +483,84 @@ def backups() -> Check:
     return Check("backups", title, OK, f"The last backup was {_ago(beat.last)}{detail}.", alert=True)
 
 
+def offsite_backups() -> Check:
+    title = "Offsite backup copies"
+    dest = settings.BACKUP_OFFSITE_DEST
+    beat = Heartbeat.get(Heartbeat.BACKUP_OFFSITE)
+    if not dest and beat is None:
+        return Check(
+            "offsite",
+            title,
+            INFO,
+            "Backups stay on this server, so losing the server loses them too. Set BACKUP_OFFSITE_DEST "
+            "to a mounted folder or rclone remote and each backup is copied there as it is made.",
+        )
+    if beat is None:
+        return Check(
+            "offsite",
+            title,
+            WARN,
+            "BACKUP_OFFSITE_DEST is set, but no offsite copy has been made yet. The next backup makes one.",
+            alert=True,
+        )
+    if not beat.ok:
+        return Check(
+            "offsite",
+            title,
+            FAIL,
+            f"Copying the last backup offsite ({_ago(beat.last)}) failed: {beat.detail}",
+            alert=True,
+        )
+    hours = conf.value("BACKUP_MAX_AGE_HOURS")
+    if hours > 0 and timezone.now() - beat.last > timedelta(hours=hours):
+        return Check(
+            "offsite",
+            title,
+            FAIL,
+            f"The last offsite copy was {_ago(beat.last)}; one is made with every backup. Check the "
+            "scheduled backup and the offsite destination.",
+            alert=True,
+        )
+    detail = f" ({beat.detail})" if beat.detail else ""
+    return Check("offsite", title, OK, f"The last backup was copied offsite {_ago(beat.last)}{detail}.", alert=True)
+
+
+# The restore test runs monthly; past this, someone turned it off or it is stuck.
+RESTORE_TEST_LATE = timedelta(days=40)
+
+
+def restore_test() -> Check:
+    title = "Backup restore test"
+    beat = Heartbeat.get(Heartbeat.BACKUP_VERIFIED)
+    if beat is None:
+        return Check(
+            "restore-test",
+            title,
+            WARN,
+            "No backup has been restore-tested yet, so nobody knows the backups actually work. "
+            "sudo ./syllabrary.sh schedule-jobs sets up a monthly test (verify-backup).",
+        )
+    if not beat.ok:
+        return Check(
+            "restore-test",
+            title,
+            FAIL,
+            f"The last restore test ({_ago(beat.last)}) failed: {beat.detail} Until this is fixed, "
+            "assume the backups cannot be restored.",
+            alert=True,
+        )
+    if timezone.now() - beat.last > RESTORE_TEST_LATE:
+        return Check(
+            "restore-test",
+            title,
+            WARN,
+            f"The last restore test was {_ago(beat.last)}. It should run monthly; check the scheduled task.",
+            alert=True,
+        )
+    detail = f" ({beat.detail})" if beat.detail else ""
+    return Check("restore-test", title, OK, f"A backup was restored and checked {_ago(beat.last)}{detail}.", alert=True)
+
+
 def audit_chain() -> Check:
     title = "Audit trail"
     link = reverse("admin:syllabrary_auditevent_changelist")
@@ -577,6 +677,57 @@ def version() -> Check:
     )
 
 
+def updates_check() -> Check:
+    """What the weekly update job last found and did (syllabrary.sh update --auto)."""
+    title = "Updates"
+    found = updates.last()
+    if found is None:
+        return Check(
+            "updates",
+            title,
+            INFO,
+            f"Syllabrary {release.version()}. No update job has reported in. On Linux with Docker, "
+            "sudo ./syllabrary.sh schedule-jobs turns on weekly automatic updates; other installs are updated "
+            "by hand each term (see the install guide).",
+        )
+    report, beat = found
+    when = _ago(beat.last)
+    mode = updates.MODES.get(report.mode, report.mode or "not set")
+    newest = f" Newest release: {report.newest}." if report.newest else ""
+    if report.result == "failed":
+        # On purpose, this alerts on top of the job's own report email: an update
+        # that failed outright stays a problem, so check_health keeps raising it
+        # (daily while it lasts) until someone fixes or rolls it back.
+        return Check("updates", title, FAIL, f"{when}: {report.sentence()}{newest}", alert=True)
+    if report.result == "rolled-back":
+        # The site is fine (it was put back) and the update report already went out.
+        return Check(
+            "updates",
+            title,
+            WARN,
+            f"{when}: {report.sentence()} Please report it (SUPPORT.md); the next run tries again.{newest}",
+        )
+    if report.result == "held":
+        return Check("updates", title, WARN, f"Last run {when}. {report.sentence()}{newest}")
+    if report.mode and report.mode != "off" and timezone.now() - beat.last > UPDATE_JOB_LATE:
+        return Check(
+            "updates",
+            title,
+            WARN,
+            f"The weekly update job last reported {when}; it should run every Sunday. Check the scheduled "
+            f"jobs (sudo ./syllabrary.sh schedule-jobs).{newest}",
+        )
+    if report.newest and report.current and report.newest != report.current and report.mode in ("off", "security"):
+        return Check(
+            "updates",
+            title,
+            WARN,
+            f"Running {report.current}; {report.newest} is available. Automatic updates: {mode}. "
+            f"Install it with sudo ./syllabrary.sh update (it backs up first and undoes itself if it fails).",
+        )
+    return Check("updates", title, OK, f"Last run {when}: {report.sentence()} Automatic updates: {mode}.{newest}")
+
+
 # --- Putting them together -----------------------------------------------------
 
 
@@ -596,12 +747,15 @@ def run_all(request=None, check_certificate: bool = True) -> list[Check]:
             host = request.get_host().split(":")[0]
         checks.append(certificate(host))
     checks += [
+        updates_check(),
         sso(),
         schedule_sync(),
         departments(),
         email(),
         health_job(),
         backups(),
+        offsite_backups(),
+        restore_test(),
         audit_chain(),
         time_zone(),
         migrations(),
@@ -613,9 +767,39 @@ def run_all(request=None, check_certificate: bool = True) -> list[Check]:
 
 def alert_checks() -> list[Check]:
     """What check_health emails about: the jobs and things that break without anyone touching them."""
-    return [schedule_sync(), backups(), certificate(use_cache=False), audit_chain(), migrations()]
+    return [
+        schedule_sync(),
+        backups(),
+        offsite_backups(),
+        restore_test(),
+        sso(),
+        certificate(use_cache=False),
+        audit_chain(),
+        migrations(),
+        updates_check(),
+    ]
 
 
 def summary(checks: list[Check]) -> dict:
     counts = {s: sum(1 for c in checks if c.status == s) for s in (OK, WARN, FAIL, INFO)}
     return {"checks": checks, "counts": counts, "worst": FAIL if counts[FAIL] else WARN if counts[WARN] else OK}
+
+
+HEADLINE_CACHE_KEY = "sitecheck:headline"
+
+
+def headline(request=None) -> dict:
+    """A one-line health summary for the admin home page, cached for five minutes.
+
+    Leaves out the HTTPS certificate check (it opens a network connection); the
+    Site check page itself runs every check."""
+    found = cache.get(HEADLINE_CACHE_KEY)
+    if found is None:
+        try:
+            found = summary(run_all(request, check_certificate=False))
+            found = {"counts": found["counts"], "worst": found["worst"]}
+        except Exception:  # never let the summary break the admin home page
+            log.exception("site check summary failed")
+            found = {"counts": {}, "worst": WARN}
+        cache.set(HEADLINE_CACHE_KEY, found, 300)
+    return found
