@@ -7,6 +7,19 @@ needs action from whoever runs Syllabrary, so read those notes before upgrading.
 
 ## [Unreleased]
 
+## [0.9.1-alpha] - 2026-12-16
+
+### Upgrading
+
+- On a Docker install, run `./syllabrary.sh update` as usual. Then run
+  `./syllabrary.sh configure` once more (it keeps your answers) to add
+  `SYLLABRARY_ENVIRONMENT` and `SYLLABRARY_IMAGE`, so later updates use the
+  signed published image, and `./syllabrary.sh schedule-jobs` to add the
+  weekly patch update. Without these steps everything keeps working as
+  before: the site counts as production and the image is built on the
+  server.
+- No database changes beyond the usual `migrate` that `update` runs.
+
 ### Added
 
 - `SIS_ADAPTER=sql`: read the class schedule live from two read-only views
@@ -538,5 +551,6 @@ run by hand on SQL Server 2022 and MySQL 8.4).
   Ubuntu 22.04 and Debian 12 as its guide says. CI now also runs the tests on
   Python 3.10.
 
-[Unreleased]: https://github.com/mrothlis/Syllabrary/compare/v0.9.0-alpha...HEAD
+[Unreleased]: https://github.com/mrothlis/Syllabrary/compare/v0.9.1-alpha...HEAD
+[0.9.1-alpha]: https://github.com/mrothlis/Syllabrary/compare/v0.9.0-alpha...v0.9.1-alpha
 [0.9.0-alpha]: https://github.com/mrothlis/Syllabrary/releases/tag/v0.9.0-alpha

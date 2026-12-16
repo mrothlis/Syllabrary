@@ -122,7 +122,7 @@ to any vendor.
 
 ## Project status
 
-**Alpha (v0.9.0-alpha).** This is an early public release: expect rough
+**Alpha (v0.9.1-alpha).** This is an early public release: expect rough
 edges, and expect settings and database changes before 1.0. The faculty editor, public library, compliance
 dashboard, nightly schedule sync (read-only SIS views, Banner 9 class search, or CSV files), LTI 1.3 and single
 sign-on work, and the Linux install paths have been tested end to end on
