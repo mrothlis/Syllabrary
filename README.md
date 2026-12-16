@@ -16,6 +16,7 @@ Free, open-source syllabus authoring and public posting for colleges and univers
 </p>
 
 <p align="center">
+  <a href="docs/install/linux-docker.md#appendix-a-try-it-on-your-own-windows-or-mac-computer"><strong>Try it in 20 minutes</strong></a> ·
   <a href="docs/feature-guide.md"><strong>Feature tour</strong></a> ·
   <a href="docs/INSTALL.md"><strong>Install</strong></a> ·
   <a href="docs/README.md"><strong>Docs</strong></a> ·
@@ -33,6 +34,19 @@ Free, open-source syllabus authoring and public posting for colleges and univers
 
 *Faculty editor · compliance dashboard · a syllabus inside the LMS. All
 screenshots use a fictional institution.*
+
+**Where to start:**
+
+- **Just want to see it?** [Try it on your own Windows or Mac in about
+  20 minutes](docs/install/linux-docker.md#appendix-a-try-it-on-your-own-windows-or-mac-computer),
+  with sample data, nothing involving your IT department. Or skim the
+  [feature tour](docs/feature-guide.md) with screenshots of every page.
+- **Deciding whether to adopt it?** Read
+  [For decision makers](docs/adopting.md): what it solves, what it asks of
+  each office, and a suggested one-department pilot.
+- **Asked to install or evaluate it for IT?** Read
+  [For IT leaders](docs/for-it-leaders.md) (effort, security, risks), then
+  [choose your setup](docs/INSTALL.md).
 
 ## Why Syllabrary
 
