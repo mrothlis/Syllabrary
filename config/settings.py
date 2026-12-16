@@ -100,6 +100,9 @@ MIDDLEWARE = [
     # Lets the audit trail name who made a change (syllabrary/audit.py).
     "syllabrary.audit.AuditContextMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    # After a password sign-in, asks for the code from an authenticator app
+    # (TWO_FACTOR_REQUIRED, syllabrary/two_factor.py).
+    "syllabrary.two_factor.TwoFactorMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -262,6 +265,14 @@ LOGGING = {
 # After LOGIN_MAX_FAILURES failures for one username, or
 # LOGIN_MAX_FAILURES_PER_IP from one network address, sign-in pauses: 1 minute
 # at first, doubling each time up to LOGIN_LOCKOUT_MINUTES. 0 turns a limit off.
+# Two-factor sign-in (a code from an authenticator app) after a username-and-password
+# sign-in: "admins" (staff and superusers; the default), "everyone", or "off" (anyone
+# may still turn it on for their own account). Single sign-on and LMS launches are
+# not asked: require MFA in the identity provider. See docs/security.md.
+TWO_FACTOR_REQUIRED = os.environ.get("TWO_FACTOR_REQUIRED", "admins").strip().lower() or "admins"
+if TWO_FACTOR_REQUIRED not in ("admins", "everyone", "off"):
+    raise RuntimeError("TWO_FACTOR_REQUIRED must be admins, everyone or off.")
+
 LOGIN_MAX_FAILURES = int(os.environ.get("LOGIN_MAX_FAILURES", "10"))
 LOGIN_MAX_FAILURES_PER_IP = int(os.environ.get("LOGIN_MAX_FAILURES_PER_IP", "50"))
 LOGIN_LOCKOUT_MINUTES = int(os.environ.get("LOGIN_LOCKOUT_MINUTES", "15"))

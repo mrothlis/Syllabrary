@@ -83,12 +83,14 @@ Other work is described in the guides but not timed, because it depends on
 your institution: agreeing the syllabus template and approved policy wording,
 entering departments and chairs, registering the LMS tool (your LMS
 administrator), and getting approvals. **Ongoing**, backups, health checks,
-the schedule sync and weekly security patches run on their own; someone
-installs a new version each term (one command that rolls itself back if the
-site check fails), glances at the Site check page monthly, and is the first
-contact for faculty questions. [For IT leaders](for-it-leaders.md) estimates
-the hours (about 10 to 25 to set up, about 1 a month, 1 to 2 a term) and
-sets out who does what in test and production.
+the schedule sync, security patches and new versions install on their own
+(each update backs up, checks the site, rolls itself back if the check fails,
+and emails what it did); someone glances at the admin home page's Site health
+line monthly, installs the rare release that needs steps by hand, and is the
+first contact for faculty questions. No server to spare? Deploy to Azure runs
+it on Azure's managed services. [For IT leaders](for-it-leaders.md) estimates
+the hours (about 8 to 24 to set up, about 1 a month, under an hour a term)
+and sets out who does what in test and production.
 
 ## Security and accessibility status
 

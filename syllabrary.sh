@@ -30,6 +30,9 @@ usage() {
 Usage: sudo ./syllabrary.sh COMMAND
 
 Setting up
+  setup            Guided setup, start to finish: installs Docker, asks a few questions,
+                   starts Syllabrary, creates your administrator login, sets up email
+                   alerts, and schedules backups and automatic updates. Start here.
   install-docker   Install Docker Engine and Docker Compose (Ubuntu or Debian)
   configure        Answer a few questions and write the settings file (.env)
   start            Build and start Syllabrary (also applies database updates)
@@ -51,15 +54,25 @@ Keeping it safe
                    Put back a backup made by "backup" (replaces the database). With
                    --with-files, also put back the data folder, and save the backup's
                    settings as .env.from-backup for you to compare with .env
-  schedule-jobs    Run a backup every night, a health check every hour, security patches
-                   every Sunday, and a schedule sync if you want one
-  update [--to vX.Y.Z | --patches-only]
+  schedule-jobs [--updates MODE]
+                   Run a backup every night, a health check every hour, updates every
+                   Sunday (MODE: all, fixes, security or off; see "update --auto"), and
+                   a schedule sync if you want one
+  update [--to vX.Y.Z | --patches-only | --auto]
                    Back up, switch to the newest released version (or the one named),
                    restart and run the smoke test. If the new version doesn't pass,
                    the old version and the backup are put back automatically.
                    On a release that is already current, downloads that release's
                    newest patched image (operating system fixes), if there is one.
-                   --patches-only does only that, never moving to a new version
+                   --patches-only does only that, never moving to a new version.
+                   --auto (what the Sunday job runs) does what AUTO_UPDATES in .env says:
+                     all       security patches, fix releases, and feature releases that
+                               have been out AUTO_UPDATE_WAIT_DAYS (7) and need no steps
+                               by hand. Never a new major version.
+                     fixes     security patches and fix releases (1.2.0 to 1.2.1) only
+                     security  security patches of the installed version only
+                     off       nothing
+                   and emails administrators what it did
   rollback         Undo the last update: put back the version and database from before it
   smoke-test       Check that the running site works (pages, database, security headers)
 
@@ -88,6 +101,19 @@ need_env() {
 env_get() {  # env_get NAME -> value from .env, or empty
   [ -f "$ENV_FILE" ] || return 0
   sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1
+}
+
+env_set() {  # env_set NAME VALUE: change that line in .env, or add it at the end
+  local tmp
+  tmp="$(mktemp)"
+  { grep -v "^$1=" "$ENV_FILE" || true; printf '%s=%s\n' "$1" "$2"; } > "$tmp"
+  cat "$tmp" > "$ENV_FILE"; rm -f "$tmp"
+  chmod 600 "$ENV_FILE"
+}
+
+yes_no() {  # yes_no PROMPT DEFAULT(yes|no) -> returns 0 for yes
+  ask "$1 (yes/no)" "$2"
+  case "$REPLY" in y|Y|yes|YES|Yes) return 0 ;; *) return 1 ;; esac
 }
 
 server_tz() {  # the server's own time zone name, or UTC
@@ -182,6 +208,115 @@ except Exception:
 
 # --- commands --------------------------------------------------------------
 
+# Everything a new server needs, in order, asking only what it must. Safe to run
+# again: each step keeps what is already there.
+cmd_setup() {
+  [ "$(id -u)" -eq 0 ] || die "Type sudo in front: sudo ./syllabrary.sh setup"
+  [ -t 0 ] || die "setup asks questions, so run it yourself in a terminal (not from a script). For a scripted install, see docs/install/linux-docker.md."
+  IN_SETUP=yes
+  say "Syllabrary guided setup"
+  say "======================="
+  say "About 15 minutes, most of it waiting for downloads. Press Enter to accept the"
+  say "suggestion in [brackets]. You can stop at any point and run this again later:"
+  say "each step keeps what is already done."
+  say ""
+
+  say "--- Step 1 of 6: Docker ---"
+  cmd_install_docker
+  say ""
+
+  say "--- Step 2 of 6: Web address, HTTPS, time zone ---"
+  if [ -f "$ENV_FILE" ] && ! yes_no "A settings file already exists. Go through these questions again?" "no"; then
+    say "Keeping the settings you have."
+  else
+    cmd_configure "$@"
+  fi
+  say ""
+
+  say "--- Step 3 of 6: Start Syllabrary ---"
+  cmd_start
+  say ""
+
+  say "--- Step 4 of 6: Your administrator login ---"
+  local admins
+  admins="$(dc exec -T app python manage.py shell -c "from django.contrib.auth import get_user_model
+print(get_user_model().objects.filter(is_superuser=True).count())" 2>/dev/null | tail -n 1 || true)"
+  if [ "${admins:-0}" != "0" ]; then
+    say "An administrator login already exists. Add more later with: sudo ./syllabrary.sh create-admin"
+  else
+    say "Give an email address: health alerts and update reports go to administrators by email."
+    cmd_create_admin
+  fi
+  say ""
+
+  say "--- Step 5 of 6: Email for alerts and update reports (optional) ---"
+  setup_email
+  say ""
+
+  say "--- Step 6 of 6: Nightly backups, health checks and automatic updates ---"
+  cmd_schedule_jobs
+  say ""
+
+  say "--- Checking everything ---"
+  cmd_check || true
+  say ""
+  local host; host="$(env_get SITE_ADDRESS)"
+  say "Setup is finished. What's next:"
+  if [ -z "$host" ] || [ "$host" = "localhost" ]; then
+    say "  1. Open http://localhost:8000/admin/ on this server and sign in."
+  else
+    say "  1. Open https://$host/admin/ and sign in with the login you just made."
+  fi
+  say "  2. Follow the Get started page. It lists what is left (the schedule, single"
+  say "     sign-on, the LMS) and who usually does each part."
+  if [ -n "$(env_get BACKUP_PASSPHRASE_FILE)" ]; then
+    say "  3. Copy the backup passphrase to a safe place now:  sudo cat $(env_get BACKUP_PASSPHRASE_FILE)"
+  fi
+}
+
+# Ask for the mail relay, save it, and send a test email.
+setup_email() {
+  if [ -n "$(env_get EMAIL_HOST)" ]; then
+    say "Email is already set up through $(env_get EMAIL_HOST)."
+    return 0
+  fi
+  say "Syllabrary emails administrators when something needs attention (a failed backup"
+  say "or sync, an expiring certificate) and after each automatic update. It needs a mail"
+  say "relay your email team allows it to send through. You can also do this later on the"
+  say "Connections page in the admin."
+  yes_no "Set up email now?" "yes" || { note "Skipped. Without email, nobody is told about problems."; return 0; }
+  ask "   Mail relay address (for example smtp-relay.example.edu)" ""
+  [ -n "$REPLY" ] || { note "Skipped: no relay address given."; return 0; }
+  local relay="$REPLY" port tls sender to
+  ask "   Port (25 for most campus relays, 587 for one that needs a login)" "25"; port="$REPLY"
+  ask "   Send from (an address the relay accepts, such as syllabus-noreply@example.edu)" ""; sender="$REPLY"
+  ask "   Send alerts to (leave blank for every administrator)" ""; to="$REPLY"
+  tls=false; [ "$port" = "587" ] && tls=true
+  env_set EMAIL_HOST "$relay"
+  env_set EMAIL_PORT "$port"
+  env_set EMAIL_USE_TLS "$tls"
+  [ -z "$sender" ] || env_set DEFAULT_FROM_EMAIL "$sender"
+  [ -z "$to" ] || env_set ALERT_EMAILS "$to"
+  if [ "$port" = "587" ]; then
+    ask "   Relay login (blank if none)" ""
+    if [ -n "$REPLY" ]; then
+      env_set EMAIL_HOST_USER "$REPLY"
+      printf '   Relay password (it does not show while you type): '
+      local pw; read -rs pw || pw=""; printf '\n'
+      env_set EMAIL_HOST_PASSWORD "$pw"
+    fi
+  fi
+  say "Saved. Restarting Syllabrary so it uses the new settings..."
+  dc up -d --no-build app >/dev/null 2>&1 || true
+  wait_for_health || true
+  if dc exec -T app python manage.py send_test_email; then
+    ok "Test email sent."
+  else
+    note "The test email didn't go out. Fix the EMAIL_ lines in .env (or the Connections page), then run:"
+    note "  sudo ./syllabrary.sh manage send_test_email"
+  fi
+}
+
 cmd_install_docker() {
   [ "$(id -u)" -eq 0 ] || die "Type sudo in front: sudo ./syllabrary.sh install-docker"
   if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
@@ -213,7 +348,7 @@ cmd_install_docker() {
   docker --version
   docker compose version
   say ""
-  say "Docker is installed. Next: sudo ./syllabrary.sh configure"
+  [ -n "${IN_SETUP:-}" ] || say "Docker is installed. Next: sudo ./syllabrary.sh configure"
 }
 
 cmd_configure() {
@@ -435,7 +570,7 @@ EOF
     note "Backups are not encrypted. To encrypt them, see docs/security.md (Backups)."
     say ""
   fi
-  say "Next: sudo ./syllabrary.sh start"
+  [ -n "${IN_SETUP:-}" ] || say "Next: sudo ./syllabrary.sh start"
 }
 
 cmd_start() {
@@ -696,13 +831,17 @@ restore_files() {
 
 cmd_schedule_jobs() {
   [ "$(id -u)" -eq 0 ] || die "Type sudo in front: sudo ./syllabrary.sh schedule-jobs"
-  local sync="ask" patches="ask" arg
-  for arg in "$@"; do
-    case "$arg" in
+  local sync="ask" updates="ask"
+  while [ $# -gt 0 ]; do
+    case "$1" in
       --with-sync) sync=yes ;; --without-sync) sync=no ;;
-      --with-patches) patches=yes ;; --without-patches) patches=no ;;
-      *) die "Unknown option: $arg" ;;
+      --updates) updates="${2:-}"; shift ;;
+      --updates=*) updates="${1#--updates=}" ;;
+      # Older options, kept so existing instructions still work.
+      --with-patches) updates=security ;; --without-patches) updates=off ;;
+      *) die "Unknown option: $1" ;;
     esac
+    shift
   done
   if [ "$sync" = ask ]; then
     say "Every night at 1:30 AM this server will back up Syllabrary to $BACKUP_DIR"
@@ -714,14 +853,25 @@ cmd_schedule_jobs() {
     ask "Nightly schedule sync (yes/no)" "no"
     case "$REPLY" in y|Y|yes|YES|Yes) sync=yes ;; *) sync=no ;; esac
   fi
-  if [ "$patches" = ask ]; then
+  if [ "$updates" = ask ]; then
+    local current; current="$(env_get AUTO_UPDATES)"
     say ""
-    say "Should it install security patches for Syllabrary's images by itself, every Sunday"
-    say "at 3:30 AM? It never moves to a new version (you choose when: sudo ./syllabrary.sh update),"
-    say "it backs up first, and it goes back to the previous build if the site stops working."
-    ask "Weekly security patches (yes/no)" "yes"
-    case "$REPLY" in n|N|no|NO|No) patches=no ;; *) patches=yes ;; esac
+    say "How should this server keep Syllabrary up to date? Every Sunday at 3:30 AM it will:"
+    say "  all       install security patches, fix releases, and new feature releases once"
+    say "            they have been out a week and need no steps by hand (recommended)"
+    say "  fixes     install security patches and fix releases only"
+    say "  security  install security patches of the version you have, never a new version"
+    say "  off       nothing (you run sudo ./syllabrary.sh update yourself)"
+    say "Every update backs up first, runs the smoke test, puts everything back by itself"
+    say "if the site stops working, and emails administrators what it did. A new major"
+    say "version (2.0, 3.0) is never installed by itself."
+    ask "Automatic updates" "${current:-all}"; updates="$REPLY"
   fi
+  case "$updates" in
+    all|fixes|security|off) ;;
+    *) die "Automatic updates must be one of: all, fixes, security, off" ;;
+  esac
+  [ ! -f "$ENV_FILE" ] || env_set AUTO_UPDATES "$updates"
   {
     printf '# Syllabrary scheduled jobs, written by syllabrary.sh schedule-jobs. Times are server time.\n'
     printf 'SHELL=/bin/bash\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n'
@@ -734,13 +884,12 @@ cmd_schedule_jobs() {
     if [ "$sync" = yes ]; then
       printf '15 2 * * * root %q sync >> %s 2>&1\n' "$HERE/syllabrary.sh" "$LOG_FILE"
     fi
-    # Sundays: the newest build of the installed release (operating system and package fixes).
-    if [ "$patches" = yes ]; then
-      printf '30 3 * * 0 root %q update --patches-only >> %s 2>&1\n' "$HERE/syllabrary.sh" "$LOG_FILE"
-    fi
+    # Sundays: whatever AUTO_UPDATES allows. It also tells the Site check page which
+    # release is newest, so it runs even when AUTO_UPDATES is off.
+    printf '30 3 * * 0 root %q update --auto >> %s 2>&1\n' "$HERE/syllabrary.sh" "$LOG_FILE"
   } > "$CRON_FILE"
   chmod 644 "$CRON_FILE"
-  say "Scheduled. The jobs write what they did to $LOG_FILE"
+  say "Scheduled (automatic updates: $updates). The jobs write what they did to $LOG_FILE"
   say "To change them later, run this command again. To see them: cat $CRON_FILE"
 }
 
@@ -758,6 +907,7 @@ cmd_update() {
       --to) to="${2:-}"; [ -n "$to" ] || die "Say which version: --to v1.2.3"; shift 2 ;;
       --to=*) to="${1#--to=}"; shift ;;
       --patches-only) patches_only=yes; shift ;;
+      --auto) auto_update; return ;;
       *) die "Unknown option: $1 (try: sudo ./syllabrary.sh update --to v1.2.3)" ;;
     esac
   done
@@ -888,6 +1038,142 @@ refresh_image() {
     fi
   fi
   die "Syllabrary isn't passing its checks. See: sudo ./syllabrary.sh logs app"
+}
+
+# --- Automatic updates (update --auto, run every Sunday by schedule-jobs) -------
+# What AUTO_UPDATES allows (docs/releases.md, Version numbers):
+#   security  the newest build of the installed version (operating system fixes)
+#   fixes     also fix releases: same MAJOR.MINOR and pre-release label (1.2.0 -> 1.2.1)
+#   all       also feature releases of the same MAJOR version, once they have been out
+#             AUTO_UPDATE_WAIT_DAYS days and their release notes have no "Upgrading"
+#             steps to do by hand. A new MAJOR version is never installed automatically.
+# Each run tells Syllabrary (manage.py record_update) what it found and did, for the
+# Site check page, and emails administrators when it installed, held back or failed.
+
+version_parts() {  # version_parts 1.2.3-alpha -> "1 2 3 alpha"
+  local v="${1#v}" core label=""
+  core="${v%%-*}"; [ "$core" = "$v" ] || label="${v#*-}"
+  printf '%s %s %s %s' "$(cut -d. -f1 <<<"$core")" "$(cut -d. -f2 <<<"$core")" "$(cut -d. -f3 <<<"$core")" "$label"
+}
+
+release_age_days() {  # days since the release tag (or its commit) was made
+  local made; made="$(git for-each-ref --format='%(creatordate:unix)' "refs/tags/$1" 2>/dev/null)"
+  [ -n "$made" ] || { echo 0; return; }
+  echo $(( ($(date +%s) - made) / 86400 ))
+}
+
+needs_manual_steps() {  # true when the release notes of tag $1 have an "Upgrading" part
+  local v="${1#v}"
+  git show "$1:CHANGELOG.md" 2>/dev/null | awk -v v="$v" '
+    $0 ~ "^## \\[" v "\\]" {on=1; next}
+    on && /^## \[/ {exit}
+    on && /^### +Upgrading/ {found=1}
+    END {exit !found}'
+}
+
+# auto_target CURRENT MODE: the newest release the mode allows, or nothing.
+# Walks the releases after CURRENT from oldest to newest and stops at the first one a
+# person must handle (a new major version, steps by hand, a feature release the mode
+# doesn't take, one that is too new), so it never skips past steps someone must do.
+# Sets AUTO_HELD to a sentence about that release, if any.
+auto_target() {
+  local current="$1" mode="$2" tag found=no target="" cmaj cmin cpat clab tmaj tmin tpat tlab wait age
+  AUTO_HELD=""
+  read -r cmaj cmin cpat clab <<<"$(version_parts "$current")"
+  wait="$(env_get AUTO_UPDATE_WAIT_DAYS)"; case "$wait" in ''|*[!0-9]*) wait=7 ;; esac
+  while read -r tag; do
+    [ -n "$tag" ] || continue
+    if [ "$found" = no ]; then [ "${tag#v}" != "$current" ] || found=yes; continue; fi
+    read -r tmaj tmin tpat tlab <<<"$(version_parts "$tag")"
+    if [ "$tmaj" != "$cmaj" ]; then
+      AUTO_HELD="$tag is a new major version, so it is never installed automatically. Read its release notes, then run: sudo ./syllabrary.sh update --to $tag"
+      break
+    fi
+    if needs_manual_steps "$tag"; then
+      AUTO_HELD="$tag has steps to do by hand (\"Upgrading\" in its release notes), so it wasn't installed automatically. Do them, then run: sudo ./syllabrary.sh update --to $tag"
+      break
+    fi
+    if [ "$tmin" = "$cmin" ] && [ "$tlab" = "$clab" ]; then
+      target="$tag"; continue   # a fix release: fixes and all take it at once
+    fi
+    if [ "$mode" != all ]; then
+      AUTO_HELD="$tag is a feature release, and automatic updates are set to $mode. Install it with: sudo ./syllabrary.sh update --to $tag"
+      break
+    fi
+    age="$(release_age_days "$tag")"
+    if [ "$age" -lt "$wait" ]; then
+      AUTO_HELD="$tag came out $age day(s) ago; it will be installed once it has been out $wait days."
+      break
+    fi
+    target="$tag"
+  done <<<"$(git -c versionsort.suffix=- tag -l 'v*' --sort=v:refname)"
+  printf '%s' "$target"
+}
+
+# record_update RESULT FROM TO NEWEST MODE NOTE: tell Syllabrary, and email administrators.
+record_update() {
+  app_running || return 0
+  dc exec -T app python manage.py record_update --result "$1" --from "$2" --to "$3" \
+    --newest "$4" --mode "$5" --note "$6" --email 2>&1 | sed 's/^/  /' || true
+}
+
+auto_update() {
+  need_docker; need_env
+  local mode current newest target log rc before after
+  mode="$(env_get AUTO_UPDATES)"
+  # Before AUTO_UPDATES existed, the Sunday job installed security patches only.
+  [ -n "$mode" ] || mode=security
+  case "$mode" in all|fixes|security|off) ;; *) mode=security; note "AUTO_UPDATES in .env isn't all, fixes, security or off; using security." ;; esac
+  say "=== Automatic update check, $(date '+%Y-%m-%d %H:%M %Z') (AUTO_UPDATES=$mode) ==="
+  current="$(release_tag)"
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    git fetch --tags --quiet origin 2>/dev/null || note "Couldn't check for new versions (no internet access to GitHub?)."
+  fi
+  newest="$(newest_release)"; newest="${newest#v}"
+  before="$(git describe --tags --always 2>/dev/null || echo unknown)"
+  if [ "$mode" = off ]; then
+    say "Automatic updates are off. Newest release: ${newest:-none}; this server has $before."
+    record_update off "$before" "$before" "$newest" "$mode" ""
+    return 0
+  fi
+  target=""; AUTO_HELD=""
+  if [ -z "$current" ]; then
+    note "This server isn't on a release (it runs $before), so only security patches are installed."
+  elif [ "$mode" != security ]; then
+    target="$(auto_target "$current" "$mode")"
+    # auto_target ran in a subshell; run it again here for the note about held releases.
+    auto_target "$current" "$mode" >/dev/null
+  else
+    [ -z "$newest" ] || [ "$newest" = "$current" ] || AUTO_HELD="Version $newest is available; automatic updates are set to security patches only. Install it with: sudo ./syllabrary.sh update --to v$newest"
+  fi
+  log="$(mktemp)"
+  if [ -n "$target" ]; then
+    say "Installing $target..."
+    ( cmd_update --to "$target" ) > "$log" 2>&1; rc=$?
+    cat "$log"
+    after="$(git describe --tags --always 2>/dev/null || echo unknown)"
+    if [ "$rc" -eq 0 ]; then
+      record_update installed "$before" "$after" "$newest" "$mode" "$AUTO_HELD"
+    elif grep -q "is back on" "$log"; then
+      record_update rolled-back "$before" "${target#v}" "$newest" "$mode" "$(tail -n 5 "$log" | tr '\n' ' ')"
+    else
+      record_update failed "$before" "${target#v}" "$newest" "$mode" "$(tail -n 5 "$log" | tr '\n' ' ')"
+    fi
+  else
+    ( refresh_image "$before" ) > "$log" 2>&1; rc=$?
+    cat "$log"
+    if [ "$rc" -ne 0 ]; then
+      record_update failed "$before" "$before" "$newest" "$mode" "$(tail -n 5 "$log" | tr '\n' ' ')"
+    elif grep -q "now runs its newest build" "$log"; then
+      record_update patched "$before" "$before" "$newest" "$mode" "$AUTO_HELD"
+    elif [ -n "$AUTO_HELD" ]; then
+      record_update held "$before" "$before" "$newest" "$mode" "$AUTO_HELD"
+    else
+      record_update current "$before" "$before" "$newest" "$mode" ""
+    fi
+  fi
+  rm -f "$log"
+  return 0
 }
 
 # rollback_to GIT_REF BACKUP_FILE: put back that version and that database.

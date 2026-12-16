@@ -7,6 +7,7 @@ Free, open-source syllabus authoring and public posting for colleges and univers
 
 <p align="center">
   <a href="https://github.com/mrothlis/syllabrary/actions/workflows/ci.yml"><img src="https://github.com/mrothlis/syllabrary/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/mrothlis/Syllabrary"><img src="https://api.scorecard.dev/projects/github.com/mrothlis/Syllabrary/badge" alt="OpenSSF Scorecard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://github.com/mrothlis/syllabrary/releases"><img src="https://img.shields.io/github/v/release/mrothlis/syllabrary?include_prereleases&amp;sort=semver" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/python-3.10%20to%203.15-blue.svg" alt="Python 3.10 to 3.15">
@@ -56,7 +57,7 @@ screenshots use a fictional institution.*
 | **Registrar or academic leadership** | A public syllabus library and a compliance dashboard by term and department, with CSV export. Start with [For decision makers](docs/adopting.md). |
 | **Faculty** | A guided form, prefilled from the schedule, with policy text already in place, copy-forward of one syllabus or a whole term, and help on every page. See the [feature tour](docs/feature-guide.md#faculty). |
 | **Department chairs** | Their department's progress, shared department wording, and optional review before publishing. Administrators keep the department of every subject and course up to date on one page. |
-| **IT staff** | One small web app and database, step-by-step guides written for people new to servers, signed release images patched weekly, and one helper command for backups and for updates that check the site and roll back by themselves. See [For IT leaders](docs/for-it-leaders.md) (who does what, hours, security, risks) and [Install](docs/INSTALL.md). |
+| **IT staff** | One small web app and database, set up with one guided command (or no server at all, with Deploy to Azure), signed release images, automatic weekly updates that check the site and roll back by themselves, two-factor sign-in for administrators, and ready-made paperwork in the [IT kit](docs/it-kit/README.md). See [For IT leaders](docs/for-it-leaders.md) (who does what, hours, security, risks) and [Install](docs/INSTALL.md). |
 | **Students** | Every syllabus in one searchable place, readable on a phone, with past versions kept. |
 
 ## What it does
@@ -149,17 +150,20 @@ and how to fix what goes wrong. On a Linux server with Docker, in outline:
 cd /opt
 sudo git clone https://github.com/mrothlis/syllabrary.git
 cd /opt/syllabrary
-sudo ./syllabrary.sh install-docker   # Docker, from Docker's official source
-sudo ./syllabrary.sh configure        # web address, HTTPS, time zone, production or test
-sudo ./syllabrary.sh start            # starts the release's signed image; HTTPS included
-sudo ./syllabrary.sh create-admin
-sudo ./syllabrary.sh check            # says what's working and how to fix the rest
+sudo ./syllabrary.sh setup   # Docker, settings, HTTPS, first admin, email, backups, automatic updates
 ```
 
-The same helper makes and restores backups, schedules nightly jobs and
-weekly security patches, updates to a new version (backing up first, then
-checking the site and rolling back by itself if the check fails) and
-removes everything (`sudo ./syllabrary.sh help`). How to run test and
+`setup` asks a few questions, takes about 15 minutes, and ends by checking
+every part. **No server to spare?** The
+[Deploy to Azure button](docs/install/azure.md#the-one-click-way) sets it up
+on Azure's managed services from a form in the portal.
+
+The same helper makes and restores backups, keeps Syllabrary up to date by
+itself every Sunday (backing up first, then checking the site and rolling
+back by itself if the check fails, and emailing what it did), and removes
+everything (`sudo ./syllabrary.sh help`). Ready-made paperwork for IT (a
+change request, security questionnaire answers, an alert card) is in the
+[IT kit](docs/it-kit/README.md). How to run test and
 production copies, patch each layer and go back after an update is in
 [Running Syllabrary](docs/operations.md).
 Every setting is in the [settings reference](docs/admin-reference.md#4-settings-reference).

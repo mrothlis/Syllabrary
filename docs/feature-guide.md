@@ -448,13 +448,15 @@ message ready to copy into an email. See [new-term.md](new-term.md).
 **Site check** shows, for each setting and job, green (good), yellow (check
 this), red (needs fixing) or gray (not used): which version is running and
 whether this is the production site or a test copy, debug mode, the secret key,
-allowed web addresses, HTTPS and HSTS, the certificate's expiry date, single
+allowed web addresses, HTTPS and HSTS, the certificate's expiry date, updates
+(the last automatic update and whether a newer release is waiting), single
 sign-on, the schedule sync, departments (subjects with no department), email,
 the health alerts job, backups, the audit
 trail, the time zone, database updates, the database, and shared text
 waiting to be republished. Each item says what it found and links to the
 documentation on how to fix it. A button sends the administrator a test
-email.
+email. The same summary appears as a **Site health** line at the top of the
+admin home page, so a problem is visible without opening Site check.
 
 Every hour, the `check_health` job checks the things that can break without
 anyone touching them (the schedule sync, backups, the certificate, database
@@ -468,7 +470,7 @@ On a **test copy** (`SYLLABRARY_ENVIRONMENT=test`), every page shows a
 and search engines are asked not to list it. IT staff try each new version
 there first; see [Running Syllabrary](operations.md).
 
-![The Site check page on the Example University demo copy: a summary of 11 good, 3 to check, 2 to fix and 2 not used, then one card per check, starting with the version and environment (production). Debug mode and the secret key are red because the demo runs in development mode; the schedule sync, departments, email, backups and audit trail are green.](screenshots/guide/admin-site-check.jpg)
+![The Site check page on the Example University demo copy: a summary of 11 good, 3 to check, 2 to fix and 3 not used, then one card per check, starting with the version and environment (production). Debug mode and the secret key are red because the demo runs in development mode; Updates is gray because no update job has reported on the demo copy; the schedule sync, departments, email, backups and audit trail are green.](screenshots/guide/admin-site-check.jpg)
 
 ### Connections and the data map
 
@@ -700,9 +702,28 @@ launch, the page shows what the LMS sent, to help write that rule.
 
 Everything else lives in the admin: terms, courses, sections (with a filter
 for sections the SIS no longer lists), colleges, faculty CVs, LTI keys and
-users.
+users. A **Site health** line at the top repeats the Site check summary and
+links to it.
 
-![The Django admin home for Syllabrary, listing the Integrations and Syllabrary sections and their models.](screenshots/guide/admin-home.jpg)
+![The Syllabrary admin home: a red Site health line reading "2 problems to fix, 3 to check" with a link to Site check (the demo runs in development mode), then the Setup, Content and People sections.](screenshots/guide/admin-home.jpg)
+
+### Two-factor sign-in
+
+Accounts that sign in with a Syllabrary username and password (rather than
+your institution's single sign-on) can add a second step: a six-digit code
+from an authenticator app such as Microsoft Authenticator, Google
+Authenticator or Duo Mobile. By default it is **required for administrators**
+and optional for everyone else (`TWO_FACTOR_REQUIRED`: `admins`, `everyone`
+or `off`). The first time an administrator signs in, Syllabrary walks them
+through scanning a QR code and gives them ten one-time recovery codes to
+print. **Two-factor sign-in** in the account menu lets anyone get new
+recovery codes, move to a new phone, or turn it off when it isn't required.
+If someone loses their phone and their codes, IT runs
+`python manage.py reset_two_factor <username>`. People who sign in through
+single sign-on use your institution's own multi-factor instead. See
+[security.md](security.md).
+
+![The Set up two-factor sign-in page: three steps (get an authenticator app, scan the QR code or type the setup key, type the six-digit code) and a Turn on two-factor sign-in button.](screenshots/guide/admin-two-factor-setup.jpg)
 
 ## Accessibility
 
@@ -752,12 +773,15 @@ syllabi and the people reading them:
 | Site check: green, yellow or red for each setting and job | Admins, IT | **Site check** |
 | Every connection in one place: status, last run, run now, adjustable settings (secrets never shown), CSV upload as a fallback | Admins, IT | **Connections** |
 | Data map: every field from each outside system to Syllabrary, as a picture and tables | Admins, IT | **Connections**, Data map |
-| Health alerts by email (failed sync or backup, expiring certificate, audit trail) | Admins, IT | `check_health`, hourly |
+| Health alerts by email (failed sync or backup, expiring certificate, audit trail, failed update) | Admins, IT | `check_health`, hourly |
+| Site health line on the admin home page | Admins | Admin |
+| Automatic weekly updates with an emailed report, and rollback if an update fails | IT staff | `syllabrary.sh schedule-jobs` |
 | Instructor directory from IT staff (database view or web address; CSV file as a fallback), matched to the schedule and used at sign-in | Admins, IT staff | **Instructor directory**, `sync_directory` |
 | Bulk import of existing Word and PDF syllabi | Admins | `import_syllabi` |
 | LTI 1.3 launch and Deep Linking | Students, faculty, LMS admins | **LMS setup**, Admin, LMS connections |
 | Branding and theme overrides | Admins | Site settings, `THEME_DIR` |
 | Local usernames and passwords (no IT integration needed) | Faculty, admins | Admin, Instructors |
+| Two-factor sign-in with an authenticator app (required for local admin accounts by default) | Everyone with a local account | Account menu, **Two-factor sign-in** |
 | Single sign-on (SAML 2.0 or OpenID Connect) | Everyone who signs in | [single-sign-on.md](single-sign-on.md) |
 | Audit trail of sign-ins, publishing and admin changes | Admins, IT security | Admin, Audit events |
 | Language | Everyone | English only; translation support is planned |

@@ -13,6 +13,9 @@ export DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,testserver SIS_SYNC_TIME=02:15
 # Email "works" (printed to the server log) and the certificate check is off, for the Site check picture.
 export EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend DEFAULT_FROM_EMAIL=syllabus-noreply@example.edu
 export ALERT_EMAILS=webadmin@example.edu CERT_WARN_DAYS=0 TIME_ZONE=America/New_York
+# Two-factor sign-in stays optional here, so the pictures show pages rather than the code prompt;
+# capture.mjs still takes a picture of the setup page.
+export TWO_FACTOR_REQUIRED=off
 # The fictional institution connects live: the schedule, the instructor directory and the department
 # table are read-only views in a made-up SIS reporting database (an SQLite file seed.py writes in
 # $WORK). The address is relative, so pages show its short name; everything runs from $WORK.

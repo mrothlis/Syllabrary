@@ -222,6 +222,7 @@ guide; they are listed here so there is one place to look.
 | `LOGIN_MAX_FAILURES` | `10` | Failed sign-ins per username before sign-in for that username pauses. Applies to faculty and admin sign-in. `0` turns this limit off. |
 | `LOGIN_MAX_FAILURES_PER_IP` | `50` | Failed sign-ins from one network address, for any usernames, before sign-in from that address pauses. Higher than the per-username limit because many people can share one institution address. `0` turns it off. |
 | `LOGIN_LOCKOUT_MINUTES` | `15` | The longest pause. Pauses start at 1 minute and double each time, up to this. Counts are kept in the database and forgotten after a day without failures. `manage.py unlock_login USERNAME` ends a pause at once. |
+| `TWO_FACTOR_REQUIRED` | `admins` | Who must give a six-digit code from an authenticator app after signing in with a username and password: `admins` (staff and superusers), `everyone`, or `off` (anyone may still turn it on for their own account). Single sign-on and LMS launches are never asked; require MFA in your identity provider. See [security.md](security.md#multi-factor-authentication). |
 
 ### Single sign-on
 
@@ -372,6 +373,8 @@ These are read by `docker-compose.yml` and `syllabrary.sh`, not by the app.
 | `SYLLABRARY_TAG` | set by `syllabrary.sh` | The image tag Docker Compose runs: the release's version, or `local` for an image built on the server. Don't set it yourself. |
 | `BACKUP_KEEP` | `14` | How many backups `syllabrary.sh backup` keeps. |
 | `BACKUP_PASSPHRASE_FILE` | none (new installs: made by `configure`) | `syllabrary.sh` and `syllabrary-service.sh` only. A file holding a passphrase; backups are then encrypted with it. On a new install the helper makes the file and sets this for you; keep a copy of the passphrase off the server. |
+| `AUTO_UPDATES` | `security` until `schedule-jobs` asks (it suggests `all`) | `syllabrary.sh` only. What the Sunday `update --auto` job installs: `all` (security patches, fix releases, and feature releases that have been out `AUTO_UPDATE_WAIT_DAYS` and have no "Upgrading" steps; never a new major version), `fixes` (security patches and fix releases), `security` (security patches of the installed version), or `off`. Each run backs up first, undoes itself if the smoke test fails, and emails administrators. See [operations.md](operations.md#automatic-updates). |
+| `AUTO_UPDATE_WAIT_DAYS` | `7` | `syllabrary.sh` only. How many days a feature release must have been out before `AUTO_UPDATES=all` installs it, so problems other colleges find are fixed first. |
 
 ## 5. Connect your course schedule
 

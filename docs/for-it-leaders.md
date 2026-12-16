@@ -11,15 +11,17 @@ yet. The step-by-step detail is in [Running Syllabrary](operations.md),
 ## Contents
 
 1. [In one minute](#in-one-minute)
-2. [What you would be running](#what-you-would-be-running)
-3. [Who does what, in each environment](#who-does-what-in-each-environment)
-4. [How much time it takes](#how-much-time-it-takes)
-5. [Security posture](#security-posture)
-6. [Maintenance calendar](#maintenance-calendar)
-7. [How updates work, and how to go back](#how-updates-work-and-how-to-go-back)
-8. [If the maintainer becomes unavailable](#if-the-maintainer-becomes-unavailable)
-9. [What is still alpha or untested](#what-is-still-alpha-or-untested)
-10. [Decisions to make before you start](#decisions-to-make-before-you-start)
+2. [No spare server, specialists or processes?](#no-spare-server-specialists-or-processes)
+3. [What you would be running](#what-you-would-be-running)
+4. [Who does what, in each environment](#who-does-what-in-each-environment)
+5. [How much time it takes](#how-much-time-it-takes)
+6. [Security posture](#security-posture)
+7. [Maintenance calendar](#maintenance-calendar)
+8. [How updates work, and how to go back](#how-updates-work-and-how-to-go-back)
+9. [If the maintainer becomes unavailable](#if-the-maintainer-becomes-unavailable)
+10. [What is still alpha or untested](#what-is-still-alpha-or-untested)
+11. [Decisions to make before you start](#decisions-to-make-before-you-start)
+
 
 ## In one minute
 
@@ -27,13 +29,18 @@ yet. The step-by-step detail is in [Running Syllabrary](operations.md),
   PostgreSQL database, in a container. Three moving parts, no student
   records, read-only access to the course schedule.
 - **Designed to need little routine work.** Backups, health checks, the
-  schedule sync and security patches of the application image run on their
-  own. Updating to a new version is one command that backs up first, checks
-  the site afterwards and **rolls itself back** if the check fails.
+  schedule sync, security patches **and new versions** install on their
+  own: every Sunday the server backs up, updates, runs a smoke test, **rolls
+  itself back** if the check fails, and emails what it did. It never takes a
+  new major version or one with steps to do by hand; those wait for a
+  person, with an email saying so.
+- **Set up with one command** (`sudo ./syllabrary.sh setup`, about 15
+  minutes), or with **no server at all** through the Deploy to Azure button.
 - **Estimated effort** (not yet measured at a college in production; see
-  [How much time it takes](#how-much-time-it-takes)): about **10 to 25
-  hours** of IT time to set up, about **1 hour a month**, and **1 to 2
-  hours a term** to install the term's release.
+  [How much time it takes](#how-much-time-it-takes)): about **8 to 24
+  hours** of IT time to set up (mostly other teams' tickets: DNS, a
+  database view, single sign-on), about **1 hour a month**, and **under an
+  hour a term** with automatic updates on.
 - **The content belongs to a functional owner**, usually the registrar or
   academic affairs, not to IT: the template, policy text, departments,
   chairs and term set-up are done in the web pages.
@@ -42,6 +49,49 @@ yet. The step-by-step detail is in [Running Syllabrary](operations.md),
   built on mainstream technology, so a college can always keep running and
   fixing its own copy, but your team should be comfortable with that before
   production.
+
+## No spare server, specialists or processes?
+
+The three things a CIO usually lacks for one more application, and how
+Syllabrary is built around each.
+
+**No hardware to spare.** It needs one small machine (2 CPUs, 4 GB of
+memory, 40 GB of disk), and it doesn't have to be yours:
+
+- **Deploy to Azure** ([the one-click way](install/azure.md#the-one-click-way)):
+  a form in the Azure portal creates the app, a managed database with daily
+  backups, the scheduled jobs and the weekly patches. There is no server to
+  buy, patch or back up; Azure bills it monthly. Not yet run on a real
+  subscription (see [what is untested](#what-is-still-alpha-or-untested)).
+- **A small VM in any cloud or on premises**, with the guided setup.
+- AWS and Google Cloud have step-by-step guides for their own container
+  services ([INSTALL.md](INSTALL.md)).
+
+**No specialists.** Running it takes someone who can follow written steps
+and paste commands, not a Linux, Python or database expert:
+
+- **One guided command** installs everything and asks only what it must:
+  the web address, HTTPS, the time zone, the first administrator, the mail
+  relay. It ends by checking every part and saying how to fix anything that
+  isn't right.
+- **Routine work runs itself**: backups (encrypted), the hourly health
+  check, the nightly schedule sync, and weekly updates with automatic
+  rollback. People hear about it only by email, and only when something
+  needs them.
+- **Health at a glance**: the admin home page says "Site health: all good"
+  or how many things need a look, and **Site check** says what each one is
+  and how to fix it, including the last update.
+- **`sudo ./syllabrary.sh check`** diagnoses a broken server in plain
+  words, each problem with its fix.
+- The day-to-day owner is the registrar or academic affairs, in web pages,
+  not IT ([Who does what](#who-does-what-in-each-environment)).
+
+**No processes to write.** The [IT kit](it-kit/README.md) has ready-made
+paperwork to adopt as it is: a change request for term updates, the
+security questionnaire answers (HECVAT Lite areas) as a spreadsheet with
+blanks for your parts, a yearly restore test, an alert card for on-call
+saying what each email means and what to do, and a first-week checklist.
+The [maintenance calendar](#maintenance-calendar) is the whole schedule.
 
 ## What you would be running
 
@@ -106,24 +156,24 @@ them as a starting point and plan some slack for the first term.
 
 | Task | Hours | Notes |
 |---|---|---|
-| A server: Ubuntu VM with 2 CPUs, 4 GB memory, 40 GB disk | 1 to 2 | Through your usual VM request. |
-| Install with the Docker guide, including HTTPS | 1 to 3 | Mostly waiting for DNS and a certificate, if those take a ticket. |
+| A server: Ubuntu VM with 2 CPUs, 4 GB memory, 40 GB disk | 1 to 2 | Through your usual VM request. None with Deploy to Azure. |
+| Install with `syllabrary.sh setup`, including HTTPS, email alerts, backups and automatic updates | 0.5 to 2 | Mostly waiting for DNS and a certificate, if those take a ticket. Deploy to Azure: about 15 minutes in the portal. |
 | Schedule connection: two read-only views and an account | 2 to 6 | A database administrator's time. Banner's public class search instead: under 1 hour plus approval. |
 | Single sign-on registration and testing | 2 to 4 | Optional for a pilot. |
-| Mail relay for alerts | 0.5 to 1 | |
+| Mail relay for alerts | 0.5 to 1 | The setup command asks for it and sends a test email. |
 | Backups copied off the server | 1 to 2 | To your backup storage. |
 | A test copy | 1 to 3 | Strongly recommended. |
 | LMS | 0 to 4 | 0 for plain links (the pilot default); 2 to 4 for LTI 1.3. |
-| **Total** | **10 to 25** | **4 to 8** for a minimal pilot: one server, local logins, plain LMS links. |
+| **Total** | **8 to 24** | **3 to 6** for a minimal pilot: one server (or Deploy to Azure), local logins with two-factor codes, plain LMS links. |
 
 **Running it**
 
 | Period | Hours of IT time | What |
 |---|---|---|
 | Each month | About 1 | Confirm backups are copied off; glance at the Site check page; reboot for OS updates in your normal window. Patches install themselves. |
-| Each term | 1 to 2 | Refresh test, install the term's release on test, then on production. |
+| Each term | 0.5 to 2 | With automatic updates on: refresh test and glance at Site check. Without, or for a release left for a person: install it on test, then on production. |
 | Each year | 2 to 3 | A full restore test; review administrators; check supported versions. |
-| Unplanned | Varies | Acting on an alert (a failed sync usually means a view or password changed) or a security advisory (about 30 minutes to install a fix). |
+| Unplanned | Varies | Acting on an alert (a failed sync usually means a view or password changed; the [alert card](it-kit/alert-card.md) says what each email means). Security fixes install themselves the next Sunday with automatic updates on, or in about 30 minutes by hand. |
 
 The functional owner spends more time than IT: setting up the template and
 policy text at the start (a few days of work spread over weeks), and 1 to 3
@@ -145,36 +195,39 @@ information. It sends nothing to the project or any third party.
 
 | Area | How it is handled |
 |---|---|
-| Sign-in | Your single sign-on (SAML or OpenID Connect). Multi-factor authentication comes from your identity provider; there is no built-in second factor. Local passwords can be limited to a break-glass administrator. Repeated failed sign-ins are slowed down. |
+| Sign-in | Your single sign-on (SAML or OpenID Connect), with your identity provider's multi-factor authentication. Username-and-password sign-ins get **built-in two-factor codes** from an authenticator app, required for administrators by default (and optionally everyone), with recovery codes. Local passwords can be limited to a break-glass administrator. Repeated failed sign-ins are slowed down. |
 | Access | Faculty edit only their own sections' syllabi; departmental editors and chairs only their areas; administrators are few and can be granted by an identity-provider group, so access ends when someone leaves it. |
 | Audit | Every sign-in, publish and administrative change is recorded with who, when and from where, in a tamper-evident chain (each event carries a hash of the one before); a daily check alerts administrators if anyone altered it. Also written to the server log for your log system. |
 | Browser protections | A strict Content Security Policy (no inline scripts), HSTS, secure cookies, and frame protection on every page; checked automatically on every change. |
-| Patching | The server: the OS's automatic security updates. The app image: rebuilt weekly by the project with the newest OS fixes, scanned, signed, and installed by itself with backup and rollback. The app and its libraries: releases, at least each term and whenever there is an advisory. See [Keeping it patched](operations.md#keeping-it-patched). |
+| Patching | The server: the OS's automatic security updates. The app image: rebuilt weekly by the project with the newest OS fixes, scanned, signed, and installed by itself with backup and rollback. The app and its libraries: releases, installed by themselves on Sundays with automatic updates on (never a new major version or one with steps by hand). See [Automatic updates](operations.md#automatic-updates). |
 | Supply chain | Every Python package pinned with checksums; Dependabot updates; vulnerability scans of the packages and the image on every change and every release; release images signed (Sigstore) with build provenance and SBOMs. See [releases.md](releases.md). |
 | Least privilege | The app runs as an ordinary user with no Linux capabilities and a read-only filesystem; the database isn't reachable from outside the server; schedule access is `SELECT` on two views. |
 | Backups | Nightly, encrypted (AES-256) by default on new installs, with the passphrase kept off the server; a restore is one command and is tested by the automatic rollback path. Recovery point: about a day. |
 | Incident response | Vulnerabilities in the software: reported privately, acknowledged within 5 business days, critical and high fixes aimed within 7 days ([SECURITY.md](../SECURITY.md)). Incidents on your server: your own process, with the audit trail and a one-command shutdown. |
-| Questionnaires | HECVAT-style answers, and which are yours as the operator: [security.md, appendix](security.md#appendix-security-questionnaire-answers). Accessibility: a draft conformance report ([accessibility.md](accessibility.md)). |
+| Questionnaires | HECVAT-style answers, and which are yours as the operator: [security.md, appendix](security.md#appendix-security-questionnaire-answers), also as a [spreadsheet](it-kit/hecvat-lite-answers.csv). Accessibility: a draft conformance report ([accessibility.md](accessibility.md)). |
 
 ## Maintenance calendar
 
 | When | What | Who |
 |---|---|---|
-| Hourly, nightly, weekly | Health check, backups, schedule sync, security patches: automatic, email only on trouble | The server |
-| Monthly (about 1 hour) | Backups copied off? Site check green? Reboot if the OS asks | IT staff |
-| Each term, between terms (1 to 2 hours) | Refresh test, install the release on test, check it, then production | IT staff, functional owner checks test |
+| Hourly, nightly, weekly | Health check, backups, schedule sync, security patches and new versions: automatic, email on trouble and after each update | The server |
+| Monthly (under 1 hour) | Backups copied off? Admin home page says "Site health: all good"? Reboot if the OS asks | IT staff |
+| Each term, between terms (0.5 to 2 hours) | Refresh test; install any release the Sunday job left for a person, on test, then production | IT staff, functional owner checks test |
 | Each term, before classes | Start a new term checklist | Functional owner |
 | Yearly (2 to 3 hours) | Restore test, administrator review, certificate if not automatic | IT staff, functional owner |
-| On an advisory (about 30 minutes) | Install the fixed release | IT staff |
+| On an advisory (none to 30 minutes) | The fix installs itself the next Sunday with automatic updates on; install it sooner by hand if the advisory says to | IT staff |
 
 The full calendar is in [Running Syllabrary](operations.md#maintenance-calendar).
 
 ## How updates work, and how to go back
 
-- **Nothing updates by surprise.** The only automatic change is the weekly
-  patch of the version you already run (operating system and package fixes
-  in the image), and only if you turn it on. New versions are installed when
-  you choose.
+- **You choose how much updates itself.** On Linux with Docker,
+  `AUTO_UPDATES` is `all` (security patches, fix releases, and feature
+  releases a week after they come out), `fixes`, `security` (patches of the
+  version you run only) or `off`. A new major version, or a release whose
+  notes have steps to do by hand, is never installed by itself, and never
+  skipped past; administrators get an email instead. Every automatic update
+  is the same safe `update` below, and is emailed and shown on Site check.
 - **One command, with a safety net.** On Linux, `update` backs up (and
   refuses to go on if the backup fails), switches to the new release, starts
   it, runs a smoke test of the main pages, database and security headers,
@@ -252,11 +305,17 @@ Syllabrary is version **0.9 alpha**. What is tested and what isn't:
 
 - **No college has run it through a full term in production.** The effort
   estimates above are estimates.
-- **The release pipeline hasn't published a release yet**: the first
-  release after this change is its first real run. The image is
-  `linux/amd64` only, with the PostgreSQL driver only.
-- The Linux-without-Docker update's automatic rollback has been reviewed but
-  not run end to end on a systemd server.
+- The release pipeline has published one release (0.9.1-alpha: built,
+  smoke-tested, scanned, signed, with SBOMs). The image is `linux/amd64`
+  only, with the PostgreSQL driver only.
+- **Deploy to Azure** has not been deployed on a real subscription (the
+  template is checked for consistency in CI).
+- Automatic version updates (`update --auto`) are tested for which release
+  they choose; the install, smoke test and rollback they run are the same
+  `update` tested end to end.
+- The Linux-without-Docker update's automatic rollback runs end to end in
+  CI on a real systemd server (install, a deliberately broken update rolled
+  back with data kept, a good update, and a manual rollback).
 - Azure, AWS and Google Cloud installs have not been run on the real
   platforms (the image is tested the way they run it).
 - On Windows: IIS HTTPS binding, URL Rewrite and the scheduled tasks.
@@ -268,20 +327,25 @@ Syllabrary is version **0.9 alpha**. What is tested and what isn't:
 - **No independent penetration test** has been done.
 - **Manual accessibility testing** (screen readers, keyboard-only
   completion of every task) is not done; the conformance report is a draft.
-- No built-in multi-factor authentication (use your identity provider's).
+- Built-in two-factor sign-in is new in this version; it covers
+  username-and-password sign-ins only (single sign-on uses your identity
+  provider's MFA).
 - One maintainer (see above).
 
 ## Decisions to make before you start
 
 1. **Who is the functional owner** (registrar, provost's office, academic
    affairs), and who are the first administrators?
-2. **Where it runs**: a Linux VM with Docker is the lightest to run; use
-   the platform your team already patches and backs up.
+2. **Where it runs**: no server to spare? Deploy to Azure. Otherwise a
+   Linux VM with Docker is the lightest to run; use the platform your team
+   already patches and backs up.
 3. **Pilot scope**: a minimal pilot (local logins, plain LMS links, one
    department) can start in a day of IT time; single sign-on, the
    directory and LTI can follow.
 4. **A test copy**: recommended from the start.
-5. **Weekly automatic patches**: recommended (`schedule-jobs`).
+5. **Automatic updates**: `all` is recommended (`setup` or
+   `schedule-jobs` asks); `fixes` on production if your change process
+   wants a person to approve each feature release.
 6. **Your institution's reviews**: security review and data classification
    (information security), software or contract review if your institution
    requires one for open-source software, accessibility review.

@@ -1,0 +1,109 @@
+name: Linux service install
+
+# The Linux-without-Docker path (deploy/linux/syllabrary-service.sh) end to end
+# on a real systemd server: install, an update that fails its checks and must
+# roll itself back with the data as it was, a good update, and a manual
+# rollback. The releases are made up for the test, in a local copy of the
+# repository that stands in for GitHub.
+
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/linux/**", "syllabrary/management/commands/smoke_test.py", "requirements-lock.txt", ".github/workflows/linux-service.yml"]
+  pull_request:
+    paths: ["deploy/linux/**", "syllabrary/management/commands/smoke_test.py", "requirements-lock.txt", ".github/workflows/linux-service.yml"]
+  schedule:
+    - cron: "17 6 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-update-rollback:
+    name: Install, failed update rolls back, good update, manual rollback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Three made-up releases in a stand-in for GitHub
+        run: |
+          git config --global user.email ci@example.edu
+          git config --global user.name "CI"
+          git checkout -q -B ci-base
+          sudo mkdir -p /srv && sudo chown "$USER" /srv
+          git clone -q --bare . /srv/origin.git
+          git remote add ci /srv/origin.git
+          git tag v90.0.0-ci && git push -q ci ci-base:main v90.0.0-ci
+
+          # v90.0.1-ci is broken on purpose: it adds a table, and its smoke test always fails.
+          git checkout -q -b ci-broken
+          last="$(ls syllabrary/migrations/0*.py | sort | tail -n 1 | xargs basename | sed 's/\.py$//')"
+          printf '%s\n' "from django.db import migrations, models" "" \
+            "class Migration(migrations.Migration):" \
+            "    dependencies = [(\"syllabrary\", \"$last\")]" \
+            "    operations = [migrations.CreateModel(name=\"CiProbe\", fields=[(\"id\", models.AutoField(primary_key=True))])]" \
+            > syllabrary/migrations/0999_ci_probe.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("syllabrary/management/commands/smoke_test.py")
+          s = p.read_text()
+          s = s.replace("    def handle(self, *args, **options):\n", "    def handle(self, *args, **options):\n        raise CommandError(\"broken on purpose for CI\")\n", 1)
+          p.write_text(s)
+          PY
+          grep -q "broken on purpose" syllabrary/management/commands/smoke_test.py
+          git add -A && git commit -qm "CI: a broken release" && git tag v90.0.1-ci
+
+          # v90.0.2-ci is a good release.
+          git checkout -q -b ci-good v90.0.0-ci
+          echo "<!-- ci -->" >> README.md
+          git commit -qam "CI: a good release" && git tag v90.0.2-ci
+          git push -q ci v90.0.1-ci v90.0.2-ci
+
+          sudo git clone -q /srv/origin.git /opt/syllabrary
+          sudo git -C /opt/syllabrary -c advice.detachedHead=false checkout -q v90.0.0-ci
+
+      - name: Install (answers typed in for the four questions)
+        run: |
+          printf 'localhost\nlocal\nlater\nUTC\n' | sudo /opt/syllabrary/deploy/linux/syllabrary-service.sh install
+          curl -fsS http://127.0.0.1:8000/healthz
+          sudo syllabrary-manage smoke_test
+          # Something to look for after the rollback: it must survive.
+          sudo syllabrary-manage shell -c "from syllabrary.models import SiteSettings; s = SiteSettings.load(); s.site_title = 'CI marker'; s.save()"
+
+      - name: A broken update rolls itself back, with the data as it was
+        run: |
+          set +e
+          sudo /opt/syllabrary/deploy/linux/syllabrary-service.sh update --to v90.0.1-ci < /dev/null
+          rc=$?
+          set -e
+          echo "update exited with $rc"
+          test "$rc" -ne 0
+          test "$(sudo git -C /opt/syllabrary describe --tags --exact-match)" = v90.0.0-ci
+          curl -fsS http://127.0.0.1:8000/healthz
+          sudo syllabrary-manage smoke_test
+          sudo syllabrary-manage shell -c "from syllabrary.models import SiteSettings; print(SiteSettings.load().site_title)" | grep -qx "CI marker"
+          # The broken release's table is gone: the database is the one from before the update.
+          test -z "$(cd / && sudo -u postgres psql -d syllabrary -tAc "select to_regclass('public.syllabrary_ciprobe')")"
+          grep -q "result=rolled-back" /opt/syllabrary/backups/last-update.txt
+
+      - name: A good update, then a manual rollback
+        run: |
+          sudo /opt/syllabrary/deploy/linux/syllabrary-service.sh update --to v90.0.2-ci < /dev/null
+          test "$(sudo git -C /opt/syllabrary describe --tags --exact-match)" = v90.0.2-ci
+          curl -fsS http://127.0.0.1:8000/healthz
+          sudo /opt/syllabrary/deploy/linux/syllabrary-service.sh rollback < /dev/null
+          test "$(sudo git -C /opt/syllabrary describe --tags --exact-match)" = v90.0.0-ci
+          curl -fsS http://127.0.0.1:8000/healthz
+          sudo syllabrary-manage smoke_test
+          sudo syllabrary-manage shell -c "from syllabrary.models import SiteSettings; print(SiteSettings.load().site_title)" | grep -qx "CI marker"
+
+      - name: The service's log, if something failed
+        if: failure()
+        run: |
+          sudo journalctl -u syllabrary -n 80 --no-pager || true
+          sudo cat /opt/syllabrary/backups/last-update.txt || true

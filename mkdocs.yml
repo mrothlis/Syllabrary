@@ -113,6 +113,7 @@ nav:
       - Instructor directory: instructor-directory.md
       - Departments: departments.md
       - "Running it: environments, updates, patches": operations.md
+      - "IT kit: change request, questionnaire, alert card": it-kit/README.md
       - Releases and supported versions: releases.md
   - Features:
       - Who can work on a syllabus: access.md

@@ -32,6 +32,7 @@ from .models import (
     SyllabusVersion,
     TemplateSection,
     Term,
+    TwoFactorDevice,
 )
 
 
@@ -622,6 +623,27 @@ class HealthAlertAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(TwoFactorDevice)
+class TwoFactorDeviceAdmin(admin.ModelAdmin):
+    """Who has set up two-factor sign-in. Delete a row to reset someone who lost their phone:
+    they set up their app again at their next sign-in (or: manage.py reset_two_factor USERNAME)."""
+
+    list_display = ["user", "confirmed", "last_used", "recovery_codes_left"]
+    search_fields = ["user__username", "user__email"]
+    fields = ["user", "confirmed", "last_used", "recovery_codes_left"]
+    readonly_fields = fields
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def delete_model(self, request, obj):
+        audit.record("auth.two_factor_reset", request, id=obj.user_id, object=str(obj.user))
+        super().delete_model(request, obj)
 
 
 @admin.register(DirectoryPerson)

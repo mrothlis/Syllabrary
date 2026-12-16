@@ -1,0 +1,15 @@
+{% extends "admin/index.html" %}{% load syllabrary_tags %}
+{# The admin home page, with a one-line health summary from the Site check above the lists. #}
+{% block content %}
+{% site_health as health %}
+<div class="admin-health admin-health-{{ health.worst }}" role="status">
+  {% if health.worst == "ok" %}
+  <p><strong>Site health: all good.</strong> Backups, updates, syncs and settings pass their checks. <a href="{% url 'syllabrary:site_check' %}">Open Site check</a></p>
+  {% elif health.worst == "fail" %}
+  <p><strong>Site health: {{ health.counts.fail }} problem{{ health.counts.fail|pluralize }} to fix{% if health.counts.warn %}, {{ health.counts.warn }} to check{% endif %}.</strong> <a href="{% url 'syllabrary:site_check' %}">Open Site check</a> to see what and how to fix it.</p>
+  {% else %}
+  <p><strong>Site health: {{ health.counts.warn }} item{{ health.counts.warn|pluralize }} to check.</strong> Nothing is broken. <a href="{% url 'syllabrary:site_check' %}">Open Site check</a></p>
+  {% endif %}
+</div>
+{{ block.super }}
+{% endblock %}

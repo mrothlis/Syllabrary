@@ -1419,10 +1419,12 @@ class Heartbeat(models.Model):
 
     ``backup`` is written by ``manage.py record_backup`` (the bundled backup
     commands run it), ``health_check`` by ``check_health``, and
-    ``audit_verified`` when ``check_health`` last checked the audit trail.
+    ``audit_verified`` when ``check_health`` last checked the audit trail,
+    ``update`` by ``manage.py record_update`` (the Sunday ``update --auto`` job
+    runs it; ``detail`` holds what it found and did, as JSON).
     """
 
-    BACKUP, HEALTH_CHECK, AUDIT_VERIFIED = "backup", "health_check", "audit_verified"
+    BACKUP, HEALTH_CHECK, AUDIT_VERIFIED, UPDATE = "backup", "health_check", "audit_verified", "update"
 
     key = models.CharField(max_length=40, unique=True)
     last = models.DateTimeField(default=timezone.now)
@@ -1594,3 +1596,31 @@ class ConnectionSetting(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class TwoFactorDevice(models.Model):
+    """A person's authenticator app, for two-factor sign-in (syllabrary/two_factor.py).
+
+    ``confirmed`` is empty until the person types a first code, which proves the
+    app is set up. Recovery codes are stored only as password hashes. Deleting
+    this row resets two-factor sign-in for the person (``manage.py
+    reset_two_factor`` does the same)."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="two_factor")
+    secret = models.CharField(max_length=64)
+    created = models.DateTimeField(default=timezone.now)
+    confirmed = models.DateTimeField(null=True, blank=True)
+    last_step = models.BigIntegerField(default=-1, help_text="The last code's time step, so no code works twice.")
+    last_used = models.DateTimeField(null=True, blank=True)
+    recovery_codes = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        verbose_name = "two-factor sign-in"
+        verbose_name_plural = "two-factor sign-in"
+
+    def __str__(self) -> str:
+        return f"Two-factor sign-in for {self.user}"
+
+    @property
+    def recovery_codes_left(self) -> int:
+        return len(self.recovery_codes or [])

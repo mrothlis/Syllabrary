@@ -281,6 +281,23 @@ email** button checks the whole path.
 Yellow when `check_health` has never run, or not in the last 3 hours. See
 [Schedule the health alerts job](#schedule-the-health-alerts-job).
 
+<a id="check-updates"></a>
+### Updates
+
+What the weekly update job (`syllabrary.sh update --auto`, set up by
+`schedule-jobs` on Linux with Docker) last found and did, and how it is set
+(`AUTO_UPDATES`). Green when the last run installed something or found
+nothing to do. Yellow when a newer release is waiting for a person (a new
+major version, a release with steps to do by hand, or a feature release your
+setting doesn't take), when an update didn't pass its checks and was undone
+by itself (nothing is lost; please report it), or when the job hasn't run for
+over nine days. Red when the job itself failed: run
+`sudo ./syllabrary.sh check` on the server. Gray when no update job reports
+in (other install types are updated by hand each term; see
+[Automatic updates](operations.md#automatic-updates)). The job emails
+administrators each time it installs something, holds a release back, or
+fails.
+
 <a id="check-backups"></a>
 ### Backups
 

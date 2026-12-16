@@ -11,7 +11,9 @@ each one the guide says what you should see. If something looks different,
 the [Troubleshooting](#part-18-troubleshooting) part says what to do.
 
 Plan on about **two hours** of hands-on time, plus however long your IT
-department takes to give you a server and a web address.
+department takes to give you a server and a web address. The guided
+`setup` command ([Part 3.1](#31-the-quick-way-one-guided-command)) does the
+server part in about 15 minutes.
 
 Syllabrary contains nothing specific to any one institution. Your name, logo,
 colors, policy wording and connections are all settings, so you never change
@@ -265,6 +267,29 @@ ls
 > cd /opt/syllabrary
 > ```
 
+### 3.1 The quick way: one guided command
+
+One command does Parts 4 to 7 and Part 14 for you, asking only what it
+must (about 15 minutes, mostly downloads):
+
+```sh
+sudo ./syllabrary.sh setup
+```
+
+In order, it installs Docker, asks the setup questions (Part 5), starts
+Syllabrary (Part 6), creates your administrator login (Part 7), sets up
+email alerts and sends a test email (Part 14.1; you can skip this), and
+schedules the nightly backup, the hourly health check and **automatic
+updates** (Part 14). It ends with `sudo ./syllabrary.sh check` and says
+what to do next. You can stop at any point and run it again: each step
+keeps what is already done.
+
+**You should see**, at the end, `Everything checked is working.` (or a
+short list of notes, each saying how to fix it) and then `Setup is
+finished. What's next:`. Go on with [Part 7.3, Sign in](#73-sign-in), then
+Part 8. Parts 4 to 7 below explain each step, if you'd rather do them one
+at a time or want to know what each one asked.
+
 ---
 
 ## Part 4. Install Docker
@@ -496,8 +521,16 @@ match your own rules.
 
 Go to your web address followed by `/admin/`, for example
 `https://syllabus.example.edu/admin/`, and sign in with the login you just
-made. **You should see** **Site administration** with a list of things you
-can manage.
+made. The first time, it asks you to **set up two-factor sign-in**: scan
+the QR code with an authenticator app on your phone (Microsoft
+Authenticator, Google Authenticator, Duo Mobile or your password manager),
+type the six-digit code it shows, and save the ten recovery codes it gives
+you (in your password manager, or printed). From then on, each sign-in asks
+for your password and a code from the app. See
+[Multi-factor authentication](../security.md#multi-factor-authentication).
+
+**You should see** **Site administration** with a line saying **Site
+health** above a list of things you can manage.
 
 Run the check again; the problem from Part 6 is gone:
 
@@ -952,17 +985,28 @@ is what keeps the schedule, the instructor directory and the department
 table live. Answer `no` only while you are still uploading files by hand
 (9.4), and run this again once a connection works.
 
-It also asks whether to install **security patches** by itself every
-Sunday at 3:30 AM. Answer `yes` (the suggestion). It installs the newest
-build of the version you already run (the project rebuilds each release's
-image every week with the newest operating system and package fixes), backs
-up first, runs the smoke test, and goes back to the previous build by itself
-if the site stops working. It never moves you to a new version: you choose
-when to do that (Part 16).
+It also asks how to keep Syllabrary **up to date by itself**, every Sunday
+at 3:30 AM:
 
-**You should see** `Scheduled. The jobs write what they did to
-/var/log/syllabrary.log`. The backup runs at 1:30 AM, the audit clean-up at
-1:50 AM, the sync at 2:15 AM and the Sunday patches at 3:30 AM, server time.
+| Answer | What it installs |
+|---|---|
+| `all` (the suggestion) | Security patches, fix releases, and new feature releases once they have been out a week and their release notes list no steps to do by hand |
+| `fixes` | Security patches and fix releases (1.2.0 to 1.2.1) |
+| `security` | Security patches of the version you run (the project rebuilds each release's image every week with the newest operating system and package fixes), never a new version |
+| `off` | Nothing; you run `sudo ./syllabrary.sh update` yourself (Part 16) |
+
+Whatever it installs, it backs up first, runs the smoke test, puts the old
+version and its data back by itself if the site stops working, and emails
+administrators what it did. It never installs a new **major** version (2.0,
+3.0) or one whose release notes list steps to do by hand, and it never skips
+past one: it emails you to do it (Part 16). The **Updates** line on the
+**Site check** page shows the last run and the newest release. More in
+[Automatic updates](../operations.md#automatic-updates).
+
+**You should see** `Scheduled (automatic updates: all). The jobs write what
+they did to /var/log/syllabrary.log`. The backup runs at 1:30 AM, the audit
+clean-up at 1:50 AM, the sync at 2:15 AM and the Sunday update at 3:30 AM,
+server time.
 Run the command again any time to change your answers.
 
 If you said yes to the sync, add `SIS_SYNC_TIME=02:15` to `.env` and run
@@ -1182,8 +1226,11 @@ To look at the settings inside a backup without restoring it:
 
 ## Part 16. Updating to a new version
 
-Security patches for the version you run arrive by themselves every Sunday
-if you said yes in Part 14. This part is for moving to a **new version**.
+With automatic updates on (Part 14), most new versions arrive by
+themselves on a Sunday, and you get an email. This part is for a version
+the Sunday job left for you (a new major version, or one with steps to do by
+hand: the email says which), or for when automatic updates are `security`
+or `off`.
 If you have a test copy (see [Running Syllabrary](../operations.md)), do
 this there first, check it for a day, then do the same on production.
 

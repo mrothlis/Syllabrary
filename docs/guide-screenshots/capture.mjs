@@ -132,7 +132,7 @@ async function shot(page, name, url, { full = false, before, clip, clipTo } = {}
   await shot(page, "admin-get-started", "/manage/get-started/", { full: true });
   await shot(page, "admin-import", "/manage/import/");
   await shot(page, "admin-lms-setup", "/lti/setup/");
-  await shot(page, "admin-home", "/admin/");
+  await shot(page, "admin-two-factor-setup", "/accounts/two-factor/setup/", { full: true });
   await shot(page, "admin-site-settings", "/admin/syllabrary/sitesettings/1/change/");
   await shot(page, "admin-template", m.template_admin);
   await shot(page, "admin-shared-sections", "/admin/syllabrary/sharedsection/");
@@ -152,6 +152,8 @@ async function shot(page, name, url, { full = false, before, clip, clipTo } = {}
     },
   });
   await shot(page, "admin-site-check", "/manage/site-check/", { full: true });
+  // After the jobs have reported, so the admin home health line matches the Site check picture.
+  await shot(page, "admin-home", "/admin/");
   await shot(page, "admin-new-term", `/manage/new-term/?term=${m.spring}`, {
     full: true,
     before: async (p) => {

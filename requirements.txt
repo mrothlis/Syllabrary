@@ -19,5 +19,7 @@ pypdf>=5
 # python3-saml, which needs xmlsec and lxml built against the same libxml2;
 # the published wheels for Linux, Windows and macOS match. See docs/single-sign-on.md.
 django-allauth[socialaccount,saml]>=65.13,<66
+# QR codes for setting up two-factor sign-in in an authenticator app (pure Python).
+segno>=1.6
 # Web server for Windows (gunicorn runs only on Linux and macOS).
 waitress>=3

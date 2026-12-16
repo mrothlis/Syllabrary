@@ -116,7 +116,10 @@ class SyllabraryConfig(AppConfig):
     def ready(self):
         from django.contrib.admin.models import LogEntry
 
-        from . import audit  # also connects the sign-in / sign-out receivers
+        from . import (
+            audit,  # also connects the sign-in / sign-out receivers
+            two_factor,  # noqa: F401  (asks for a code after password sign-ins)
+        )
 
         audit.connect_model_signals()
         audit.install_command_hook()

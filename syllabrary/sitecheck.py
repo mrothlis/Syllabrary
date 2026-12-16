@@ -24,7 +24,7 @@ from django.urls import reverse
 from django.utils import dateformat, timezone
 
 from . import connection_settings as conf
-from . import mail, release, sync_runs
+from . import mail, release, sync_runs, updates
 from .models import Heartbeat, ScheduleSyncRun, SiteSettings
 
 log = logging.getLogger(__name__)
@@ -36,6 +36,8 @@ HEALTH_CHECK_LATE = timedelta(hours=3)
 # check_health verifies the audit trail once a day; older than this is a warning.
 AUDIT_VERIFY_EVERY = timedelta(hours=20)
 AUDIT_VERIFY_LATE = timedelta(days=3)
+# The update job runs weekly; a little over a week late is worth a look.
+UPDATE_JOB_LATE = timedelta(days=9)
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]", "::1"}
 
 
@@ -577,6 +579,54 @@ def version() -> Check:
     )
 
 
+def updates_check() -> Check:
+    """What the weekly update job last found and did (syllabrary.sh update --auto)."""
+    title = "Updates"
+    found = updates.last()
+    if found is None:
+        return Check(
+            "updates",
+            title,
+            INFO,
+            f"Syllabrary {release.version()}. No update job has reported in. On Linux with Docker, "
+            "sudo ./syllabrary.sh schedule-jobs turns on weekly automatic updates; other installs are updated "
+            "by hand each term (see the install guide).",
+        )
+    report, beat = found
+    when = _ago(beat.last)
+    mode = updates.MODES.get(report.mode, report.mode or "not set")
+    newest = f" Newest release: {report.newest}." if report.newest else ""
+    if report.result == "failed":
+        return Check("updates", title, FAIL, f"{when}: {report.sentence()}{newest}", alert=True)
+    if report.result == "rolled-back":
+        # The site is fine (it was put back) and the update report already went out.
+        return Check(
+            "updates",
+            title,
+            WARN,
+            f"{when}: {report.sentence()} Please report it (SUPPORT.md); the next run tries again.{newest}",
+        )
+    if report.result == "held":
+        return Check("updates", title, WARN, f"Last run {when}. {report.sentence()}{newest}")
+    if report.mode and report.mode != "off" and timezone.now() - beat.last > UPDATE_JOB_LATE:
+        return Check(
+            "updates",
+            title,
+            WARN,
+            f"The weekly update job last reported {when}; it should run every Sunday. Check the scheduled "
+            f"jobs (sudo ./syllabrary.sh schedule-jobs).{newest}",
+        )
+    if report.newest and report.current and report.newest != report.current and report.mode in ("off", "security"):
+        return Check(
+            "updates",
+            title,
+            WARN,
+            f"Running {report.current}; {report.newest} is available. Automatic updates: {mode}. "
+            f"Install it with sudo ./syllabrary.sh update (it backs up first and undoes itself if it fails).",
+        )
+    return Check("updates", title, OK, f"Last run {when}: {report.sentence()} Automatic updates: {mode}.{newest}")
+
+
 # --- Putting them together -----------------------------------------------------
 
 
@@ -596,6 +646,7 @@ def run_all(request=None, check_certificate: bool = True) -> list[Check]:
             host = request.get_host().split(":")[0]
         checks.append(certificate(host))
     checks += [
+        updates_check(),
         sso(),
         schedule_sync(),
         departments(),
@@ -613,9 +664,29 @@ def run_all(request=None, check_certificate: bool = True) -> list[Check]:
 
 def alert_checks() -> list[Check]:
     """What check_health emails about: the jobs and things that break without anyone touching them."""
-    return [schedule_sync(), backups(), certificate(use_cache=False), audit_chain(), migrations()]
+    return [schedule_sync(), backups(), certificate(use_cache=False), audit_chain(), migrations(), updates_check()]
 
 
 def summary(checks: list[Check]) -> dict:
     counts = {s: sum(1 for c in checks if c.status == s) for s in (OK, WARN, FAIL, INFO)}
     return {"checks": checks, "counts": counts, "worst": FAIL if counts[FAIL] else WARN if counts[WARN] else OK}
+
+
+HEADLINE_CACHE_KEY = "sitecheck:headline"
+
+
+def headline(request=None) -> dict:
+    """A one-line health summary for the admin home page, cached for five minutes.
+
+    Leaves out the HTTPS certificate check (it opens a network connection); the
+    Site check page itself runs every check."""
+    found = cache.get(HEADLINE_CACHE_KEY)
+    if found is None:
+        try:
+            found = summary(run_all(request, check_certificate=False))
+            found = {"counts": found["counts"], "worst": found["worst"]}
+        except Exception:  # never let the summary break the admin home page
+            log.exception("site check summary failed")
+            found = {"counts": {}, "worst": WARN}
+        cache.set(HEADLINE_CACHE_KEY, found, 300)
+    return found
