@@ -98,6 +98,9 @@ def test_helper_scripts_parse_and_offer_safe_restore_and_update(script):
     assert "--with-files" in text and ".env.from-backup" in text  # never overwrites .env
     assert "VERSION.txt" in text and "compare_versions" in text
     assert "--to" in text and "tag -l 'v*'" in text  # updates follow releases
+    # Both install paths offer the same safety net.
+    for needle in ("cmd_verify_backup", "offsite_copy", "cmd_sso", "cmd_support_bundle", "record_backup --verified"):
+        assert needle in text, needle
 
 
 def test_service_restore_runs_as_the_app_database_login():

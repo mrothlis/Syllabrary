@@ -300,6 +300,13 @@ backup, or add `BACKUP_MAX_AGE_HOURS=0` to `C:\Syllabrary\.env` so the health
 check doesn't expect any
 ([Backups Syllabrary can see](../site-health.md#backups-syllabrary-can-see)).
 
+A backup is only proven when it restores. Ask the database team to include
+the `syllabrary` database in their regular restore drills (SQL Server's
+`RESTORE VERIFYONLY` checks the file; an actual restore to a scratch
+database proves it). After a successful drill, running
+`C:\Syllabrary\deploy\windows\manage.cmd record_backup --verified` makes
+the result show on the **Site check** page.
+
 ## 8a. Security settings for this server
 
 The installer already runs Syllabrary under its own low-privilege IIS
@@ -433,6 +440,7 @@ C:\Syllabrary\deploy\windows\manage.cmd smoke_test --url http://127.0.0.1 --host
 | `healthz` says `database unavailable` | See [Checking the connection](databases.md#checking-the-connection). For SQL Server, also check the SQL login can sign in, and that the server allows SQL logins (mixed-mode authentication). |
 | Installer: "Python is not installed" | Install it for all users (step 2.3), then close and reopen PowerShell. |
 | Installer: "running scripts is disabled" | Start it exactly as in step 4 (with `-ExecutionPolicy Bypass`). |
+| Asking for help | `powershell -ExecutionPolicy Bypass -File C:\Syllabrary\deploy\windows\support-bundle.ps1` collects versions, IIS state, recent logs and health results, with every secret removed, into one zip to attach to a [GitHub issue](https://github.com/mrothlis/syllabrary/issues). Logs can still mention names, so look inside first. |
 
 ## 11. Removing it
 

@@ -325,9 +325,12 @@ the setting is unset — then this check is the reminder to set it.
 ### Backup restore test
 
 A backup nobody has ever restored is a hope, not a backup. `syllabrary.sh
-verify-backup` restores the newest backup into a scratch database and checks
-what came out — the real database is never touched. `schedule-jobs` runs it
-monthly. Green when the last test passed recently; red (and emailed) when it
+verify-backup` (on the Linux service: `syllabrary-service.sh verify-backup`)
+restores the newest backup into a scratch database and checks what came out —
+the real database is never touched. `schedule-jobs` runs it monthly (the
+Linux service installs a monthly timer). Where the database is run elsewhere,
+its own team's restore drills can run `manage.py record_backup --verified`
+to report here. Green when the last test passed recently; red (and emailed) when it
 failed — until that is fixed, assume the backups cannot be restored; yellow
 when it has never run or is overdue.
 

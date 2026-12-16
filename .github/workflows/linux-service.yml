@@ -75,6 +75,21 @@ jobs:
           # Something to look for after the rollback: it must survive.
           sudo syllabrary-manage shell -c "from syllabrary.models import SiteSettings; s = SiteSettings.load(); s.site_title = 'CI marker'; s.save()"
 
+      - name: The backup proves it restores, and the support bundle redacts
+        run: |
+          sudo /opt/syllabrary/deploy/linux/syllabrary-service.sh backup
+          sudo /opt/syllabrary/deploy/linux/syllabrary-service.sh verify-backup
+          # A corrupted backup must FAIL the test, not pass it.
+          printf 'not a backup' | sudo tee /tmp/broken.tar.gz >/dev/null
+          if sudo /opt/syllabrary/deploy/linux/syllabrary-service.sh verify-backup /tmp/broken.tar.gz; then
+            echo "verify-backup passed a corrupted file"; exit 1
+          fi
+          sudo /opt/syllabrary/deploy/linux/syllabrary-service.sh support-bundle
+          bundle="$(sudo sh -c 'ls -1t /opt/syllabrary/support-bundle-*.tar.gz' | head -n 1)"
+          sudo tar -xzOf "$bundle" ./settings-redacted.env | grep -q 'DJANGO_SECRET_KEY=\[hidden\]'
+          # The monthly restore-test timer is scheduled.
+          systemctl list-timers syllabrary-verify.timer --no-pager | grep -q syllabrary-verify
+
       - name: A broken update rolls itself back, with the data as it was
         run: |
           set +e

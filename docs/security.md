@@ -311,9 +311,10 @@ so protect them like the database:
   backup is also copied there as it is made; the Site check page and health
   alerts say when a copy fails or stops arriving.
 - Test a restore before go-live and after major upgrades —
-  `sudo ./syllabrary.sh verify-backup` does it for you, into a scratch
-  database, without touching the real one. `schedule-jobs` runs it monthly,
-  and a failed test is emailed to administrators.
+  `sudo ./syllabrary.sh verify-backup` (Docker) or
+  `sudo deploy/linux/syllabrary-service.sh verify-backup` (Linux service)
+  does it for you, into a scratch database, without touching the real one.
+  It runs monthly by itself, and a failed test is emailed to administrators.
 - Each backup made by `syllabrary.sh` or the Linux service tells Syllabrary
   it finished (`manage.py record_backup`), so the Site check page and the
   hourly health alerts warn when backups stop. Other backup tools can run

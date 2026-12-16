@@ -182,7 +182,8 @@ Syllabrary address everywhere, and send it the way your IT department asks
 
 > **The short way, for OpenID Connect (Entra ID, Okta, Google, Keycloak):**
 > on a server installed with the Docker guide, run
-> `sudo ./syllabrary.sh sso`. It asks for the tenant or issuer, client ID,
+> `sudo ./syllabrary.sh sso`; on the Linux service (no Docker),
+> `sudo deploy/linux/syllabrary-service.sh sso`. It asks for the tenant or issuer, client ID,
 > client secret, allowed email domain and the secret's expiry date, writes
 > all of the settings below, restarts, and tells you how to test. The rest
 > of this step is the same thing by hand (and the only way for SAML).
