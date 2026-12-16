@@ -455,7 +455,14 @@ checklist from loading the schedule to following progress
       was tested.
 - [ ] Email works (a test email arrived) and the hourly health check is
       scheduled ([Site check, email and health alerts](../site-health.md)).
-- [ ] The **Site check** page (menu: **Site check**) shows nothing red.
+- [ ] The **Site check** page (menu: **Site check**) shows nothing red, and
+      its **Version and environment** item says `production`.
+- [ ] `python manage.py smoke_test --url https://YOUR-ADDRESS` passes.
+- [ ] You know how you will update and go back, and how each layer gets its
+      security patches ([Running Syllabrary](../operations.md)); someone
+      watches the repository's releases and security advisories.
+- [ ] Ideally, a test copy (`SYLLABRARY_ENVIRONMENT=test`) for trying each
+      update first.
 - [ ] The **Connections** page shows each connection you use as Working, and
       only the people who should can open it.
 - [ ] Your institution's software, security, accessibility and records

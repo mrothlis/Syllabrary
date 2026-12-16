@@ -95,10 +95,23 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Python installer exit $($p.ExitCode)" }
           # The runner already has other Pythons; make "py -3" pick this one,
           # as it would on a fresh server.
-          $dir = Get-ChildItem 'C:\Program Files' -Directory -Filter "Python$($minor.Replace('.', ''))" | Select-Object -First 1
+          # Find where it went: the usual folder first, then ask the registry
+          # (the installer's target can differ between releases and runners).
+          $home3 = Join-Path 'C:\Program Files' "Python$($minor.Replace('.', ''))"
+          if (-not (Test-Path "$home3\python.exe")) {
+            $home3 = $null
+            foreach ($root in 'HKLM:\SOFTWARE\Python\PythonCore', 'HKLM:\SOFTWARE\WOW6432Node\Python\PythonCore') {
+              $key = Get-Item "$root\$minor\InstallPath" -ErrorAction SilentlyContinue
+              if ($key) { $home3 = $key.GetValue(''); break }
+            }
+          }
+          if (-not $home3 -or -not (Test-Path "$home3\python.exe")) {
+            Get-ChildItem 'C:\Program Files' -Directory -Filter 'Python*' | Format-Table FullName
+            throw "Python $minor installed but python.exe was not found"
+          }
           "PY_PYTHON3=$minor" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "$($dir.FullName)" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-          & "$($dir.FullName)\python.exe" --version
+          "$home3" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          & "$home3\python.exe" --version
 
       - name: Install SQL Server Express (SQL Server leg)
         if: matrix.database == 'sqlserver'

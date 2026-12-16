@@ -51,10 +51,17 @@ Keeping it safe
                    Put back a backup made by "backup" (replaces the database). With
                    --with-files, also put back the data folder, and save the backup's
                    settings as .env.from-backup for you to compare with .env
-  schedule-jobs    Run a backup every night, and a schedule sync if you want one
-  update [--to vX.Y.Z]
-                   Back up, download the newest released version (or the one named),
-                   and restart
+  schedule-jobs    Run a backup every night, a health check every hour, security patches
+                   every Sunday, and a schedule sync if you want one
+  update [--to vX.Y.Z | --patches-only]
+                   Back up, switch to the newest released version (or the one named),
+                   restart and run the smoke test. If the new version doesn't pass,
+                   the old version and the backup are put back automatically.
+                   On a release that is already current, downloads that release's
+                   newest patched image (operating system fixes), if there is one.
+                   --patches-only does only that, never moving to a new version
+  rollback         Undo the last update: put back the version and database from before it
+  smoke-test       Check that the running site works (pages, database, security headers)
 
 Removing
   uninstall        Delete Syllabrary's containers and database from this server
@@ -91,6 +98,43 @@ server_tz() {  # the server's own time zone name, or UTC
 }
 
 dc() { docker compose "$@"; }
+
+# --- Which image runs -------------------------------------------------------
+# Each release has a published, signed and scanned image (docs/releases.md), rebuilt
+# every week with the newest operating system security fixes. When .env names it in
+# SYLLABRARY_IMAGE and this folder is on a release, that image is downloaded and run,
+# so this server needs no build tools. Otherwise the image is built here from this folder.
+PUBLISHED_IMAGE="ghcr.io/mrothlis/syllabrary"
+
+release_tag() {  # 1.2.3 when this folder is exactly on release v1.2.3, else nothing
+  git -C "$HERE" describe --tags --exact-match HEAD 2>/dev/null | sed -n 's/^v//p' || true
+}
+
+set_image() {  # sets SYLLABRARY_IMAGE and SYLLABRARY_TAG for docker compose; USING_PUBLISHED=yes|no
+  local repo tag
+  repo="$(env_get SYLLABRARY_IMAGE)"; tag="$(release_tag)"
+  # The published image has the PostgreSQL driver only; other database drivers are built here.
+  [ -z "$(env_get DATABASE_DRIVERS)" ] || repo=""
+  if [ -n "$repo" ] && [ -n "$tag" ]; then
+    export SYLLABRARY_IMAGE="$repo" SYLLABRARY_TAG="$tag"; USING_PUBLISHED=yes
+  else
+    export SYLLABRARY_IMAGE="syllabrary" SYLLABRARY_TAG="local"; USING_PUBLISHED=no
+  fi
+}
+
+image_id() { docker image inspect -f '{{.Id}}' "$SYLLABRARY_IMAGE:$SYLLABRARY_TAG" 2>/dev/null || true; }
+
+# Download the release's image; fall back to building here if it can't be downloaded.
+pull_image() {
+  [ "$USING_PUBLISHED" = yes ] || return 0
+  if dc pull --quiet app >/dev/null 2>&1; then return 0; fi
+  if [ -n "$(image_id)" ]; then
+    note "Couldn't check $SYLLABRARY_IMAGE:$SYLLABRARY_TAG for a newer copy; using the one already on this server."
+    return 0
+  fi
+  note "Couldn't download $SYLLABRARY_IMAGE:$SYLLABRARY_TAG, so building the image on this server instead."
+  export SYLLABRARY_IMAGE="syllabrary" SYLLABRARY_TAG="local"; USING_PUBLISHED=no
+}
 
 app_running() { [ -n "$(dc ps --status running -q app 2>/dev/null)" ]; }
 
@@ -173,12 +217,13 @@ cmd_install_docker() {
 }
 
 cmd_configure() {
-  local host="" https="" tz="" assume_yes=no
+  local host="" https="" tz="" environment="" assume_yes=no
   while [ $# -gt 0 ]; do
     case "$1" in
       --host) host="$2"; shift 2 ;;
       --https) https="$2"; shift 2 ;;
       --timezone) tz="$2"; shift 2 ;;
+      --environment) environment="$2"; shift 2 ;;
       --yes|-y) assume_yes=yes; shift ;;
       *) die "Unknown option for configure: $1" ;;
     esac
@@ -262,6 +307,21 @@ cmd_configure() {
     die "\"$tz\" isn't a time zone name. Examples: America/Chicago, Europe/London, Asia/Singapore."
   fi
 
+  [ -n "$environment" ] || environment="$(env_get SYLLABRARY_ENVIRONMENT)"
+  [ -n "$environment" ] || environment="production"
+  if [ "$assume_yes" = no ]; then
+    say "4. Which copy of Syllabrary is this?"
+    say "   production   the real site faculty and students use"
+    say "   test         a copy for trying updates and settings first (shows a TEST banner)"
+    say "   development  a copy for changing the code (shows a DEVELOPMENT banner)"
+    ask "   Which copy" "$environment"; environment="$REPLY"
+    say ""
+  fi
+  case "$environment" in
+    production|test|development) ;;
+    *) die "The copy must be one of: production, test, development" ;;
+  esac
+
   local hosts origins profiles="" app_port="127.0.0.1:8000" proxy=true redirect=true
   if [ "$host" = "localhost" ]; then
     hosts="localhost,127.0.0.1"; origins="http://localhost:8000,http://127.0.0.1:8000"
@@ -274,7 +334,7 @@ cmd_configure() {
       local other="no"
       case "$(env_get APP_PORT)" in 0.0.0.0:*) other="yes"; app_port="0.0.0.0:8000" ;; esac
       if [ "$assume_yes" = no ]; then
-        say "4. Is the web server that does HTTPS on another computer? (yes/no)"
+        say "5. Is the web server that does HTTPS on another computer? (yes/no)"
         ask "   Another computer" "$other"
         case "$REPLY" in y|Y|yes|YES|Yes) app_port="0.0.0.0:8000" ;; *) app_port="127.0.0.1:8000" ;; esac
         say ""
@@ -286,7 +346,13 @@ cmd_configure() {
   # Keep anything else the file already had (SIS settings and so on).
   local keep=""
   if [ -f "$ENV_FILE" ]; then
-    keep="$(grep -Ev '^(#|$|DJANGO_SECRET_KEY=|DJANGO_DEBUG=|DJANGO_ALLOWED_HOSTS=|DJANGO_CSRF_TRUSTED_ORIGINS=|DJANGO_BEHIND_HTTPS_PROXY=|DJANGO_SSL_REDIRECT=|DATABASE_URL=|POSTGRES_PASSWORD=|TIME_ZONE=|COMPOSE_PROFILES=|SITE_ADDRESS=|HTTPS_MODE=|APP_PORT=)' "$ENV_FILE" || true)"
+    keep="$(grep -Ev '^(#|$|DJANGO_SECRET_KEY=|DJANGO_DEBUG=|DJANGO_ALLOWED_HOSTS=|DJANGO_CSRF_TRUSTED_ORIGINS=|DJANGO_BEHIND_HTTPS_PROXY=|DJANGO_SSL_REDIRECT=|DATABASE_URL=|POSTGRES_PASSWORD=|TIME_ZONE=|SYLLABRARY_ENVIRONMENT=|SYLLABRARY_IMAGE=|COMPOSE_PROFILES=|SITE_ADDRESS=|HTTPS_MODE=|APP_PORT=)' "$ENV_FILE" || true)"
+  fi
+  # Use the published, signed image of each release (docs/releases.md) unless this
+  # server was set to build its own (SYLLABRARY_IMAGE= with nothing after it).
+  local image="$PUBLISHED_IMAGE"
+  if [ -f "$ENV_FILE" ] && grep -q '^SYLLABRARY_IMAGE=' "$ENV_FILE"; then
+    image="$(env_get SYLLABRARY_IMAGE)"
   fi
   [ -n "$keep" ] || keep="SIS_ADAPTER=csv
 SIS_CSV_DIR=/data/schedule"
@@ -327,6 +393,12 @@ DATABASE_URL=postgres://syllabrary:$dbpass@db:5432/syllabrary
 
 # --- Institution ---
 TIME_ZONE=$tz
+# production, test or development (test and development show a banner on every page)
+SYLLABRARY_ENVIRONMENT=$environment
+
+# --- Which image to run: each release's published, signed image (docs/releases.md).
+# Leave it empty (SYLLABRARY_IMAGE=) to build the image on this server instead.
+SYLLABRARY_IMAGE=$image
 
 # --- Course schedule and other settings ---
 $keep
@@ -344,6 +416,7 @@ EOF
   say "  Web address:  $host"
   say "  HTTPS:        $https"
   say "  Time zone:    $tz"
+  say "  This copy:    $environment"
   say ""
   if [ "$https" = "own-certificate" ]; then
     say "Before starting, copy your certificate files to:"
@@ -371,26 +444,66 @@ cmd_start() {
     [ -f data/certs/certificate.pem ] && [ -f data/certs/private-key.pem ] || \
       die "HTTPS is set to own-certificate, but data/certs/certificate.pem and data/certs/private-key.pem are not both there yet."
   fi
-  say "Building and starting Syllabrary. The first time takes a few minutes..."
-  dc up -d --build --remove-orphans
-  say ""
-  say "Waiting for Syllabrary to answer..."
-  if wait_for_app; then
+  if ! { start_app && verify_app; }; then
     say ""
-    local host; host="$(env_get SITE_ADDRESS)"
-    if [ -z "$host" ] || [ "$host" = "localhost" ]; then
-      say "Syllabrary is running at http://localhost:8000"
-    elif [ -n "$(env_get COMPOSE_PROFILES)" ]; then
-      say "Syllabrary is running at https://$host"
-    else
-      say "Syllabrary is running on port 8000 of this server, for your HTTPS web server to pass to."
-    fi
-  else
-    say ""
-    say "Syllabrary did not answer within 3 minutes. The last log lines:"
+    say "Syllabrary isn't working yet. The last log lines:"
     dc logs --tail 40 app || true
     die "See the Troubleshooting part of docs/install/linux-docker.md, or run: sudo ./syllabrary.sh check"
   fi
+  say ""
+  local host; host="$(env_get SITE_ADDRESS)"
+  if [ -z "$host" ] || [ "$host" = "localhost" ]; then
+    say "Syllabrary is running at http://localhost:8000"
+  elif [ -n "$(env_get COMPOSE_PROFILES)" ]; then
+    say "Syllabrary is running at https://$host"
+  else
+    say "Syllabrary is running on port 8000 of this server, for your HTTPS web server to pass to."
+  fi
+}
+
+# Start (or restart) everything with the image for this folder's version, and wait
+# until the site answers. Returns non-zero instead of stopping the script.
+start_app() {
+  set_image
+  pull_image
+  if [ "$USING_PUBLISHED" = yes ]; then
+    say "Starting Syllabrary $SYLLABRARY_TAG (published image $SYLLABRARY_IMAGE)..."
+    dc up -d --no-build --remove-orphans || return 1
+  else
+    say "Building and starting Syllabrary. The first time takes a few minutes..."
+    dc up -d --build --remove-orphans || return 1
+  fi
+  say "Waiting for Syllabrary to answer..."
+  wait_for_health
+}
+
+# The site answers AND passes the smoke test (pages, database updates, security headers).
+verify_app() {
+  wait_for_health || { say "Syllabrary doesn't answer (its web server or database isn't up)."; return 1; }
+  if ! dc exec -T app python manage.py help smoke_test >/dev/null 2>&1; then
+    wait_for_app; return  # an older version without the smoke test: its home page must answer
+  fi
+  local try
+  for try in 1 2 3; do
+    dc exec -T app python manage.py smoke_test && return 0
+    [ "$try" = 3 ] || { say "Trying again in 10 seconds..."; sleep 10; }
+  done
+  return 1
+}
+
+wait_for_health() {  # until /healthz answers (web server and database up), up to ~3 minutes
+  for _ in $(seq 1 90); do
+    dc exec -T app python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=5)" \
+      >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  return 1
+}
+
+cmd_smoke_test() {
+  need_docker; need_env
+  app_running || die "Syllabrary isn't running. Start it first: sudo ./syllabrary.sh start"
+  dc exec -T app python manage.py smoke_test "$@"
 }
 
 cmd_stop()    { need_docker; dc down; say "Stopped. Your data is kept. Start again with: sudo ./syllabrary.sh start"; }
@@ -462,6 +575,7 @@ cmd_backup() {
   # Keep only the newest BACKUP_KEEP backups.
   ls -1t "$BACKUP_DIR"/syllabrary-*.tar.gz* 2>/dev/null | tail -n +"$((BACKUP_KEEP + 1))" | while read -r old; do rm -f "$old"; done
   say "Backup saved: $file ($(du -h "$file" | cut -f1))"
+  LAST_BACKUP="$file"
   # Tell Syllabrary, for its Site check page and health alerts (never fails the backup).
   if app_running; then dc exec -T app python manage.py record_backup --note "$(basename "$file")" >/dev/null 2>&1 || true; fi
   say "Copy backups to another place too (another server or storage), in case this server is lost."
@@ -481,15 +595,7 @@ cmd_restore() {
   [ -f "$file" ] || [ ! -f "$BACKUP_DIR/$file" ] || file="$BACKUP_DIR/$file"
   [ -f "$file" ] || die "Can't find $file"
   local work; work="$(mktemp -d)"
-  if [ "${file%.enc}" != "$file" ]; then
-    [ -r "${BACKUP_PASSPHRASE_FILE:-}" ] || { rm -rf "$work"; die "This backup is encrypted. Set BACKUP_PASSPHRASE_FILE to the file with its passphrase."; }
-    openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass "file:$BACKUP_PASSPHRASE_FILE" \
-      -in "$file" -out "$work/backup.tar.gz" || { rm -rf "$work"; die "Couldn't decrypt the backup: wrong passphrase?"; }
-    tar -C "$work" -xzf "$work/backup.tar.gz" || { rm -rf "$work"; die "That file isn't a Syllabrary backup."; }
-  else
-    tar -C "$work" -xzf "$file" || { rm -rf "$work"; die "That file isn't a Syllabrary backup."; }
-  fi
-  [ -s "$work/database.sql" ] || { rm -rf "$work"; die "That file isn't a Syllabrary backup (no database.sql inside)."; }
+  unpack_backup "$file" "$work" || { rm -rf "$work"; exit 1; }
   compare_versions "$work/VERSION.txt"
   say "This REPLACES everything in Syllabrary's database with the backup:"
   say "  $file"
@@ -497,16 +603,41 @@ cmd_restore() {
   if [ -t 0 ]; then ask "Type yes to continue" ""; [ "$REPLY" = "yes" ] || { rm -rf "$work"; die "Nothing was changed."; }; fi
   say "Making a safety backup of the current data first..."
   cmd_backup
-  dc up -d db
-  for _ in $(seq 1 30); do dc exec -T db pg_isready -U syllabrary >/dev/null 2>&1 && break; sleep 2; done
-  dc stop app >/dev/null 2>&1 || true
-  dc exec -T db psql -U syllabrary -d syllabrary -v ON_ERROR_STOP=1 -q < "$work/database.sql" >/dev/null \
+  load_database "$work" \
     || { rm -rf "$work"; die "Restoring the database failed. Your safety backup is the newest file in $BACKUP_DIR."; }
   say "Database restored."
   if [ "$with_files" = yes ]; then restore_files "$work"; fi
   rm -rf "$work"
   say "Starting Syllabrary..."
   cmd_start
+}
+
+# unpack_backup FILE WORKDIR: decrypt (if needed) and unpack a backup made by "backup".
+unpack_backup() {
+  local file="$1" work="$2"
+  if [ "${file%.enc}" != "$file" ]; then
+    [ -r "${BACKUP_PASSPHRASE_FILE:-}" ] || { say "ERROR: This backup is encrypted. Set BACKUP_PASSPHRASE_FILE to the file with its passphrase." >&2; return 1; }
+    openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass "file:$BACKUP_PASSPHRASE_FILE" \
+      -in "$file" -out "$work/backup.tar.gz" || { say "ERROR: Couldn't decrypt the backup: wrong passphrase?" >&2; return 1; }
+    tar -C "$work" -xzf "$work/backup.tar.gz" || { say "ERROR: That file isn't a Syllabrary backup." >&2; return 1; }
+  else
+    tar -C "$work" -xzf "$file" || { say "ERROR: That file isn't a Syllabrary backup." >&2; return 1; }
+  fi
+  [ -s "$work/database.sql" ] || { say "ERROR: That file isn't a Syllabrary backup (no database.sql inside)." >&2; return 1; }
+}
+
+# load_database WORKDIR: replace the whole database with WORKDIR/database.sql. The app is
+# stopped first. The database is emptied completely, so tables a newer version added
+# don't linger when going back to an older backup.
+load_database() {
+  local work="$1"
+  dc up -d db
+  for _ in $(seq 1 30); do dc exec -T db pg_isready -U syllabrary >/dev/null 2>&1 && break; sleep 2; done
+  dc stop app >/dev/null 2>&1 || true
+  dc exec -T db psql -U syllabrary -d syllabrary -v ON_ERROR_STOP=1 -q \
+    -c "SET client_min_messages = warning" -c "DROP SCHEMA public CASCADE" -c "CREATE SCHEMA public" >/dev/null \
+    || return 1
+  dc exec -T db psql -U syllabrary -d syllabrary -v ON_ERROR_STOP=1 -q < "$work/database.sql" >/dev/null
 }
 
 # What this copy of Syllabrary is: the release (or commit) and its newest database migration.
@@ -565,8 +696,14 @@ restore_files() {
 
 cmd_schedule_jobs() {
   [ "$(id -u)" -eq 0 ] || die "Type sudo in front: sudo ./syllabrary.sh schedule-jobs"
-  local sync="ask"
-  case "${1:-}" in --with-sync) sync=yes ;; --without-sync) sync=no ;; "") ;; *) die "Unknown option: $1" ;; esac
+  local sync="ask" patches="ask" arg
+  for arg in "$@"; do
+    case "$arg" in
+      --with-sync) sync=yes ;; --without-sync) sync=no ;;
+      --with-patches) patches=yes ;; --without-patches) patches=no ;;
+      *) die "Unknown option: $arg" ;;
+    esac
+  done
   if [ "$sync" = ask ]; then
     say "Every night at 1:30 AM this server will back up Syllabrary to $BACKUP_DIR"
     say "(keeping the newest $BACKUP_KEEP), and every hour it will check Syllabrary's health"
@@ -576,6 +713,14 @@ cmd_schedule_jobs() {
     say "Say yes once the schedule settings work (sudo ./syllabrary.sh sync)."
     ask "Nightly schedule sync (yes/no)" "no"
     case "$REPLY" in y|Y|yes|YES|Yes) sync=yes ;; *) sync=no ;; esac
+  fi
+  if [ "$patches" = ask ]; then
+    say ""
+    say "Should it install security patches for Syllabrary's images by itself, every Sunday"
+    say "at 3:30 AM? It never moves to a new version (you choose when: sudo ./syllabrary.sh update),"
+    say "it backs up first, and it goes back to the previous build if the site stops working."
+    ask "Weekly security patches (yes/no)" "yes"
+    case "$REPLY" in n|N|no|NO|No) patches=no ;; *) patches=yes ;; esac
   fi
   {
     printf '# Syllabrary scheduled jobs, written by syllabrary.sh schedule-jobs. Times are server time.\n'
@@ -589,6 +734,10 @@ cmd_schedule_jobs() {
     if [ "$sync" = yes ]; then
       printf '15 2 * * * root %q sync >> %s 2>&1\n' "$HERE/syllabrary.sh" "$LOG_FILE"
     fi
+    # Sundays: the newest build of the installed release (operating system and package fixes).
+    if [ "$patches" = yes ]; then
+      printf '30 3 * * 0 root %q update --patches-only >> %s 2>&1\n' "$HERE/syllabrary.sh" "$LOG_FILE"
+    fi
   } > "$CRON_FILE"
   chmod 644 "$CRON_FILE"
   say "Scheduled. The jobs write what they did to $LOG_FILE"
@@ -596,18 +745,27 @@ cmd_schedule_jobs() {
 }
 
 # The newest release tag (v1.2.3), or nothing when there are no releases yet.
-newest_release() { git tag -l 'v*' --sort=-v:refname | head -n 1; }
+# versionsort.suffix puts v1.0.0-alpha before v1.0.0.
+newest_release() { git -c versionsort.suffix=- tag -l 'v*' --sort=-v:refname | head -n 1; }
+
+UPDATE_STATE="$BACKUP_DIR/last-update.txt"
 
 cmd_update() {
   need_docker; need_env
-  local to=""
+  local to="" patches_only=no
   while [ $# -gt 0 ]; do
     case "$1" in
       --to) to="${2:-}"; [ -n "$to" ] || die "Say which version: --to v1.2.3"; shift 2 ;;
       --to=*) to="${1#--to=}"; shift ;;
+      --patches-only) patches_only=yes; shift ;;
       *) die "Unknown option: $1 (try: sudo ./syllabrary.sh update --to v1.2.3)" ;;
     esac
   done
+  # Security patches only: the newest build of the release already installed, never a new version.
+  if [ "$patches_only" = yes ]; then
+    refresh_image "$(git describe --tags --always 2>/dev/null)"
+    return 0
+  fi
   git rev-parse --git-dir >/dev/null 2>&1 || die "This folder wasn't downloaded with git, so update by downloading the new version by hand (see docs/install/linux-docker.md)."
   if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     git status --short --untracked-files=no
@@ -617,7 +775,7 @@ cmd_update() {
   git fetch --tags --quiet origin || die "Download failed. Check this server's internet access and try again."
   local target
   if [ -n "$to" ]; then
-    git rev-parse -q --verify "refs/tags/$to" >/dev/null || { say "Released versions:"; git tag -l 'v*' --sort=-v:refname | head -n 10; die "There is no version called $to."; }
+    git rev-parse -q --verify "refs/tags/$to" >/dev/null || { say "Released versions:"; git -c versionsort.suffix=- tag -l 'v*' --sort=-v:refname | head -n 10; die "There is no version called $to."; }
     target="$to"
   else
     target="$(newest_release)"
@@ -627,22 +785,35 @@ cmd_update() {
       target="origin/main"
     fi
   fi
-  local before after
+  local before before_ref after
   before="$(git describe --tags --always 2>/dev/null)"
-  if [ "$(git rev-parse HEAD)" = "$(git rev-parse "$target^{commit}")" ]; then
-    say "You already have $target ($before). Nothing to download."
+  before_ref="$(git rev-parse HEAD)"
+  if [ "$before_ref" = "$(git rev-parse "$target^{commit}")" ]; then
+    refresh_image "$before"
     return 0
   fi
   if git merge-base --is-ancestor "$target" HEAD 2>/dev/null; then
     say "WARNING: $target is OLDER than the version you have ($before)."
-    say "Going back can leave the database ahead of the code. To undo an update, restore"
-    say "the backup made before it instead (see Part 16 of docs/install/linux-docker.md)."
+    say "Going back can leave the database ahead of the code. To undo an update, use"
+    say "  sudo ./syllabrary.sh rollback"
+    say "instead (it also puts back the database from before the update)."
     [ -t 0 ] || die "Going back to an older version needs you to confirm it: run this command yourself, not from a script."
     ask "Type yes to switch anyway" ""; [ "$REPLY" = "yes" ] || die "Nothing was changed."
   fi
-  if app_running; then
-    say "Backing up first..."; cmd_backup
-  fi
+
+  # 1. Back up. The automatic rollback needs this backup, so no backup, no update.
+  say "Backing up first..."
+  dc up -d db >/dev/null 2>&1 || true
+  for _ in $(seq 1 30); do dc exec -T db pg_isready -U syllabrary >/dev/null 2>&1 && break; sleep 2; done
+  LAST_BACKUP=""
+  cmd_backup
+  [ -n "$LAST_BACKUP" ] || die "The backup didn't finish, so nothing was updated."
+  {
+    printf 'before=%s\nbefore_ref=%s\nbackup=%s\ntarget=%s\nstarted=%s\n' \
+      "$before" "$before_ref" "$LAST_BACKUP" "$target" "$(date '+%Y-%m-%d %H:%M:%S %Z')"
+  } > "$UPDATE_STATE"
+
+  # 2. Switch to the new version.
   if [ "$target" = "origin/main" ]; then
     if ! { git checkout -q main 2>/dev/null || git checkout -q -b main origin/main; }; then
       die "Couldn't switch to the main branch. Nothing was changed."
@@ -652,11 +823,110 @@ cmd_update() {
     git -c advice.detachedHead=false checkout -q "$target" || die "Couldn't switch to $target. Nothing was changed."
   fi
   after="$(git describe --tags --always 2>/dev/null)"
-  say "Updated from $before to $after."
+  say "Switched from $before to $after."
   say "What changed (from CHANGELOG.md):"
-  git diff "$before" HEAD -- CHANGELOG.md 2>/dev/null | sed -n 's/^+\([^+]\)/  \1/p' | head -n 40 || true
-  say "To go back to $before later, follow Part 16 of docs/install/linux-docker.md."
-  cmd_start
+  git diff "$before_ref" HEAD -- CHANGELOG.md 2>/dev/null | sed -n 's/^+\([^+]\)/  \1/p' | head -n 40 || true
+
+  # 3. Newest patch of the database (and HTTPS) images: same major version, so it's safe.
+  dc pull --quiet db >/dev/null 2>&1 || note "Couldn't check for a newer PostgreSQL image; keeping the current one."
+  if [ -n "$(env_get COMPOSE_PROFILES)" ]; then dc pull --quiet caddy >/dev/null 2>&1 || true; fi
+
+  # 4. Start it (this applies database updates) and run the smoke test.
+  if start_app && verify_app; then
+    printf 'finished=%s\nresult=ok\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" >> "$UPDATE_STATE"
+    say ""
+    say "Updated from $before to $after, and every check passed."
+    say "If you find a problem later, undo this update with: sudo ./syllabrary.sh rollback"
+    return 0
+  fi
+
+  # 5. It failed: put the old version and the database from before the update back.
+  say ""
+  say "The new version ($after) did not pass its checks. The last log lines:"
+  dc logs --tail 30 app 2>/dev/null || true
+  say ""
+  say "Rolling back automatically to $before and the backup made just before the update..."
+  printf 'finished=%s\nresult=rolled-back\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" >> "$UPDATE_STATE"
+  if rollback_to "$before_ref" "$LAST_BACKUP"; then
+    die "The update to $after failed, and Syllabrary is back on $before with its data as it was. Nothing was lost. Please report what the log shows (SUPPORT.md)."
+  fi
+  die "The update failed AND the automatic rollback didn't finish. Follow \"Going back to an earlier version\" in docs/install/linux-docker.md, using the backup $LAST_BACKUP"
+}
+
+# The newest build of the version already installed: the published image's weekly
+# rebuild, or (when this server builds its own) a fresh build with the newest base image
+# and operating system packages. Never a new version, so no database changes.
+refresh_image() {
+  set_image
+  local old new
+  old="$(image_id)"
+  if [ "$USING_PUBLISHED" = yes ]; then
+    dc pull --quiet app >/dev/null 2>&1 || { note "Couldn't reach $SYLLABRARY_IMAGE. Try again later."; return 0; }
+  else
+    say "Rebuilding the image on this server with the newest security fixes (a few minutes)..."
+    dc build --pull --no-cache --quiet app >/dev/null || { note "The rebuild failed; the current image keeps running."; return 0; }
+  fi
+  new="$(image_id)"
+  if [ -n "$old" ] && [ "$old" = "$new" ]; then
+    say "You already have $1, with its newest security fixes. Nothing to do."
+    return 0
+  fi
+  say "Installing the newest build of $1 (operating system and security fixes)..."
+  if [ -n "$(dc ps --status running -q db 2>/dev/null)" ]; then cmd_backup; fi
+  dc pull --quiet db >/dev/null 2>&1 || true
+  if [ -n "$(env_get COMPOSE_PROFILES)" ]; then dc pull --quiet caddy >/dev/null 2>&1 || true; fi
+  if dc up -d --no-build --remove-orphans && verify_app; then
+    say "Done: $1 now runs its newest build, and every check passed."
+    [ -z "$old" ] || docker image rm "$old" >/dev/null 2>&1 || true
+    return 0
+  fi
+  if [ -n "$old" ]; then
+    say "The new build didn't pass its checks. Going back to the previous build..."
+    docker tag "$old" "$SYLLABRARY_IMAGE:$SYLLABRARY_TAG"
+    if dc up -d --no-build --remove-orphans && verify_app; then
+      die "The new build failed its checks; the previous build is running again. Please report it (SUPPORT.md)."
+    fi
+  fi
+  die "Syllabrary isn't passing its checks. See: sudo ./syllabrary.sh logs app"
+}
+
+# rollback_to GIT_REF BACKUP_FILE: put back that version and that database.
+rollback_to() {
+  local ref="$1" backup="$2" work
+  git -c advice.detachedHead=false checkout -q "$ref" || { say "Couldn't switch the code back to $ref."; return 1; }
+  work="$(mktemp -d)"
+  unpack_backup "$backup" "$work" || { rm -rf "$work"; return 1; }
+  load_database "$work" || { rm -rf "$work"; say "Putting the database back failed."; return 1; }
+  rm -rf "$work"
+  say "Database put back from $(basename "$backup")."
+  start_app && verify_app
+}
+
+cmd_rollback() {
+  need_docker; need_env
+  [ -f "$UPDATE_STATE" ] || die "There is no update to undo on this server (no $UPDATE_STATE)."
+  local before before_ref backup started result
+  before="$(sed -n 's/^before=//p' "$UPDATE_STATE")"; before_ref="$(sed -n 's/^before_ref=//p' "$UPDATE_STATE")"
+  backup="$(sed -n 's/^backup=//p' "$UPDATE_STATE")"; started="$(sed -n 's/^started=//p' "$UPDATE_STATE")"
+  result="$(sed -n 's/^result=//p' "$UPDATE_STATE" | tail -n 1)"
+  [ "$result" != "rolled-back" ] || die "The last update was already rolled back automatically. Nothing to undo."
+  [ -f "$backup" ] || die "The backup made before the last update is gone ($backup), so it can't be undone this way. See \"Going back to an earlier version\" in docs/install/linux-docker.md."
+  say "This undoes the update made $started:"
+  say "  code goes back to $before"
+  say "  the database goes back to the backup made just before the update"
+  say "  ($(basename "$backup"))."
+  say "Anything faculty or administrators changed since $started is LOST from the site,"
+  say "but a safety backup of the current database is made first, so nothing is gone for good."
+  if [ -t 0 ]; then ask "Type yes to continue" ""; [ "$REPLY" = "yes" ] || die "Nothing was changed."; fi
+  say "Making a safety backup of the current data first..."
+  cmd_backup
+  if rollback_to "$before_ref" "$backup"; then
+    printf 'result=rolled-back\nrolled_back=%s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" >> "$UPDATE_STATE"
+    say "Rolled back: Syllabrary is on $before again, and every check passed."
+    say "The safety backup of the data from before the rollback is $LAST_BACKUP"
+    return 0
+  fi
+  die "The rollback didn't finish. See \"Going back to an earlier version\" in docs/install/linux-docker.md."
 }
 
 cmd_uninstall() {
@@ -782,6 +1052,8 @@ summary() {
 [ -n "$BACKUP_KEEP" ] || BACKUP_KEEP="$(env_get BACKUP_KEEP)"
 case "$BACKUP_KEEP" in ''|*[!0-9]*) BACKUP_KEEP=14 ;; esac
 [ -n "$BACKUP_PASSPHRASE_FILE" ] || BACKUP_PASSPHRASE_FILE="$(env_get BACKUP_PASSPHRASE_FILE)"
+UPDATE_STATE="$BACKUP_DIR/last-update.txt"
+set_image
 
 CMD="${1:-help}"
 shift || true
@@ -803,6 +1075,8 @@ case "$CMD" in
   restore)        cmd_restore "$@" ;;
   schedule-jobs)  cmd_schedule_jobs "$@" ;;
   update)         cmd_update "$@" ;;
+  rollback)       cmd_rollback ;;
+  smoke-test)     cmd_smoke_test "$@" ;;
   uninstall)      cmd_uninstall ;;
   *) usage; die "Unknown command: $CMD" ;;
-esac
+esac; exit "$?"  # on the same line, so an update that replaces this file can't run stray lines

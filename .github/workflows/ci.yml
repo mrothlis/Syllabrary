@@ -195,5 +195,15 @@ jobs:
           curl -fsSI -H "Host: localhost" http://127.0.0.1:8000/ | grep -i "content-security-policy"
       - name: Run it the way Cloud Run, Azure Container Apps and AWS ECS do
         run: tests/container/smoke.sh syllabrary:ci
+      # The same scan a release must pass (.github/workflows/release.yml): no high or
+      # critical problem that already has a fix, in the OS packages or the Python packages.
+      - name: Vulnerability scan of the image
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: syllabrary:ci
+          fail-build: true
+          severity-cutoff: high
+          only-fixed: true
+          output-format: table
       - if: failure()
         run: docker logs app

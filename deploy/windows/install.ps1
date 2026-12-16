@@ -226,6 +226,16 @@ for ($i = 0; $i -lt 30; $i++) {
 }
 Say ''
 if ($ok) {
+    # The smoke test: the pages a visitor and an administrator need, every database
+    # update applied, the security headers. See docs/operations.md.
+    & $Python (Join-Path $AppDir 'manage.py') smoke_test --url http://127.0.0.1 --host localhost
+    if ($LASTEXITCODE -ne 0) {
+        Say ''
+        Say 'Syllabrary started but did not pass its smoke test (the lines marked FAIL above).'
+        Say "Look in $AppDir\logs for the error. To go back to the version you had, follow"
+        Say '"Going back to an earlier version" in docs/install/windows-iis.md.'
+        exit 1
+    }
     Say "Syllabrary is running in IIS for $hostName."
     Say 'Next: add the HTTPS certificate (Part 5 of the guide), then create your administrator:'
     Say "  $AppDir\deploy\windows\manage.cmd createsuperuser"

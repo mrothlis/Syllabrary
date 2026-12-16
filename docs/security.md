@@ -326,17 +326,33 @@ so protect them like the database:
   security policy checks, and a Docker build that is started without
   privileges and must pass its health check.
 - **Dependabot** proposes updates to Python packages, the Docker base image
-  and the CI actions. Someone needs to review and merge them; CI runs the
-  full test suite on each.
+  and the CI actions. A maintainer reviews and merges them; CI runs the
+  full test suite on each. CI also scans the Docker image it builds (Grype)
+  and fails on any high or critical problem that already has a fix.
+- **Release images** ([releases.md](releases.md)): each release is built by
+  GitHub Actions from the tagged code, smoke-tested, scanned, then published
+  to GitHub Container Registry, **signed** with Sigstore (keyless, recorded
+  in a public transparency log) and given a **build provenance**
+  attestation. Its SBOMs (the image's, in SPDX, and the Python packages', in
+  CycloneDX) are attached to the GitHub release. Every Monday the newest
+  release is rebuilt the same way with the newest operating system fixes.
+- **Patching on your server** ([operations.md](operations.md#keeping-it-patched)):
+  `syllabrary.sh schedule-jobs` can install each week's rebuild by itself
+  (backing up first and going back if the smoke test fails), and
+  `syllabrary.sh update` backs up, updates, smoke-tests and rolls back by
+  itself when an update fails.
 
 ## The container
 
 - Based on the official `python:3.12-slim` image (Debian), with OS updates
-  applied at build time. Rebuild at least monthly to pick up OS fixes.
+  applied at build time. Published release images are rebuilt weekly; an
+  image you build yourself should be rebuilt at least monthly
+  (`syllabrary.sh update --patches-only` does it).
 - Runs as an ordinary user (UID 1000), never root. The code is owned by
   root, so the app cannot change itself.
-- `docker-compose.yml` drops all Linux capabilities and sets
-  `no-new-privileges` for the app container. The database is not published
+- `docker-compose.yml` drops all Linux capabilities, sets
+  `no-new-privileges` and makes the app container's filesystem **read-only**
+  (only `/data` and an in-memory `/tmp` are writable). The database is not published
   on any port, and the app listens on 127.0.0.1 unless you change `APP_PORT`.
 - A `HEALTHCHECK` calls `/healthz`, which answers `ok` only when the database
   works.
@@ -440,14 +456,18 @@ instead:
 
 The software cannot do these; the institution running it must:
 
-- HTTPS certificates, firewall rules, and operating-system patching of the server.
+- HTTPS certificates, firewall rules, and operating-system patching of the server
+  (Ubuntu and Debian do security updates by themselves with `unattended-upgrades`;
+  see [operations.md](operations.md#keeping-it-patched)).
 - Setting up email and the hourly health check, and acting on the alerts
   (see [site-health.md](site-health.md)).
 - Keeping the database off the internet, with a strong password.
 - Encrypting and testing backups, and keeping them (and the backup
   passphrase) off the server.
 - Keeping logs and deciding how long, following your records retention schedule.
-- Reviewing and installing updates (Dependabot pull requests, new releases).
+- Installing new releases (try them on a test copy first), and watching the
+  repository's releases and security advisories. Dependabot pull requests
+  are the maintainers' job, not yours.
 - Deciding who is an administrator, and removing access when people leave
   (single sign-on with `SSO_ADMIN_GROUPS` does this automatically).
 - Requiring multi-factor authentication for Syllabrary in your
@@ -473,7 +493,7 @@ running Syllabrary answers it for its own installation.
 | Area | Status | Where to find it |
 |---|---|---|
 | Penetration test | Operator's responsibility | No independent penetration test of Syllabrary has been published. Test your own installation, or ask your information security office. Automated checks run in CI ([Dependencies and updates](#dependencies-and-updates)) |
-| Software bill of materials (SBOM) | Answered | CI builds a CycloneDX SBOM of every locked package on each run (artifact `sbom`), and releases attach it; see [CONTRIBUTING.md](../CONTRIBUTING.md#releases) |
+| Software bill of materials (SBOM) | Answered | Each release attaches two SBOMs: the image's (SPDX) and the Python packages' (CycloneDX); see [releases.md](releases.md). CI also builds the CycloneDX one on every run (artifact `sbom`) |
 | Incident response | Answered (software); operator's responsibility (installation) | Vulnerabilities in the software: [SECURITY.md](../SECURITY.md). Incidents on your installation: your own incident response plan, using the [audit trail](#logs-and-the-audit-trail) |
 | Encryption in transit | Answered | [Sign-in and sessions](#sign-in-and-sessions) (HTTPS, HSTS, Secure cookies) |
 | Encryption at rest | Operator's responsibility | Syllabrary stores data in your database; use your database's or disk's encryption. Backups are encrypted with AES-256 ([Backups](#backups)) |
@@ -481,8 +501,8 @@ running Syllabrary answers it for its own installation.
 | Data flow | Answered | [How data flows](#how-data-flows) |
 | Data stored and classification | Answered | [What Syllabrary stores](#what-syllabrary-stores) |
 | Student data and privacy law (FERPA, GDPR and similar) | Answered | [Privacy and data protection](#privacy-and-data-protection) |
-| Change management | Answered (software); operator's responsibility (installation) | Every change goes through a pull request with CI checks ([CONTRIBUTING.md](../CONTRIBUTING.md)) and is listed in [CHANGELOG.md](../CHANGELOG.md). When to upgrade your installation is your decision |
-| Release signing | Not yet available | Releases are git tags and GitHub releases; they are not signed. The lock file pins every dependency with checksums |
+| Change management | Answered (software); operator's responsibility (installation) | Every change goes through a pull request with CI checks ([CONTRIBUTING.md](../CONTRIBUTING.md)) and is listed in [CHANGELOG.md](../CHANGELOG.md). When to upgrade your installation is your decision; the recommended dev, test and production flow, the smoke test and the rollback are in [operations.md](operations.md) |
+| Release signing | Answered (container images); not yet for source archives | Release images are signed with Sigstore cosign (keyless) and carry a build provenance attestation; how to check them is in [releases.md](releases.md#check-an-image-before-you-run-it). Git tags and source archives are not signed. The lock file pins every dependency with checksums |
 | Business continuity and disaster recovery (RTO/RPO) | Operator's responsibility | Nightly backups by default (RPO about one day), restore steps in [Part 15 of the Docker guide](install/linux-docker.md#part-15-backups-and-restoring). Your recovery time depends on your hosting |
 | Data retention and disposal | Operator's responsibility | Set by your records retention schedule. Tools: `AUDIT_RETENTION_DAYS`, deleting drafts, accounts and CVs in the admin ([What Syllabrary stores](#what-syllabrary-stores)) |
 | Logging and monitoring | Answered | [Logs and the audit trail](#logs-and-the-audit-trail) |

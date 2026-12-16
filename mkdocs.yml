@@ -90,6 +90,7 @@ nav:
   - Overview: README.md
   - For decision makers:
       - Adopting Syllabrary: adopting.md
+      - "For IT leaders: what it asks of your team": for-it-leaders.md
       - Feature tour: feature-guide.md
   - Install:
       - Choose your setup: INSTALL.md
@@ -111,6 +112,8 @@ nav:
       - Start a new term: new-term.md
       - Instructor directory: instructor-directory.md
       - Departments: departments.md
+      - "Running it: environments, updates, patches": operations.md
+      - Releases and supported versions: releases.md
   - Features:
       - Who can work on a syllabus: access.md
       - Versions and the public archive: versions.md

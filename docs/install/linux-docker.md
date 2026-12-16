@@ -324,6 +324,14 @@ Your institution's time zone, such as `America/New_York` or `Europe/London`.
 The suggestion is the server's own time zone (set in step 2.3); press Enter to
 accept it if it's right.
 
+### Question 4: Which copy is this?
+
+| Answer | Choose it for |
+|---|---|
+| `production` | The real site faculty and students use. |
+| `test` | A second copy where you try each update and setting change before production (recommended; see [Running Syllabrary](../operations.md#dev-test-and-production)). Every page shows a **TEST SITE** banner and search engines are asked not to list it. |
+| `development` | A copy for someone changing the code. Shows a **DEVELOPMENT SITE** banner. |
+
 **You should see:**
 
 ```text
@@ -332,6 +340,7 @@ Settings saved in .env
   Web address:  syllabus.example.edu
   HTTPS:        automatic
   Time zone:    America/New_York
+  This copy:    production
 
 Backups will be encrypted. The passphrase is in:
   /opt/syllabrary/backup-passphrase
@@ -354,8 +363,9 @@ encrypted. Do this now, before going on:
 2. Copy the line it prints into your institution's password manager (or
    wherever your IT department keeps secrets), labeled "Syllabrary backup
    passphrase". It must be stored **off this server**: if the server is
-   lost, the backups can only be opened with this passphrase. You can
-run `configure` again at any time to change your answers: it suggests your
+   lost, the backups can only be opened with this passphrase.
+
+You can run `configure` again at any time to change your answers: it suggests your
 current answers in `[brackets]`, keeps the secret key and password, and
 saves a copy of the old file first. The settings in the file are explained in
 [Appendix B](#appendix-b-common-settings).
@@ -419,10 +429,19 @@ sudo chmod 600 /opt/syllabrary/data/certs/private-key.pem
 sudo ./syllabrary.sh start
 ```
 
-The first start downloads and builds everything, which takes **3 to 10
-minutes**. Later starts take seconds. **You should see**, at the end:
+The first start downloads everything, which takes **2 to 10 minutes**. Later
+starts take seconds. On a released version, it downloads the project's
+published, signed image instead of building one on your server
+([Releases](../releases.md)); before the first release it builds the image
+here, which takes longer. It then runs a short **smoke test**: it asks the
+site for its main pages and checks the database and security settings.
+**You should see**, at the end:
 
 ```text
+  OK    Web server and database answer (/healthz)
+  ...
+Every check passed.
+
 Syllabrary is running at https://syllabus.example.edu
 ```
 
@@ -933,10 +952,18 @@ is what keeps the schedule, the instructor directory and the department
 table live. Answer `no` only while you are still uploading files by hand
 (9.4), and run this again once a connection works.
 
+It also asks whether to install **security patches** by itself every
+Sunday at 3:30 AM. Answer `yes` (the suggestion). It installs the newest
+build of the version you already run (the project rebuilds each release's
+image every week with the newest operating system and package fixes), backs
+up first, runs the smoke test, and goes back to the previous build by itself
+if the site stops working. It never moves you to a new version: you choose
+when to do that (Part 16).
+
 **You should see** `Scheduled. The jobs write what they did to
 /var/log/syllabrary.log`. The backup runs at 1:30 AM, the audit clean-up at
-1:50 AM and the sync at 2:15 AM, server time. Run the command again any time
-to change your answer.
+1:50 AM, the sync at 2:15 AM and the Sunday patches at 3:30 AM, server time.
+Run the command again any time to change your answers.
 
 If you said yes to the sync, add `SIS_SYNC_TIME=02:15` to `.env` and run
 `sudo ./syllabrary.sh restart`. Then **Schedule sync** in the top menu shows
@@ -1155,8 +1182,14 @@ To look at the settings inside a backup without restoring it:
 
 ## Part 16. Updating to a new version
 
+Security patches for the version you run arrive by themselves every Sunday
+if you said yes in Part 14. This part is for moving to a **new version**.
+If you have a test copy (see [Running Syllabrary](../operations.md)), do
+this there first, check it for a day, then do the same on production.
+
 1. Read what changed in the new version on the project's GitHub page
-   (**Releases**, or the `CHANGELOG.md` file).
+   (**Releases**, or the `CHANGELOG.md` file). The notes say if you must do
+   anything by hand.
 2. Run:
 
    ```sh
@@ -1164,13 +1197,27 @@ To look at the settings inside a backup without restoring it:
    sudo ./syllabrary.sh update
    ```
 
-It makes a backup, downloads the newest **released** version (the newest
-version tag, such as `v1.2.0`), rebuilds, applies any database changes, and
-restarts. The site is unavailable for about a minute. **You should see**
-`Updated from v1.1.0 to v1.2.0` (your version names), a list of what
-changed, and then `Syllabrary is running at ...`. Write down the first
-version name: you need it to go back. Finish with
-`sudo ./syllabrary.sh check`.
+It does five things, in order:
+
+1. **Backs up** the database, settings and files. If the backup fails, it
+   stops and changes nothing.
+2. **Switches** to the newest **released** version (the newest version tag,
+   such as `v1.2.0`).
+3. Downloads that version's published image (or builds it), and the newest
+   patch of the database image.
+4. **Starts** it, which applies any database changes.
+5. Runs the **smoke test**. If the site doesn't pass, it **rolls back by
+   itself**: it puts back the old version and the backup from step 1, starts
+   it again and checks it.
+
+The site is unavailable for about a minute. **You should see**
+`Updated from v1.1.0 to v1.2.0, and every check passed.` (your version
+names), after a list of what changed. Finish with `sudo ./syllabrary.sh check`.
+
+If the update rolled back, you see `The update to v1.2.0 failed, and
+Syllabrary is back on v1.1.0 with its data as it was.` Nothing is lost. Copy
+the log lines it showed into an **Install help** issue (see
+[SUPPORT.md](../../SUPPORT.md)).
 
 If no version has been released yet, it says so and follows the newest code
 on the main branch instead.
@@ -1182,39 +1229,53 @@ sudo ./syllabrary.sh update --to v1.2.0
 ```
 
 If you use a theme folder, compare your pages with the new version
-afterwards. Keep the server itself updated too, monthly:
-`sudo apt update && sudo apt upgrade -y`.
+afterwards. Keep the server's own operating system patched too: Ubuntu
+installs security updates by itself every day (`unattended-upgrades`, on by
+default); check it with `systemctl status unattended-upgrades`, and reboot
+when `/var/run/reboot-required` exists. See
+[Running Syllabrary](../operations.md#keeping-it-patched).
 
 ### 16.1 Going back to an earlier version
 
-If an update causes a problem, put back both the old version and the backup
-the update made just before it. The new version may have changed the
-database, so going back needs both.
+If you find a problem after an update that passed its checks, undo it:
 
-1. Find the backup the update made. It is the newest file from the time of
-   the update. Write its name down now, because step 2 makes another one:
+```sh
+cd /opt/syllabrary
+sudo ./syllabrary.sh rollback
+```
+
+It puts back the version you had before the last update **and** the
+database from the backup made just before it, because the new version may
+have changed the database. Anything faculty changed since the update is
+lost from the site, so it makes a safety backup of the current data first
+and asks you to type `yes`. **You should see** `Rolled back: Syllabrary is
+on v1.1.0 again, and every check passed.` Then tell whoever looks after
+Syllabrary what went wrong. The next `update` takes you to the newest
+version again.
+
+To go back further than the last update, do it by hand:
+
+1. Find the backup made before the update you want to undo (the newest file
+   from that time). Write its name down now, because step 2 makes another one:
 
    ```sh
    ls -lt /opt/syllabrary/backups | head
    ```
 
-2. Go back to the old version (replace `v1.1.0` with the first version name
-   the update showed). It warns that this is an older version: type `yes`.
+2. Go back to the old version (replace `v1.1.0` with its name). It warns that
+   this is an older version: type `yes`.
 
    ```sh
-   cd /opt/syllabrary
    sudo ./syllabrary.sh update --to v1.1.0
    ```
 
 3. Restore the backup from step 1:
 
    ```sh
-   sudo ./syllabrary.sh restore backups/syllabrary-DATE.tar.gz
+   sudo ./syllabrary.sh restore backups/syllabrary-DATE.tar.gz.enc
    ```
 
-4. Check that it works (`sudo ./syllabrary.sh check`), then tell whoever
-   looks after Syllabrary what went wrong. The next `update` takes you to the
-   newest version again.
+4. Check that it works: `sudo ./syllabrary.sh check`.
 
 ---
 
@@ -1235,6 +1296,11 @@ Work through this list before announcing the site.
       the institution.
 - [ ] Backups run nightly, are copied off the server, and a restore was
       tested.
+- [ ] Weekly security patches are on (Part 14), and someone is subscribed
+      to the project's releases and security advisories on GitHub
+      (**Watch**, **Custom**, tick **Releases** and **Security alerts**).
+- [ ] If you keep a test copy, it is set to `test` (Question 4) and was
+      refreshed from production ([Running Syllabrary](../operations.md#refresh-the-test-copy-from-production)).
 - [ ] A test email arrived (Part 14.1), and **Site check** in the top menu
       shows nothing red.
 - [ ] Your institution's software, security, accessibility and records
@@ -1637,6 +1703,8 @@ isn't in the file, add a new line `NAME=value`.
 | Setting | What it means |
 |---|---|
 | `TIME_ZONE` | Your institution's time zone, such as `America/New_York`. Used for dates and times shown on the site. |
+| `SYLLABRARY_ENVIRONMENT` | `production`, `test` or `development` (Question 4). Test and development copies show a banner on every page, ask search engines not to list the site, and mark their emails. |
+| `SYLLABRARY_IMAGE` | Where released images come from: `ghcr.io/mrothlis/syllabrary`, written by `configure`. Leave it empty (`SYLLABRARY_IMAGE=`) to build the image on this server instead. The published image has the PostgreSQL driver only, so with `DATABASE_DRIVERS` set the image is always built here. |
 | `SYLLABRARY_INSTITUTION_NAME` | Your institution's name, such as `Example University`, shown on every page. It is used only while the site still says "Your Institution"; after that, change it in the admin under **Site settings**. |
 
 ### Course schedule
@@ -1743,9 +1811,13 @@ Run all of these from `/opt/syllabrary` (type `cd /opt/syllabrary` first).
 | Load the schedule now | `sudo ./syllabrary.sh sync` (add `--term CODE` to limit it) |
 | Back up now | `sudo ./syllabrary.sh backup` |
 | Restore | `sudo ./syllabrary.sh restore backups/FILE.tar.gz` |
-| Nightly jobs (and the hourly health check) | `sudo ./syllabrary.sh schedule-jobs` |
+| Nightly jobs (and the hourly health check and Sunday patches) | `sudo ./syllabrary.sh schedule-jobs` |
 | Send a test email | `sudo ./syllabrary.sh manage send_test_email you@example.edu` |
 | Check health now (no email) | `sudo ./syllabrary.sh manage check_health --no-email` |
-| Update | `sudo ./syllabrary.sh update` |
+| Update to the newest version (rolls back by itself if it fails) | `sudo ./syllabrary.sh update` |
+| Install this version's newest security patches now | `sudo ./syllabrary.sh update --patches-only` |
+| Undo the last update | `sudo ./syllabrary.sh rollback` |
+| Check that the site works (pages, database, security headers) | `sudo ./syllabrary.sh smoke-test` |
+| Make this copy a safe test site, after restoring production's backup on it | `sudo ./syllabrary.sh manage prepare_test_copy` |
 | Load fictional demo data (tests only) | `sudo ./syllabrary.sh demo` |
 | Remove | `sudo ./syllabrary.sh uninstall` |

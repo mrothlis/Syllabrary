@@ -391,6 +391,23 @@ aws ecs update-service --cluster default --service syllabrary --force-new-deploy
 ```
 
 ECS starts the new version; database changes apply when it starts.
+`git pull` follows the newest code; to stay on released versions, use
+`git fetch --tags` and `git checkout vX.Y.Z` instead.
+
+**Or use the published image (no build).** Each release has a signed,
+scanned image that the project tests before publishing it, rebuilt every
+week with the newest operating system fixes ([Releases](../releases.md)).
+ECS can run it straight from GitHub's registry: in step 7 (or in a new task
+definition revision) use `ghcr.io/mrothlis/syllabrary:0.9.1` (the release
+you want) as the image instead of your ECR image, then
+`aws ecs update-service --cluster default --service syllabrary --force-new-deployment`
+each month (or after a security advisory) to pick up that week's rebuild.
+
+**Going back.** Point the service at the previous image (or task definition
+revision) and force a new deployment. If the new version changed the
+database, also restore the database to just before the update with RDS
+point-in-time restore. Try each update on a test copy first
+([Running Syllabrary](../operations.md)).
 
 ## If CloudShell closed
 

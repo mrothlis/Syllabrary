@@ -5,7 +5,9 @@
 # docs/install/linux-service.md
 #
 #   sudo deploy/linux/syllabrary-service.sh install
-#   sudo deploy/linux/syllabrary-service.sh update [--to vX.Y.Z]
+#   sudo deploy/linux/syllabrary-service.sh update [--to vX.Y.Z]   (rolls back by itself if it fails)
+#   sudo deploy/linux/syllabrary-service.sh rollback                 (undo the last update)
+#   sudo deploy/linux/syllabrary-service.sh smoke-test
 #   sudo deploy/linux/syllabrary-service.sh status
 #   sudo deploy/linux/syllabrary-service.sh backup
 #   sudo deploy/linux/syllabrary-service.sh restore backups/FILE [--with-files]
@@ -392,11 +394,41 @@ cmd_backup() {
   umask 022
   ls -1t "$BACKUP_DIR"/syllabrary-*.tar.gz* 2>/dev/null | tail -n +"$((keep + 1))" | while read -r old; do rm -f "$old"; done
   say "Backup saved: $file"
+  LAST_BACKUP="$file"
   # Tell Syllabrary, for its Site check page and health alerts (never fails the backup).
   # Only when the database is in the backup; a database run elsewhere has its own backups.
   if [ -n "$(env_get POSTGRES_PASSWORD)" ] && [ -x "$MANAGE_BIN" ]; then
     "$MANAGE_BIN" record_backup --note "$(basename "$file")" >/dev/null 2>&1 || true
   fi
+}
+
+# load_database WORKDIR: stop the service and replace the whole local database with
+# WORKDIR/database.sql. The database is emptied first, so tables a newer version added
+# don't linger when going back to an older backup.
+load_database() {
+  local work="$1"
+  systemctl stop syllabrary
+  chmod 755 "$work"; chmod 644 "$work/database.sql"
+  (cd / && sudo -u postgres psql -d syllabrary -v ON_ERROR_STOP=1 -q -c 'SET client_min_messages = warning' \
+    -c 'DROP SCHEMA public CASCADE' -c 'CREATE SCHEMA public AUTHORIZATION syllabrary') >/dev/null || return 1
+  # The backup has no owners in it (pg_dump --no-owner), so restore AS the app's own
+  # database login: the tables it creates then belong to that login, which can use them.
+  # Restored as the postgres superuser, they would belong to postgres ("permission denied").
+  (cd / && sudo -u postgres psql -d syllabrary -v ON_ERROR_STOP=1 -q -c 'SET ROLE syllabrary' -f "$work/database.sql") >/dev/null
+}
+
+# unpack_backup FILE WORKDIR: decrypt (if needed) and unpack a backup.
+unpack_backup() {
+  local file="$1" work="$2" pass
+  pass="$(env_get BACKUP_PASSPHRASE_FILE)"
+  if [ "${file%.enc}" != "$file" ]; then
+    [ -n "$pass" ] && [ -r "$pass" ] || { say "This backup is encrypted and BACKUP_PASSPHRASE_FILE can't be read."; return 1; }
+    openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass "file:$pass" -in "$file" -out "$work/b.tar.gz" || return 1
+    tar -C "$work" -xzf "$work/b.tar.gz" || return 1
+  else
+    tar -C "$work" -xzf "$file" || return 1
+  fi
+  [ -s "$work/database.sql" ]
 }
 
 # What this copy of Syllabrary is: the release (or commit) and its newest database migration.
@@ -460,12 +492,7 @@ cmd_restore() {
   ask "This REPLACES everything in Syllabrary's database with the backup. Type yes to continue" ""
   [ "$REPLY" = yes ] || { rm -rf "$work"; die "Nothing was changed."; }
   say "Making a safety backup of the current data first..."; cmd_backup
-  systemctl stop syllabrary
-  chmod 755 "$work"; chmod 644 "$work/database.sql"
-  # The backup has no owners in it (pg_dump --no-owner), so restore AS the app's own
-  # database login: the tables it creates then belong to that login, which can use them.
-  # Restored as the postgres superuser, they would belong to postgres ("permission denied").
-  (cd / && sudo -u postgres psql -d syllabrary -v ON_ERROR_STOP=1 -q -c 'SET ROLE syllabrary' -f "$work/database.sql") >/dev/null \
+  load_database "$work" \
     || { rm -rf "$work"; systemctl start syllabrary; die "Restoring failed. Your safety backup is the newest file in $BACKUP_DIR."; }
   say "Database restored."
   if [ "$with_files" = yes ]; then
@@ -491,7 +518,74 @@ cmd_restore() {
 }
 
 # The newest release tag (v1.2.3), or nothing when there are no releases yet.
-newest_release() { git -C "$APP_DIR" tag -l 'v*' --sort=-v:refname | head -n 1; }
+# versionsort.suffix puts v1.0.0-alpha before v1.0.0.
+newest_release() { git -C "$APP_DIR" -c versionsort.suffix=- tag -l 'v*' --sort=-v:refname | head -n 1; }
+UPDATE_STATE="$BACKUP_DIR/last-update.txt"
+
+# The site answers and passes the smoke test (pages, database updates, security headers).
+verify_app() {
+  local ok=no try
+  for _ in $(seq 1 60); do
+    curl -fsS -o /dev/null http://127.0.0.1:8000/healthz 2>/dev/null && { ok=yes; break; }
+    sleep 2
+  done
+  [ "$ok" = yes ] || { say "Syllabrary doesn't answer (its web server or database isn't up)."; return 1; }
+  manage help smoke_test >/dev/null 2>&1 || return 0  # an older version without the smoke test
+  for try in 1 2 3; do
+    manage smoke_test && return 0
+    [ "$try" = 3 ] || { say "Trying again in 10 seconds..."; sleep 10; }
+  done
+  return 1
+}
+
+# Switch the code to this checkout's version and start it: packages, database updates, restart.
+apply_version() {
+  install_python && prepare_app && write_units || return 1
+  systemctl enable --now syllabrary-health.timer >/dev/null 2>&1 || true
+  systemctl restart syllabrary
+}
+
+# rollback_to GIT_REF [BACKUP_FILE]: put back that version, and that database if given.
+rollback_to() {
+  local ref="$1" backup="${2:-}" work
+  git -C "$APP_DIR" -c advice.detachedHead=false checkout -q "$ref" || { say "Couldn't switch the code back."; return 1; }
+  if [ -n "$backup" ]; then
+    work="$(mktemp -d)"
+    unpack_backup "$backup" "$work" || { rm -rf "$work"; say "Couldn't read $backup."; return 1; }
+    load_database "$work" || { rm -rf "$work"; say "Putting the database back failed."; return 1; }
+    rm -rf "$work"
+    say "Database put back from $(basename "$backup")."
+  fi
+  ( apply_version ) && verify_app
+}
+
+cmd_smoke_test() { need_root; manage smoke_test "$@"; }
+
+cmd_rollback() {
+  need_root
+  [ -f "$UPDATE_STATE" ] || die "There is no update to undo on this server (no $UPDATE_STATE)."
+  local before before_ref backup started result
+  before="$(sed -n 's/^before=//p' "$UPDATE_STATE")"; before_ref="$(sed -n 's/^before_ref=//p' "$UPDATE_STATE")"
+  backup="$(sed -n 's/^backup=//p' "$UPDATE_STATE")"; started="$(sed -n 's/^started=//p' "$UPDATE_STATE")"
+  result="$(sed -n 's/^result=//p' "$UPDATE_STATE" | tail -n 1)"
+  [ "$result" != "rolled-back" ] || die "The last update was already rolled back. Nothing to undo."
+  say "This undoes the update made $started: the code goes back to $before."
+  if [ -n "$backup" ]; then
+    [ -f "$backup" ] || die "The backup made before the last update is gone ($backup). See \"Going back to an earlier version\" in docs/install/linux-service.md."
+    say "The database goes back to the backup made just before the update ($(basename "$backup"))."
+    say "Anything changed on the site since then is LOST from the site, but a safety backup is made first."
+  else
+    say "Your database is run elsewhere: restore its backup from before $started yourself, if the update changed it."
+  fi
+  ask "Type yes to continue" ""; [ "$REPLY" = yes ] || die "Nothing was changed."
+  [ -z "$backup" ] || cmd_backup
+  if rollback_to "$before_ref" "$backup"; then
+    printf 'result=rolled-back\nrolled_back=%s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" >> "$UPDATE_STATE"
+    say "Rolled back: Syllabrary is on $before again, and every check passed."
+    return 0
+  fi
+  die "The rollback didn't finish. See \"Going back to an earlier version\" in docs/install/linux-service.md."
+}
 
 cmd_update() {
   need_root
@@ -512,7 +606,7 @@ cmd_update() {
   say "Checking for new versions..."
   git fetch --tags --quiet origin || die "Download failed. Check this server's internet access and try again."
   if [ -n "$to" ]; then
-    git rev-parse -q --verify "refs/tags/$to" >/dev/null || { say "Released versions:"; git tag -l 'v*' --sort=-v:refname | head -n 10; die "There is no version called $to."; }
+    git rev-parse -q --verify "refs/tags/$to" >/dev/null || { say "Released versions:"; git -c versionsort.suffix=- tag -l 'v*' --sort=-v:refname | head -n 10; die "There is no version called $to."; }
     target="$to"
   else
     target="$(newest_release)"
@@ -534,11 +628,17 @@ cmd_update() {
     [ -t 0 ] || die "Going back to an older version needs you to confirm it: run this command yourself."
     ask "Type yes to switch anyway" ""; [ "$REPLY" = yes ] || die "Nothing was changed."
   fi
+  local before_ref backup=""
+  before_ref="$(git rev-parse HEAD)"
   if [ -n "$(env_get POSTGRES_PASSWORD)" ]; then
-    cmd_backup
+    LAST_BACKUP=""; cmd_backup; backup="$LAST_BACKUP"
+    [ -n "$backup" ] || die "The backup didn't finish, so nothing was updated."
   else
     say "Your database is run elsewhere: make sure it has a recent backup before going on."
+    say "If this update fails, the code is rolled back automatically but the database is not."
   fi
+  printf 'before=%s\nbefore_ref=%s\nbackup=%s\ntarget=%s\nstarted=%s\n' \
+    "$before" "$before_ref" "$backup" "$target" "$(date '+%Y-%m-%d %H:%M:%S %Z')" > "$UPDATE_STATE"
   if [ "$target" = "origin/main" ]; then
     if ! { git checkout -q main 2>/dev/null || git checkout -q -b main origin/main; }; then
       die "Couldn't switch to the main branch. Nothing was changed."
@@ -548,14 +648,25 @@ cmd_update() {
     git -c advice.detachedHead=false checkout -q "$target" || die "Couldn't switch to $target. Nothing was changed."
   fi
   after="$(git describe --tags --always 2>/dev/null)"
-  say "Updated from $before to $after. What changed (from CHANGELOG.md):"
-  git diff "$before" HEAD -- CHANGELOG.md 2>/dev/null | sed -n 's/^+\([^+]\)/  \1/p' | head -n 40 || true
-  install_python
-  prepare_app
-  write_units
-  systemctl enable --now syllabrary-health.timer >/dev/null 2>&1 || true
-  systemctl restart syllabrary
-  say "Updated and restarted. To go back to $before, see \"Going back to an earlier version\" in docs/install/linux-service.md."
+  say "Switched from $before to $after. What changed (from CHANGELOG.md):"
+  git diff "$before_ref" HEAD -- CHANGELOG.md 2>/dev/null | sed -n 's/^+\([^+]\)/  \1/p' | head -n 40 || true
+  # In a subshell, so a failed step (a package that won't install, a database update
+  # that fails) comes back here for the rollback instead of stopping the script.
+  if ( apply_version ) && verify_app; then
+    printf 'finished=%s\nresult=ok\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" >> "$UPDATE_STATE"
+    say "Updated from $before to $after, and every check passed."
+    say "If you find a problem later, undo it with: sudo $0 rollback"
+    return 0
+  fi
+  say ""
+  say "The new version ($after) did not pass its checks. The last log lines:"
+  journalctl -u syllabrary -n 30 --no-pager 2>/dev/null || true
+  say "Rolling back automatically to $before..."
+  printf 'finished=%s\nresult=rolled-back\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" >> "$UPDATE_STATE"
+  if rollback_to "$before_ref" "$backup"; then
+    die "The update to $after failed, and Syllabrary is back on $before$([ -n "$backup" ] && printf ' with its data as it was'). Please report what the log shows (SUPPORT.md)."
+  fi
+  die "The update failed AND the automatic rollback didn't finish. Follow \"Going back to an earlier version\" in docs/install/linux-service.md."
 }
 
 cmd_status() {
@@ -579,9 +690,11 @@ CMD="${1:-help}"
 case "$CMD" in
   install) cmd_install ;;
   update) shift; cmd_update "$@" ;;
+  rollback) cmd_rollback ;;
+  smoke-test) shift; cmd_smoke_test "$@" ;;
   status) cmd_status ;;
   backup) cmd_backup ;;
   restore) shift; cmd_restore "$@" ;;
   uninstall) cmd_uninstall ;;
-  *) say "Usage: sudo $0 install | update [--to vX.Y.Z] | status | backup | restore FILE [--with-files] | uninstall"; [ "$CMD" = help ] ;;
-esac
+  *) say "Usage: sudo $0 install | update [--to vX.Y.Z] | rollback | smoke-test | status | backup | restore FILE [--with-files] | uninstall"; [ "$CMD" = help ] ;;
+esac; exit "$?"  # on the same line, so an update that replaces this file can't run stray lines

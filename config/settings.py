@@ -46,6 +46,12 @@ def env_list(name: str, default: str = "") -> list[str]:
 
 
 DEBUG = env_bool("DJANGO_DEBUG", False)
+# Which copy this is: production (the real site), test or development. Anything
+# but production shows a "test site" banner on every page, asks search engines
+# not to list it, and marks every email it sends. See docs/operations.md.
+SYLLABRARY_ENVIRONMENT = os.environ.get("SYLLABRARY_ENVIRONMENT", "production").strip().lower() or "production"
+if SYLLABRARY_ENVIRONMENT not in ("production", "test", "development"):
+    raise RuntimeError("SYLLABRARY_ENVIRONMENT must be production, test or development.")
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
     if DEBUG:
@@ -282,7 +288,9 @@ EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
 EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "20"))
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "").strip() or "syllabrary@localhost"
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
-EMAIL_SUBJECT_PREFIX = "[Syllabrary] "
+EMAIL_SUBJECT_PREFIX = (
+    "[Syllabrary] " if SYLLABRARY_ENVIRONMENT == "production" else f"[Syllabrary {SYLLABRARY_ENVIRONMENT.upper()}] "
+)
 # Who gets health alerts, comma-separated. Empty: every active superuser with an email address.
 ALERT_EMAILS = env_list("ALERT_EMAILS")
 # false: check_health still checks and records problems, but emails nobody.

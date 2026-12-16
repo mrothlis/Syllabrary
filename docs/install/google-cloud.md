@@ -338,6 +338,24 @@ gcloud run jobs update syllabrary-manage --region=$REGION --image=$IMAGE
 ```
 
 Your settings are kept. Database changes apply when the new version starts.
+`git pull` follows the newest code; to stay on released versions, use
+`git fetch --tags` and `git checkout vX.Y.Z` instead. Each deploy builds a
+fresh image with the newest operating system fixes, so redeploying the same
+version monthly also patches it.
+
+Cloud Run can't run images straight from GitHub's registry, where the
+project publishes its signed release images ([Releases](../releases.md)). To
+use them anyway, create an Artifact Registry *remote repository* that mirrors
+`https://ghcr.io` and deploy `REGION-docker.pkg.dev/PROJECT/REPO/mrothlis/syllabrary:0.9.1`
+from it; otherwise keep building from source as above.
+
+**Going back.** Cloud Run keeps each earlier version as a *revision*:
+`gcloud run revisions list --service=syllabrary --region=$REGION` shows them,
+and `gcloud run services update-traffic syllabrary --region=$REGION --to-revisions=REVISION=100`
+sends everyone back to one. If the new version changed the database, also
+restore the database to just before the update (Cloud SQL point-in-time
+recovery). Try each update on a test copy first
+([Running Syllabrary](../operations.md)).
 
 ## Troubleshooting
 

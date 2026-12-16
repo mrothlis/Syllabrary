@@ -341,18 +341,27 @@ Then open **Site check** in Syllabrary's top menu and fix anything red
 
 ## 8. Updating
 
+If you keep a test copy (see [Running Syllabrary](../operations.md)),
+update it first, check it for a day, then update production the same way.
+
 ```sh
 cd /opt/syllabrary
 sudo deploy/linux/syllabrary-service.sh update
 ```
 
-It backs up first, downloads the newest **released** version (the newest
-version tag, such as `v1.2.0`), shows what changed from the
-[changelog](../../CHANGELOG.md), updates the Python packages (to the exact,
-checked versions in `requirements-lock.txt`) and the database, and restarts.
-**You should see** `Updated from OLD to NEW.` and, at the end,
-`Updated and restarted.` Write down the OLD version name: you need it to go
-back.
+It backs up first (and stops, changing nothing, if the backup fails),
+switches to the newest **released** version (the newest version tag, such as
+`v1.2.0`), shows what changed from the [changelog](../../CHANGELOG.md),
+updates the Python packages (to the exact, checked versions in
+`requirements-lock.txt`) and the database, restarts, and runs the **smoke
+test** (the site's main pages, database updates and security headers). If
+any step fails, it **rolls back by itself**: it puts back the old version
+and the database from the backup it just made, and checks the site again.
+**You should see** `Updated from OLD to NEW, and every check passed.`
+
+If your database is run elsewhere (not on this server), the update can't
+back it up: make sure it has a backup first. A failed update then puts back
+the code automatically, but not the database.
 
 If no version has been released yet, it says so and follows the newest code
 on the main branch instead.
@@ -363,27 +372,41 @@ To install one particular version, name it:
 sudo deploy/linux/syllabrary-service.sh update --to v1.2.0
 ```
 
-Security fixes arrive as new versions: check the changelog monthly, or watch
-the repository on GitHub for releases.
+Security fixes to Syllabrary and its Python packages arrive as new versions:
+watch the repository on GitHub for releases and security advisories
+(**Watch**, **Custom**, **Releases** and **Security alerts**). The operating
+system and Python itself are patched by Ubuntu or Debian: keep
+`unattended-upgrades` on (it is on by default) and reboot when
+`/var/run/reboot-required` exists. See
+[Running Syllabrary](../operations.md#keeping-it-patched).
 
 ### Going back to an earlier version
 
-If an update causes a problem, put back both the old version and the backup
-the update made just before it. The new version may have changed the
-database, so going back needs both.
+If you find a problem after an update that passed its checks, undo it:
 
-1. Find the backup the update made. It is the newest file from the time of
-   the update. Write its name down now, because step 2 makes another one:
+```sh
+cd /opt/syllabrary
+sudo deploy/linux/syllabrary-service.sh rollback
+```
+
+It puts back the version you had before the last update and (with a local
+database) the database from the backup made just before it, after making a
+safety backup of the current data. Anything changed on the site since the
+update is lost from the site. Type `yes` to go ahead.
+
+To go back further than the last update, do it by hand:
+
+1. Find the backup made before that update (the newest file from that
+   time). Write its name down now, because step 2 makes another one:
 
    ```sh
    ls -lt /opt/syllabrary/backups | head
    ```
 
-2. Go back to the old version (replace `v1.1.0` with the OLD version the
-   update showed). It warns that this is an older version: type `yes`.
+2. Go back to the old version (replace `v1.1.0` with its name). It warns that
+   this is an older version: type `yes`.
 
    ```sh
-   cd /opt/syllabrary
    sudo deploy/linux/syllabrary-service.sh update --to v1.1.0
    ```
 
@@ -393,8 +416,7 @@ database, so going back needs both.
    sudo deploy/linux/syllabrary-service.sh restore backups/syllabrary-DATE.tar.gz
    ```
 
-4. Check that Syllabrary works, then tell whoever looks after Syllabrary
-   what went wrong. The next `update` takes you to the newest version again.
+4. Check that Syllabrary works: `sudo deploy/linux/syllabrary-service.sh smoke-test`.
 
 ## 9. Troubleshooting
 

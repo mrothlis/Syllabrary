@@ -24,7 +24,7 @@ from django.urls import reverse
 from django.utils import dateformat, timezone
 
 from . import connection_settings as conf
-from . import mail, sync_runs
+from . import mail, release, sync_runs
 from .models import Heartbeat, ScheduleSyncRun, SiteSettings
 
 log = logging.getLogger(__name__)
@@ -562,12 +562,28 @@ def shared_text() -> Check:
     )
 
 
+def version() -> Check:
+    title = "Version and environment"
+    what = f"Syllabrary {release.describe()}"
+    env = release.environment()
+    if env == "production":
+        return Check("version", title, OK, f"{what}, running as the production site.")
+    return Check(
+        "version",
+        title,
+        OK,
+        f"{what}, running as a {env} copy: every page shows a banner saying so, search engines are asked not "
+        f"to list it, and emails are marked {env.upper()}. Set SYLLABRARY_ENVIRONMENT=production on the real site.",
+    )
+
+
 # --- Putting them together -----------------------------------------------------
 
 
 def run_all(request=None, check_certificate: bool = True) -> list[Check]:
     """Every check, in the order the Site check page shows them."""
     checks = [
+        version(),
         debug(),
         secret_key(),
         allowed_hosts(),

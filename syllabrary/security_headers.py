@@ -73,6 +73,9 @@ class SecurityHeadersMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         response.headers.setdefault("Permissions-Policy", PERMISSIONS_POLICY)
+        # A test or development copy must not show up in search results next to the real site.
+        if settings.SYLLABRARY_ENVIRONMENT != "production":
+            response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
         content_type = response.get("Content-Type", "")
         if content_type.startswith("application/pdf"):
             response.headers.setdefault("Content-Security-Policy", PDF_POLICY)

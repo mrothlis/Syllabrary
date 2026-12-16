@@ -35,6 +35,11 @@ COPY . .
 RUN DJANGO_SECRET_KEY=build-only-placeholder-not-used-at-runtime-0000 python manage.py collectstatic --noinput \
     && chmod +x docker-entrypoint.sh
 
+# Release images record the commit and date they were built from (shown on the
+# Site check page and by manage.py smoke_test). See docs/releases.md.
+ARG SYLLABRARY_BUILD=""
+ENV SYLLABRARY_BUILD=${SYLLABRARY_BUILD}
+
 USER app
 EXPOSE 8000
 # Docker marks the container unhealthy if the site or its database stops answering.

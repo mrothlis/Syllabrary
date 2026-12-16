@@ -18,7 +18,8 @@ Free, open-source syllabus authoring and public posting for colleges and univers
   <a href="docs/feature-guide.md"><strong>Feature tour</strong></a> ·
   <a href="docs/INSTALL.md"><strong>Install</strong></a> ·
   <a href="docs/README.md"><strong>Docs</strong></a> ·
-  <a href="docs/adopting.md"><strong>For decision makers</strong></a>
+  <a href="docs/adopting.md"><strong>For decision makers</strong></a> ·
+  <a href="docs/for-it-leaders.md"><strong>For IT leaders</strong></a>
 </p>
 
 ![The public syllabus library: a "Find a course syllabus" page with a search box, term and subject filters, and a grid of syllabus cards for Spring 2027 courses at a fictional university.](docs/screenshots/guide/student-browse.jpg)
@@ -55,7 +56,7 @@ screenshots use a fictional institution.*
 | **Registrar or academic leadership** | A public syllabus library and a compliance dashboard by term and department, with CSV export. Start with [For decision makers](docs/adopting.md). |
 | **Faculty** | A guided form, prefilled from the schedule, with policy text already in place, copy-forward of one syllabus or a whole term, and help on every page. See the [feature tour](docs/feature-guide.md#faculty). |
 | **Department chairs** | Their department's progress, shared department wording, and optional review before publishing. Administrators keep the department of every subject and course up to date on one page. |
-| **IT staff** | One small web app and database, step-by-step guides written for people new to servers, and one helper command for backups and updates. See [Install](docs/INSTALL.md). |
+| **IT staff** | One small web app and database, step-by-step guides written for people new to servers, signed release images patched weekly, and one helper command for backups and for updates that check the site and roll back by themselves. See [For IT leaders](docs/for-it-leaders.md) (who does what, hours, security, risks) and [Install](docs/INSTALL.md). |
 | **Students** | Every syllabus in one searchable place, readable on a phone, with past versions kept. |
 
 ## What it does
@@ -149,21 +150,29 @@ cd /opt
 sudo git clone https://github.com/mrothlis/syllabrary.git
 cd /opt/syllabrary
 sudo ./syllabrary.sh install-docker   # Docker, from Docker's official source
-sudo ./syllabrary.sh configure        # web address, HTTPS, time zone
-sudo ./syllabrary.sh start            # builds and starts; HTTPS included
+sudo ./syllabrary.sh configure        # web address, HTTPS, time zone, production or test
+sudo ./syllabrary.sh start            # starts the release's signed image; HTTPS included
 sudo ./syllabrary.sh create-admin
 sudo ./syllabrary.sh check            # says what's working and how to fix the rest
 ```
 
-The same helper makes and restores backups, schedules nightly jobs, updates
-to a new version and removes everything (`sudo ./syllabrary.sh help`).
+The same helper makes and restores backups, schedules nightly jobs and
+weekly security patches, updates to a new version (backing up first, then
+checking the site and rolling back by itself if the check fails) and
+removes everything (`sudo ./syllabrary.sh help`). How to run test and
+production copies, patch each layer and go back after an update is in
+[Running Syllabrary](docs/operations.md).
 Every setting is in the [settings reference](docs/admin-reference.md#4-settings-reference).
 
 ## Security, privacy and accessibility
 
 - **Security and privacy**: what is stored, who can do what, the audit trail
   and backups are in [docs/security.md](docs/security.md). Report a
-  vulnerability privately as described in [SECURITY.md](SECURITY.md).
+  vulnerability privately as described in [SECURITY.md](SECURITY.md), which
+  also lists the supported versions and how fast fixes come.
+- **Signed releases**: each release image is scanned, signed and published
+  with its software bill of materials, and rebuilt weekly with operating
+  system fixes ([docs/releases.md](docs/releases.md)).
 - **No student records**: Syllabrary reads only the course schedule, and
   keeps nothing about students who open a syllabus from the LMS.
 - **Accessibility**: built for WCAG 2.1 AA; see the

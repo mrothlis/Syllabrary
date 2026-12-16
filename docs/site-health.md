@@ -177,6 +177,16 @@ but doesn't send alerts, so a new install isn't flooded with emails.
 Only staff (administrators) can open the page. It never shows passwords or
 keys.
 
+<a id="check-version"></a>
+### Version and environment
+
+Which release of Syllabrary is running (and, for a published release image,
+the commit and date it was built from), and whether this copy is the
+production site or a test or development copy (`SYLLABRARY_ENVIRONMENT`).
+Always green: it is there so you can see at a glance what is running. On a
+test or development copy, every page also shows a banner saying so. See
+[Running Syllabrary: environments, updates and patches](operations.md).
+
 <a id="check-debug"></a>
 ### Debug mode
 

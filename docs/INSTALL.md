@@ -9,7 +9,8 @@ out, with what you should see after it.
 > [virtual machine](glossary.md#virtual-machine-vm), [SIS](glossary.md#sis),
 > [LMS](glossary.md#lms), [SSO](glossary.md#sso) and the rest are explained
 > in plain language in the [glossary](glossary.md). Deciding whether to
-> adopt Syllabrary at all? Start with [For decision makers](adopting.md).
+> adopt Syllabrary at all? Start with [For decision makers](adopting.md),
+> and for what it asks of IT staff, [For IT leaders](for-it-leaders.md).
 
 ## 1. Where will it run?
 
@@ -61,6 +62,15 @@ Brightspace, Canvas, Moodle, Blackboard or Sakai) in
 **[LMS links and LTI 1.3](lms-lti.md)**. Every setting is listed in the
 [settings reference](admin-reference.md#4-settings-reference).
 
+## 4. Keeping it running
+
+[Running Syllabrary](operations.md) covers what comes after go-live: a test
+copy next to production (the same release image, different settings),
+refreshing it from production, updates that back up, check the site and roll
+back by themselves, who patches each layer, and the maintenance calendar.
+[Releases](releases.md) says how versions are published and how long each
+gets fixes.
+
 ## What every setup needs
 
 - A web address (DNS name) such as `syllabus.example.edu` and an HTTPS
@@ -69,6 +79,8 @@ Brightspace, Canvas, Moodle, Blackboard or Sakai) in
   that IT staff create (any SIS whose database they can query), or Banner
   9's public class search with permission from whoever runs Banner. A CSV
   export from your SIS is the fallback when neither is possible.
+- Ideally a second, smaller server (or VM) for a **test copy**, where each
+  update is tried first ([Running Syllabrary](operations.md#dev-test-and-production)).
 - Your institution's approvals for new software and hosting (security,
   accessibility, records, and contract or purchasing review). Start these
   early.

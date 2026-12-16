@@ -351,6 +351,8 @@ READ_ONLY_COMMANDS = {
     "makemigrations",
     "runserver",
     "showmigrations",
+    # Asks the running site for a few pages after a deploy; changes nothing.
+    "smoke_test",
     "sqlmigrate",
     "sqlsequencereset",
     "test",
