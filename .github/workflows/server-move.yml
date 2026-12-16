@@ -57,7 +57,8 @@ jobs:
       - name: Stop the old server (the move has begun)
         run: |
           # New installs encrypt backups, so the file ends in .tar.gz.enc.
-          file="$(sudo ls -1t backups/syllabrary-*.tar.gz* | head -n 1)"
+          # backups/ is only readable as root, so the glob must expand under sudo.
+          file="$(sudo sh -c 'ls -1t backups/syllabrary-*.tar.gz*' | head -n 1)"
           sudo cp "$file" "/tmp/moved-$(basename "$file")"
           echo "MOVED_BACKUP=/tmp/moved-$(basename "$file")" >> "$GITHUB_ENV"
           sudo cp .env /tmp/old.env
