@@ -56,9 +56,14 @@ jobs:
 
       - name: Stop the old server (the move has begun)
         run: |
-          file="$(sudo ls -1t backups/syllabrary-*.tar.gz | head -n 1)"
-          sudo cp "$file" /tmp/moved-backup.tar.gz
+          # New installs encrypt backups, so the file ends in .tar.gz.enc.
+          file="$(sudo ls -1t backups/syllabrary-*.tar.gz* | head -n 1)"
+          sudo cp "$file" "/tmp/moved-$(basename "$file")"
+          echo "MOVED_BACKUP=/tmp/moved-$(basename "$file")" >> "$GITHUB_ENV"
           sudo cp .env /tmp/old.env
+          # The runbook's step: the backup passphrase travels separately.
+          pf="$(sudo sed -n 's/^BACKUP_PASSPHRASE_FILE=//p' .env)"
+          sudo cp "$pf" /tmp/old-passphrase
           sudo ./syllabrary.sh stop
 
       - name: Install on the new server and restore the backup
@@ -67,8 +72,11 @@ jobs:
           git clone -q . /srv/new-server
           cd /srv/new-server
           sudo ./syllabrary.sh configure --yes
+          # Put the old server's backup passphrase where the new .env points.
+          pf="$(sudo sed -n 's/^BACKUP_PASSPHRASE_FILE=//p' .env)"
+          sudo cp /tmp/old-passphrase "$pf"
           sudo ./syllabrary.sh start
-          sudo ./syllabrary.sh restore /tmp/moved-backup.tar.gz --with-files
+          sudo ./syllabrary.sh restore "$MOVED_BACKUP" --with-files
           # The runbook's step: carry the old secret key over, then restart.
           old_key="$(sudo sed -n 's/^DJANGO_SECRET_KEY=//p' .env.from-backup)"
           sudo sed -i "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=$old_key|" .env
