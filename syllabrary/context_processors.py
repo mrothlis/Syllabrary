@@ -51,6 +51,10 @@ def site_settings(request):
         "can_manage_connections": lambda: _may_manage(request),
         "branding": SiteSettings.load(),
         "syllabrary_brand": BRAND,
+        # development or test, or empty on the production site (no banner).
+        "environment_banner": ""
+        if settings.SYLLABRARY_ENVIRONMENT == "production"
+        else settings.SYLLABRARY_ENVIRONMENT,
         "sso": {
             "enabled": settings.SSO_ENABLED,
             # Read only on pages that show the button (it can be changed on the Connections page).

@@ -40,13 +40,20 @@ services:
         # Add "sqlserver" or "mysql" here (in .env) to use those databases, and "oracle"
         # for an instructor directory in an Oracle database.
         DATABASE_DRIVERS: ${DATABASE_DRIVERS:-}
-    image: syllabrary:local
+    # syllabrary.sh chooses the image: on a release, that release's published, signed
+    # image (SYLLABRARY_IMAGE in .env, docs/releases.md); otherwise one built here.
+    image: ${SYLLABRARY_IMAGE:-syllabrary}:${SYLLABRARY_TAG:-local}
     restart: unless-stopped
     logging: *logging
     env_file: .env
     # The app runs as an ordinary user and needs no special Linux privileges.
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    # Its code can't be changed while it runs: the only writable places are /data
+    # (below) and a scratch /tmp that is emptied on every restart.
+    read_only: true
+    tmpfs:
+      - /tmp
     # By default the app is reachable only from this computer (127.0.0.1).
     # Caddy, below, or your own web server passes visitors to it. To reach it
     # from another machine without Caddy, set APP_PORT=0.0.0.0:8000 in .env.

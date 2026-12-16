@@ -48,6 +48,8 @@ code { font-family: var(--mono); font-size: .9em; }
 
 .skip-link { position: absolute; left: -999px; top: .5rem; background: #fff; color: #000; padding: .6rem 1rem; z-index: 20; border-radius: 6px; font-weight: 600; }
 .skip-link:focus { left: .5rem; }
+/* Shown on test and development copies (SYLLABRARY_ENVIRONMENT), never on the real site. */
+.env-banner { margin: 0; padding: .5rem 1rem; text-align: center; background: var(--warn-bg); color: var(--warn); border-bottom: 3px solid var(--warn); font-size: .95rem; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* --- Header ------------------------------------------------------------- */
