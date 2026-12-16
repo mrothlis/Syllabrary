@@ -361,6 +361,9 @@ Syllabrary's top menu and fix anything red
 
 ## 9. Updating
 
+If you keep a test copy (see [Running Syllabrary](../operations.md)),
+update it first, check it for a day, then update production the same way.
+
 Before you update, ask your database team for a fresh backup of the
 `syllabrary` database (or check that last night's finished), and note the
 version you have now:
@@ -375,7 +378,7 @@ Then download the list of versions and switch to the newest **released** one
 
 ```powershell
 git fetch --tags origin
-git tag -l "v*" --sort=-v:refname | Select-Object -First 5
+git -c versionsort.suffix=- tag -l "v*" --sort=-v:refname | Select-Object -First 5
 git -c advice.detachedHead=false checkout v1.2.0
 powershell -ExecutionPolicy Bypass -File .\deploy\windows\install.ps1
 ```
@@ -389,15 +392,34 @@ being tested).
 your `.env`, then run the installer.) It stops the site for the minute or
 two the update takes (Windows can't replace files a running site has open),
 keeps your settings, updates the packages (to the exact, checked versions in `requirements-lock.txt`) and the
-database, and restarts the site. Security fixes arrive as new versions:
-check the [changelog](../../CHANGELOG.md) monthly, or watch the repository
-on GitHub for releases.
+database, restarts the site, and runs the **smoke test** (the site's main
+pages, database updates and security headers). **You should see**
+`Every check passed.` and then `Syllabrary is running in IIS`. If a check
+shows `FAIL`, the installer stops with a message: go back to the version you
+noted (below).
+
+Unlike the Linux helpers, the Windows installer does **not** roll back by
+itself, because the database belongs to your database team: going back
+needs their backup.
+
+Security fixes to Syllabrary and its Python packages arrive as new versions:
+watch the repository on GitHub for releases and security advisories
+(**Watch**, **Custom**, **Releases** and **Security alerts**). Windows
+itself is patched by Windows Update (or your WSUS, Intune or Configuration
+Manager policy, like your other servers). Python gets a patch release every
+two months or so: install it over the old one from python.org (same
+"Install for all users" choice), then run the installer again.
 
 **Going back to an earlier version.** If an update causes a problem, switch
 the code back to the version you noted (for example
 `git -c advice.detachedHead=false checkout v1.1.0`), ask the database team to
 restore the backup made just before the update, then run the installer
-again. Do both: the new version may have changed the database.
+again. Do both: the new version may have changed the database. To check the
+site at any time:
+
+```powershell
+C:\Syllabrary\deploy\windows\manage.cmd smoke_test --url http://127.0.0.1 --host localhost
+```
 
 ## 10. Troubleshooting
 

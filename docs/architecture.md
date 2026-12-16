@@ -107,5 +107,12 @@ Every pull request runs, in GitHub Actions:
 | Known vulnerabilities in dependencies | pip-audit on `requirements-lock.txt` |
 | Accessibility (WCAG 2.1 A and AA, automated) and security policy | axe-core in Chromium (`tests/browser`) |
 | Container builds, starts unprivileged and is healthy | Docker |
+| Container runs the way cloud platforms run it (read-only, random user) | `tests/container/smoke.sh` |
+| Known vulnerabilities in the container image (fixable high and critical) | Grype (`anchore/scan-action`) |
+
+Each release tag also runs `.github/workflows/release.yml`, which builds,
+smoke-tests, scans, signs and publishes the release image and attaches its
+SBOMs ([releases.md](releases.md)), and repeats that for the newest release
+every Monday.
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md) to run them yourself.

@@ -12,7 +12,7 @@ Read in this order, stopping when you have what you need.
 
 | If you are… | Read first | Then |
 |---|---|---|
-| **1. Deciding whether to adopt it** (provost, registrar, dean, CIO) | [For decision makers](adopting.md): what it does and stores, hosting, staff time, support, a pilot plan and the offices to involve | The [feature tour](feature-guide.md), [security and privacy](security.md) and the [accessibility report (draft)](accessibility.md) |
+| **1. Deciding whether to adopt it** (provost, registrar, dean, CIO) | [For decision makers](adopting.md): what it does and stores, hosting, staff time, support, a pilot plan and the offices to involve | [For IT leaders](for-it-leaders.md) (who does what in dev, test and production, hours, security, risks), the [feature tour](feature-guide.md), [security and privacy](security.md) and the [accessibility report (draft)](accessibility.md) |
 | **2. Installing it** (IT staff, or whoever runs the server) | [Install Syllabrary: choose your setup](INSTALL.md), then one install guide from top to bottom | [Set up Syllabrary for your institution](install/set-up.md) |
 | **3. Running it** (the Syllabrary administrator) | [Set up Syllabrary for your institution](install/set-up.md) | [Administration and configuration reference](admin-reference.md), with [every setting](admin-reference.md#4-settings-reference) |
 | **4. Teaching with it** (faculty, chairs, department staff) | The [feature tour](feature-guide.md): every screen, with screenshots | [Who can work on a syllabus](access.md), [versions](versions.md) |
@@ -26,6 +26,7 @@ with fictional data, in about 20 minutes.
 | Guide | What it covers |
 |---|---|
 | [For decision makers](adopting.md) | A one-page brief: what it does, what it stores, where it runs, staff time, security and accessibility status, license and cost, support, a suggested pilot and a checklist of offices to involve. |
+| [For IT leaders](for-it-leaders.md) | For a CIO or IT director: who does what in each environment (a responsibility matrix), setup, monthly and per-term hours, the security posture, the maintenance calendar, updates and rollback, what happens if the maintainer is unavailable, and what is still untested. |
 | [Feature tour](feature-guide.md) | What students, faculty, chairs and administrators see and do, with screenshots. |
 
 ## Installing
@@ -50,6 +51,8 @@ with fictional data, in about 20 minutes.
 | [Connections and the data map](connections.md) | One page for every connection (schedule, directory, departments, sign-in, LMS, email, jobs): status, last run, run now, CSV upload as a fallback, settings an administrator can change without a restart, and a field-level map of where data comes from and goes. |
 | [Site check, email and health alerts](site-health.md) | The Site check page (green, yellow or red for each setting and job), setting up email with your IT department, and the hourly job that emails administrators when a sync or backup fails or the certificate is about to expire. |
 | [Start a new term](new-term.md) | The checklist administrators work through each term, with the live status of each step. |
+| [Running Syllabrary: environments, updates and patches](operations.md) | Dev, test and production copies, refreshing test from production (with anonymizing), updates that roll back by themselves, the smoke test, who patches each layer, and the maintenance calendar. |
+| [Releases and supported versions](releases.md) | Version numbers, release timing, the signed release image and its weekly rebuild, how to check a signature, and how long a version gets fixes. |
 
 ## Connecting institutional systems
 

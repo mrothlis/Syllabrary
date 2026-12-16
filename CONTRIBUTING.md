@@ -134,18 +134,36 @@ Variables** after turning Pages on.)
 
 ## Releases
 
-Versions follow [Semantic Versioning](https://semver.org/). To release:
-move the "Unreleased" notes in CHANGELOG.md under the new version number,
-set `version` in `pyproject.toml`, merge, then tag the merge commit
-(`git tag v0.2.0 && git push origin v0.2.0`) and create a GitHub release
-from the tag with the same notes. Add the new version's compare link at the
-bottom of CHANGELOG.md.
+Versions follow [Semantic Versioning](https://semver.org/); the support
+policy is in [SECURITY.md](SECURITY.md#supported-versions) and
+[docs/releases.md](docs/releases.md). To release:
 
-Attach the software bill of materials (SBOM) to the release, so IT staff
-can see every package the release runs with. CI makes it on every run: open
-the CI run for the tagged commit (the **Actions** tab), download the `sbom`
-artifact, unzip it, and add `syllabrary-sbom.cdx.json` to the release's
-files, renamed with the version (for example `syllabrary-v0.2.0-sbom.cdx.json`).
+1. Move the "Unreleased" notes in CHANGELOG.md under a heading for the new
+   version (`## [0.9.1-alpha] - 2027-01-05`), with an "Upgrading" part if
+   administrators must do anything. Add the version's compare link at the
+   bottom.
+2. Set `version` in `pyproject.toml` (for example `0.9.1a0`). Merge.
+3. Tag the merge commit and push the tag:
+   `git tag v0.9.1-alpha && git push origin v0.9.1-alpha`.
+
+The tag starts `.github/workflows/release.yml`, which builds the image,
+runs the container smoke test, scans it, publishes it to
+`ghcr.io/<owner>/syllabrary`, signs it, records its build provenance,
+creates the GitHub release from the changelog section (marked as a
+pre-release when the version has a `-` label), and attaches the SBOMs and
+image digest. Nothing is uploaded by hand. If the scan fails, fix the
+dependency (usually a Dependabot pull request), then delete and re-push the
+tag, or run the workflow by hand from the **Actions** tab naming the tag.
+
+**First release only:** GitHub makes a new container package private. Open
+the package (the repository's **Packages** list, then **syllabrary**),
+**Package settings**, **Change visibility**, **Public**, so installs can
+download it without signing in.
+
+Every Monday the workflow rebuilds the newest release with the newest
+operating system packages and pushes it under the same version tag (plus a
+dated tag), so installs get OS fixes without a new version. A failed Monday
+run (usually a newly published vulnerability with a fix) needs a release.
 
 ## Security
 

@@ -82,9 +82,13 @@ systems experience. What it says about time:
 Other work is described in the guides but not timed, because it depends on
 your institution: agreeing the syllabus template and approved policy wording,
 entering departments and chairs, registering the LMS tool (your LMS
-administrator), and getting approvals. **Ongoing**, someone should apply
-updates when a new version is released, check that the nightly backups and
-schedule syncs ran, and be the first contact for faculty questions.
+administrator), and getting approvals. **Ongoing**, backups, health checks,
+the schedule sync and weekly security patches run on their own; someone
+installs a new version each term (one command that rolls itself back if the
+site check fails), glances at the Site check page monthly, and is the first
+contact for faculty questions. [For IT leaders](for-it-leaders.md) estimates
+the hours (about 10 to 25 to set up, about 1 a month, 1 to 2 a term) and
+sets out who does what in test and production.
 
 ## Security and accessibility status
 

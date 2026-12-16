@@ -183,6 +183,7 @@ guide; they are listed here so there is one place to look.
 |---|---|---|
 | `DJANGO_SECRET_KEY` | none | Required. Signs sessions and links. At least 32 random characters; with debug off the app refuses to start on a short key or the `.env.example` value. Keep it secret and stable; changing it signs everyone out. |
 | `DJANGO_DEBUG` | `false` | `true` only on a developer laptop. Never in production. |
+| `SYLLABRARY_ENVIRONMENT` | `production` | Which copy this is: `production`, `test` or `development`. Test and development copies show a banner on every page, send `X-Robots-Tag: noindex`, mark email subjects (`[Syllabrary TEST]`), and allow `manage.py prepare_test_copy`. See [Running Syllabrary](operations.md#dev-test-and-production). |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated hostnames the site answers to. |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | none | Comma-separated origins allowed to submit forms, such as `https://syllabus.example.edu`. |
 | `TIME_ZONE` | `UTC` | Your institution's time zone, as an IANA name such as `America/Chicago`, `Europe/London` or `Asia/Singapore`. |
@@ -353,6 +354,7 @@ to set these up with your IT department.
 | `RUN_MIGRATIONS` | `true` | Docker image only. `false` when several copies start together; run `python manage.py migrate` once per upgrade instead. |
 | `WEB_CONCURRENCY` | `3` | Docker image only: how many gunicorn worker processes to run. |
 | `PORT` | `8000` | Docker image only: the port the app listens on. Cloud platforms such as Cloud Run set it for you. |
+| `SYLLABRARY_BUILD` | set in release images | The commit and date a published image was built from, shown on the Site check page and by `smoke_test`. Set by the release build; don't set it yourself. |
 | `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD`, `DJANGO_SUPERUSER_EMAIL` | none | If the username and password are set and that user doesn't exist, the first start creates it as an administrator. Used by the cloud guides; remove the password afterwards. |
 
 ### Docker Compose and the helper script
@@ -366,6 +368,8 @@ These are read by `docker-compose.yml` and `syllabrary.sh`, not by the app.
 | `COMPOSE_PROFILES` | none | `https` also runs Caddy; empty means no Caddy. |
 | `HTTPS_MODE` | `automatic` | Which Caddy setup to use: `automatic`, `own-certificate` or `test-certificate`. |
 | `APP_PORT` | `127.0.0.1:8000` | Where the app listens on the server. `0.0.0.0:8000` lets another computer's web server reach it. |
+| `SYLLABRARY_IMAGE` | `ghcr.io/mrothlis/syllabrary` (written by `configure`) | On a released version, run that release's published, signed image ([releases.md](releases.md)) instead of building one. Empty: build the image on the server. Ignored (the image is built) when `DATABASE_DRIVERS` is set. |
+| `SYLLABRARY_TAG` | set by `syllabrary.sh` | The image tag Docker Compose runs: the release's version, or `local` for an image built on the server. Don't set it yourself. |
 | `BACKUP_KEEP` | `14` | How many backups `syllabrary.sh backup` keeps. |
 | `BACKUP_PASSPHRASE_FILE` | none (new installs: made by `configure`) | `syllabrary.sh` and `syllabrary-service.sh` only. A file holding a passphrase; backups are then encrypted with it. On a new install the helper makes the file and sets this for you; keep a copy of the passphrase off the server. |
 
@@ -785,7 +789,7 @@ institution. See [compliance.md](compliance.md).
 ## 12. Scheduled jobs
 
 On a Docker Compose install, `sudo ./syllabrary.sh schedule-jobs` sets up a
-nightly backup, the hourly health check and, if you want, a nightly sync, in `/etc/cron.d/syllabrary`
+nightly backup, the hourly health check, weekly security patches and, if you want, a nightly sync, in `/etc/cron.d/syllabrary`
 ([installation guide, Part 14](install/linux-docker.md#part-14-schedule-nightly-backups-and-syncs)).
 Otherwise run these from cron, a Kubernetes CronJob, or Windows Task
 Scheduler. With Docker Compose, prefix each with `docker compose exec -T app`.
@@ -797,6 +801,7 @@ Scheduler. With Docker Compose, prefix each with `docker compose exec -T app`.
 | Audit clean-up | Nightly | `python manage.py prune_audit_log` (does nothing while `AUDIT_RETENTION_DAYS` is `0`) |
 | Remove unused instructor records | Monthly, optional | `python manage.py prune_instructors` (`--dry-run` to count first) |
 | Database backup | Nightly | Your usual tool, such as `pg_dump`, then `python manage.py record_backup` so Syllabrary knows ([Backups Syllabrary can see](site-health.md#backups-syllabrary-can-see)) |
+| Security patches (Docker Compose) | Weekly | `syllabrary.sh update --patches-only`: the newest build of the installed release, with backup and automatic rollback ([Running Syllabrary](operations.md#keeping-it-patched)). On a container platform, redeploy the same version tag instead. |
 
 The **Scheduled jobs** connection on the [Connections page](connections.md#scheduled-jobs)
 lists these jobs, when each last reported in, and has **Check now** for
@@ -863,15 +868,28 @@ docker compose exec -T db pg_dump -U syllabrary syllabrary | gzip > syllabrary-$
 
 ### Upgrades
 
-On a Docker Compose install, `sudo ./syllabrary.sh update` does steps 1 to 3,
-moving to the newest released version (`--to vX.Y.Z` picks one).
+On a Docker Compose install, `sudo ./syllabrary.sh update` does all of this:
+it backs up (and stops if the backup fails), moves to the newest released
+version (`--to vX.Y.Z` picks one), starts it, runs `manage.py smoke_test`,
+and rolls back to the old version and the pre-update database by itself if
+anything fails. `sudo ./syllabrary.sh rollback` undoes the last update later.
+The Linux service helper does the same. See
+[Running Syllabrary](operations.md#updating-and-going-back) for every
+install path, and try each update on a test copy first.
+
+By hand, or on your own container platform:
 
 1. Read the release notes and back up the database.
-2. Get the new version: `git fetch --tags` and `git checkout vX.Y.Z` (the
-   newest version tag), or a new image tag. To go back, check out the old tag
-   and restore the backup from step 1.
-3. `docker compose up -d --build`. Migrations run automatically at start-up.
-4. If you use a theme folder, compare your overrides with the new templates.
+2. Get the new version: the release image `ghcr.io/mrothlis/syllabrary:X.Y.Z`
+   ([releases.md](releases.md)), or `git fetch --tags` and
+   `git checkout vX.Y.Z` to build your own.
+3. Start it. Migrations run automatically at start-up (or run
+   `python manage.py migrate` once, with `RUN_MIGRATIONS=false`).
+4. Run `python manage.py smoke_test --url https://your-site` and check
+   it passes.
+5. To go back, run the old version again **and** restore the backup from
+   step 1: database changes only move forward.
+6. If you use a theme folder, compare your overrides with the new templates.
 
 Django 5.2 is a long-term-support release with security fixes into 2028.
 
@@ -906,7 +924,7 @@ Django 5.2 is a long-term-support release with security fixes into 2028.
 - [ ] The compliance CSV export (which holds instructor emails) stays inside the institution.
 - [ ] Backups encrypted (`BACKUP_PASSPHRASE_FILE`) or access-controlled, since they hold the LTI key and CVs.
 - [ ] Logs, including the audit trail, kept where IT staff keep server logs.
-- [ ] Someone watches the repository's Dependabot pull requests and security advisories.
+- [ ] Someone watches the repository's releases and security advisories (**Watch**, **Custom**), and security patches install weekly ([Running Syllabrary](operations.md#keeping-it-patched)).
 - [ ] Banner class search use approved in writing by whoever runs Banner.
 - [ ] Database accounts for the schedule, directory and department views can read only those views.
 - [ ] Your institution's software, security and accessibility reviews completed.
@@ -928,6 +946,9 @@ and never show SIS person IDs.
 - [ ] LMS: plain links announced to faculty, or LTI registered and tested in a pilot course.
 - [ ] Decision made on review before publishing and on faculty CVs.
 - [ ] Backups running and a restore tested.
+- [ ] Weekly security patches scheduled (or a monthly redeploy on a container platform), and someone watches the repository's releases and security advisories.
+- [ ] A test copy (`SYLLABRARY_ENVIRONMENT=test`) for trying updates first, refreshed from production with `prepare_test_copy`.
+- [ ] `manage.py smoke_test` passes on the production site.
 - [ ] Email set up, a test email received, and the hourly `check_health` job scheduled.
 - [ ] Nothing red on the **Site check** page.
 - [ ] A short faculty how-to sent out (the [feature guide](feature-guide.md) has screenshots you can reuse).

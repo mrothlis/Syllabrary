@@ -357,7 +357,30 @@ az containerapp job update --name syllabrary-health --resource-group $RG --image
 ```
 
 Database changes apply when the new version starts. (Skip the job lines for
-jobs you didn't create.)
+jobs you didn't create.) `git pull` follows the newest code; to stay on
+released versions, use `git fetch --tags` and `git checkout vX.Y.Z` instead.
+
+**Or use the published image (no build).** Each release has a signed,
+scanned image that the project tests before publishing it, rebuilt every
+week with the newest operating system fixes ([Releases](../releases.md)).
+Container Apps can run it straight from GitHub's registry; name the version
+you want:
+
+```bash
+IMAGE=ghcr.io/mrothlis/syllabrary:0.9.1   # the release you want
+az containerapp update --name syllabrary --resource-group $RG --image $IMAGE
+```
+
+Run the same line again each month (or after a security advisory) to pick up
+that week's rebuild. Do the same for the jobs.
+
+**Going back.** Container Apps keeps each earlier version as a *revision*:
+`az containerapp revision list --name syllabrary --resource-group $RG -o table`
+shows them, and `az containerapp update ... --image` with the previous image
+puts it back. If the new version changed the database, also restore the
+database to just before the update: Azure Database for PostgreSQL keeps
+point-in-time backups (**Backup and restore** in the portal). Try each update
+on a test copy first ([Running Syllabrary](../operations.md)).
 
 ## If Cloud Shell closed
 

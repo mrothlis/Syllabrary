@@ -15,8 +15,50 @@ needs action from whoever runs Syllabrary, so read those notes before upgrading.
   any SIS campus IT can query; **Sync now** on the Connections page reads
   them. The guide has a request for IT and an example Banner view (untested
   on a live Banner).
+- **Signed release images.** Each release tag is built by GitHub Actions,
+  smoke-tested, scanned for vulnerabilities (Grype; fails on any fixable
+  high or critical problem), published to `ghcr.io/mrothlis/syllabrary`,
+  signed with Sigstore cosign and given a build provenance attestation, with
+  SBOMs (SPDX for the image, CycloneDX for the Python packages) attached to
+  the GitHub release. The newest release is rebuilt every Monday with the
+  newest operating system fixes. See `docs/releases.md`.
+- **Updates that roll back by themselves.** `syllabrary.sh update` (and
+  `syllabrary-service.sh update`) now always back up first, run a smoke test
+  after starting the new version, and if anything fails put back the old
+  version and the pre-update database automatically. New `rollback` command
+  undoes the last update later; new `smoke-test` command.
+- **Weekly security patches**: `syllabrary.sh update --patches-only`
+  installs the newest build of the release you run (or rebuilds a locally
+  built image with fresh OS packages), backing up first and going back if
+  the smoke test fails. `schedule-jobs` offers to run it every Sunday.
+- `manage.py smoke_test`: checks a running site (health, database updates,
+  home page and security header, stylesheet, sign-in page, admin requires
+  sign-in). The Windows installer runs it at the end.
+- `SYLLABRARY_ENVIRONMENT` (`production`, `test` or `development`): test
+  and development copies show a banner on every page, send
+  `X-Robots-Tag: noindex`, and mark email subjects. The Site check page has
+  a new **Version and environment** item. `configure` asks which copy this is.
+- `manage.py prepare_test_copy [--anonymize]`: makes a restored copy of
+  production safe to use as a test site (refuses to run in production).
+- New docs: `docs/for-it-leaders.md` (responsibility matrix, effort, security
+  posture, continuity risk, what is untested), `docs/operations.md`
+  (environments, updates and rollback, patching, maintenance calendar) and
+  `docs/releases.md`. `SECURITY.md` now has a supported-versions table and
+  fix timelines.
 
 ### Changed
+
+- Docker Compose installs on a released version now run the release's
+  published image instead of building one on the server (`SYLLABRARY_IMAGE`
+  in `.env`, written by `configure`; it falls back to building if the image
+  can't be downloaded, and always builds with `DATABASE_DRIVERS`). The app
+  container's filesystem is now read-only, with an in-memory `/tmp`.
+- CI scans the Docker image it builds for vulnerabilities.
+- Restoring a backup now empties the database first, so going back to an
+  older backup after an update doesn't leave the newer version's tables
+  behind.
+- `update` picks the newest release correctly when there are pre-releases
+  (`v1.0.0` is newer than `v1.0.0-alpha`).
 
 - Documentation and the app now lead with live connections (read-only
   views, Banner class search, web addresses) refreshed by the nightly sync,

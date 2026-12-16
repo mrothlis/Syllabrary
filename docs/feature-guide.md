@@ -446,7 +446,8 @@ message ready to copy into an email. See [new-term.md](new-term.md).
 ### Site check and health alerts
 
 **Site check** shows, for each setting and job, green (good), yellow (check
-this), red (needs fixing) or gray (not used): debug mode, the secret key,
+this), red (needs fixing) or gray (not used): which version is running and
+whether this is the production site or a test copy, debug mode, the secret key,
 allowed web addresses, HTTPS and HSTS, the certificate's expiry date, single
 sign-on, the schedule sync, departments (subjects with no department), email,
 the health alerts job, backups, the audit
@@ -462,7 +463,12 @@ wrong, again each day while it lasts, and once more when it is fixed. Email
 goes through your institution's mail relay; setting it up is a one-time request to
 IT. See [site-health.md](site-health.md).
 
-![The Site check page on the Example University demo copy: a summary of 10 good, 3 to check, 2 to fix and 2 not used, then one card per check. Debug mode and the secret key are red because the demo runs in development mode; the schedule sync, departments, email, backups and audit trail are green.](screenshots/guide/admin-site-check.jpg)
+On a **test copy** (`SYLLABRARY_ENVIRONMENT=test`), every page shows a
+**TEST SITE** banner at the top, so nobody mistakes it for the real site,
+and search engines are asked not to list it. IT staff try each new version
+there first; see [Running Syllabrary](operations.md).
+
+![The Site check page on the Example University demo copy: a summary of 11 good, 3 to check, 2 to fix and 2 not used, then one card per check, starting with the version and environment (production). Debug mode and the secret key are red because the demo runs in development mode; the schedule sync, departments, email, backups and audit trail are green.](screenshots/guide/admin-site-check.jpg)
 
 ### Connections and the data map
 
