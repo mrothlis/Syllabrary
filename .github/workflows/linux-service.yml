@@ -96,7 +96,7 @@ jobs:
           sudo /opt/syllabrary/deploy/linux/syllabrary-service.sh update --to v90.0.2-ci < /dev/null
           test "$(sudo git -C /opt/syllabrary describe --tags --exact-match)" = v90.0.2-ci
           curl -fsS http://127.0.0.1:8000/healthz
-          sudo /opt/syllabrary/deploy/linux/syllabrary-service.sh rollback < /dev/null
+          sudo /opt/syllabrary/deploy/linux/syllabrary-service.sh rollback <<< yes
           test "$(sudo git -C /opt/syllabrary describe --tags --exact-match)" = v90.0.0-ci
           curl -fsS http://127.0.0.1:8000/healthz
           sudo syllabrary-manage smoke_test
